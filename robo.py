@@ -109,10 +109,22 @@ def coletar_site(page, nome, urls):
 # ---------------------------------------------------------------- parsing
 def parse(item):
     t = norm(item["texto"])
-    anos = [int(a) for a in re.findall(r"\b(20[0-2]\d|199\d)\b", t)]
-    anos = [a for a in anos if 1995 <= a <= 2027]
-    ano = max(anos) if anos else None  # ano/modelo costuma ser o maior
+    # tira datas (dd/mm/aaaa) pra não confundir data do leilão com ano do carro
+    t_sem_datas = re.sub(r"\d{1,2}/\d{1,2}/\d{2,4}", " ", t)
+    m_ano = re.search(r"\b(19[9]\d|20[0-2]\d)\s*/\s*(19[9]\d|20[0-2]\d)\b", t_sem_datas)  # 2015/2016
+    if m_ano:
+        ano = int(m_ano.group(2))
+    else:
+        m_ano = re.search(r"\bano[^0-9]{0,15}(19[9]\d|20[0-2]\d)\b", t_sem_datas)        # "Ano: 2018"
+        if m_ano:
+            ano = int(m_ano.group(1))
+        else:
+            anos = [int(a) for a in re.findall(r"\b(199\d|20[0-2]\d)\b", t_sem_datas)]
+            ano = min(anos) if anos else None   # sem padrão claro: o menor costuma ser o do carro
 
+
+
+    
     valores = []
     for m in re.finditer(r"r\$\s*([\d\.]+(?:,\d{2})?)", t):
         v = float(m.group(1).replace(".", "").replace(",", "."))
