@@ -53,9 +53,12 @@ sites:
   freitas:
     - https://www.freitasleiloeiro.com.br/Leiloes/Pesquisar?Categoria=1
   copart:
-    - https://www.copart.com.br/lotSearchResults/?free=true&query=automoveis
-  guariglia:
-    - https://www.guariglialeiloes.com.br/
+    - https://www.copart.com.br/lotSearchResults/?free=true&query=fiorino
+    - https://www.copart.com.br/lotSearchResults/?free=true&query=civic
+    - https://www.copart.com.br/lotSearchResults/?free=true&query=onix
+    - https://www.copart.com.br/lotSearchResults/?free=true&query=renegade
+    - https://www.copart.com.br/lotSearchResults/?free=true&query=creta
+    - https://www.copart.com.br/lotSearchResults/?free=true&query=tracker
 
 # Quantas vezes rolar a página / clicar em "próxima" por listagem
 paginas_por_site: 6
