@@ -1,0 +1,61 @@
+# ===== CRITÉRIOS DO ROBÔ DE LEILÕES =====
+# Edite à vontade: o robô relê este arquivo a cada execução.
+
+# Palavras que DESCARTAM o lote se aparecerem em qualquer texto dele
+excluir:
+  - enchente
+  - alagamento
+  - alagado
+  - submerso
+  - inundacao
+  - moto
+  - motocicleta
+  - scooter
+  - grande monta
+  - sucata
+  - irrecuperavel
+  - baixa definitiva
+  - so pecas
+  - para pecas
+
+# Condições aceitas: sem_sinistro, pequena_monta, media_monta, desconhecida
+# ("desconhecida" = o card não diz; o lote aparece marcado pra você conferir)
+condicoes_aceitas: [sem_sinistro, pequena_monta, media_monta, desconhecida]
+
+# Grupos de busca. modelos = texto que precisa aparecer no título do lote
+grupos:
+  - nome: Fiorino
+    modelos: [fiorino]
+    ano_min: 2012
+    ano_max: 2020
+    lance_max: 40000
+
+  - nome: Ate 25 mil
+    modelos: [i30, civic, city, onix, cruze, fit, hb20, polo, golf, focus, yaris, corolla, argo]
+    ano_min: 2010
+    ano_max: 2027
+    lance_max: 25000
+
+  - nome: Sonho 30-40 mil
+    modelos: [cr-v, crv, renegade, creta, tracker, cruze, hr-v, hrv, kicks, compass, t-cross]
+    ano_min: 2010
+    ano_max: 2027
+    lance_max: 40000
+
+# Comparar com a FIPE (API pública parallelum.com.br)
+usar_fipe: true
+
+# Páginas de listagem de veículos de cada site.
+# Se um site mudar o endereço, troque aqui (abra a busca de carros no navegador e copie a URL).
+sites:
+  sodre_santoro:
+    - https://www.sodresantoro.com.br/veiculos/lotes
+  freitas:
+    - https://www.freitasleiloeiro.com.br/Leiloes/Pesquisar?Categoria=1
+  copart:
+    - https://www.copart.com.br/lotSearchResults/?free=true&query=automoveis
+  guariglia:
+    - https://www.guariglialeiloes.com.br/
+
+# Quantas vezes rolar a página / clicar em "próxima" por listagem
+paginas_por_site: 6

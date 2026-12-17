@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar de Leilões</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--line:#e4e2da;--acc:#1f6f5c;--warn:#b5651d;--bad:#a33}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--tx:#ecebe6;--mut:#9a998f;--line:#2f2f2c;--acc:#4fb39a;--warn:#e09a55;--bad:#e06b6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:20px 16px 8px;max-width:1200px;margin:auto}h1{margin:0;font-size:22px}small{color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px;max-width:1200px;margin:auto}
+select,input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--tx);font:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;padding:12px 16px 40px;max-width:1200px;margin:auto}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.c img{width:100%;height:160px;object-fit:cover;background:var(--line)}
+.b{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.t{font-weight:600}.row{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:13px}
+.p{font-size:20px;font-weight:700}.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+.ok{color:var(--acc)}.w{color:var(--warn)}.x{opacity:.5}
+a.go{margin-top:auto;text-align:center;padding:8px;border-radius:8px;background:var(--acc);color:#fff;text-decoration:none}
+</style>
+</head>
+<body>
+<header><h1>Radar de Leilões</h1><small>Atualizado em __ATUALIZADO__ · lances são o valor no momento da coleta</small></header>
+<div class="bar">
+  <select id="g"><option value="">Todos os grupos</option></select>
+  <select id="s"><option value="">Todos os sites</option></select>
+  <select id="c"><option value="">Qualquer condição</option><option>sem_sinistro</option><option>pequena_monta</option><option>media_monta</option><option>desconhecida</option></select>
+  <select id="a"><option value="1">Só ativos</option><option value="">Incluir encerrados</option></select>
+  <input id="q" placeholder="Buscar (modelo, UF...)">
+</div>
+<div class="grid" id="grid"></div>
+<script>
+const D=/*__DADOS__*/[];
+const $=id=>document.getElementById(id);
+const fmt=v=>v?v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}):'—';
+const nomes={sem_sinistro:'Sem sinistro',pequena_monta:'Pequena monta',media_monta:'Média monta',desconhecida:'Conferir condição'};
+[...new Set(D.map(d=>d.grupo))].forEach(x=>$('g').add(new Option(x,x)));
+[...new Set(D.map(d=>d.site))].forEach(x=>$('s').add(new Option(x,x)));
+function render(){
+  const q=$('q').value.toLowerCase();
+  const L=D.filter(d=>(!$('g').value||d.grupo==$('g').value)&&(!$('s').value||d.site==$('s').value)
+    &&(!$('c').value||d.condicao==$('c').value)&&(!$('a').value||d.ativo)
+    &&(!q||(d.titulo+' '+(d.uf||'')+' '+(d.texto||'')).toLowerCase().includes(q)));
+  $('grid').innerHTML=L.length?L.map(d=>`<div class="c ${d.ativo?'':'x'}">
+    ${d.img?`<img src="${d.img}" loading="lazy" alt="">`:''}
+    <div class="b"><div class="t">${d.titulo}</div>
+    <div class="row"><span>${d.ano||'ano ?'} · ${d.uf||'UF ?'}</span><span>${d.site}</span></div>
+    <div class="p">${fmt(d.lance)}</div>
+    <div class="row"><span>FIPE média ${fmt(d.fipe)}</span>${d.pct_fipe?`<span class="${d.pct_fipe<60?'ok':'w'}">${d.pct_fipe}% da FIPE</span>`:''}</div>
+    <div><span class="tag ${d.condicao=='desconhecida'?'w':''}">${nomes[d.condicao]||d.condicao}</span> <span class="tag">${d.grupo}</span></div>
+    <div class="row"><span>visto desde ${d.primeira_vez}</span></div>
+    ${d.url?`<a class="go" href="${d.url}" target="_blank" rel="noopener">Abrir lote</a>`:''}</div></div>`).join('')
+    :'<p style="padding:16px;color:var(--mut)">Nenhum lote com esses filtros ainda.</p>';
+}
+['g','s','c','a','q'].forEach(i=>$(i).addEventListener('input',render));render();
+</script>
+</body>
+</html>
