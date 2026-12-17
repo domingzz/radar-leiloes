@@ -206,6 +206,13 @@ def main():
         for nome, urls in CFG["sites"].items():
             brutos += coletar_site(page, nome, urls)
         browser.close()
+        import collections
+        amostra = collections.defaultdict(list)
+        for x in brutos:
+            if len(amostra[x["site"]]) < 15:
+                amostra[x["site"]].append({"url": x["url"], "texto": x["texto"][:300]})
+        (ROOT / "docs" / "debug.json").parent.mkdir(exist_ok=True)
+        (ROOT / "docs" / "debug.json").write_text(json.dumps(amostra, ensure_ascii=False, indent=1), encoding="utf-8")
 
     vistos_agora = set()
     for item in brutos:
