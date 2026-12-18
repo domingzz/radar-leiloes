@@ -171,7 +171,8 @@ def coletar_sodre(ctx):
     vend = []
     try:
         bv = {k: v for k, v in body.items() if k not in ("query", "sort")}
-        bv["query"] = {"bool": {"filter": [{"terms": {"lot_status_id": [5, 7]}}]}}
+        bv["query"] = {"bool": {"filter": [{"term": {"auction_status": "encerrado"}}],
+                                "must_not": [{"terms": {"lot_status_id": [6]}}]}}
         bv["sort"] = [{"auction_date_init": {"order": "desc"}}]
         for p in range(CFG.get("sodre_paginas_vendidos", 5)):
             bv["from"], bv["size"] = p * size, size
@@ -183,7 +184,9 @@ def coletar_sodre(ctx):
     except Exception as e:
         print(f"[sodre_santoro] histórico de vendidos indisponível: {e}")
     page.close()
-    print(f"[sodre_santoro] {len(out)} lotes brutos · {len(vend)} vendidos no histórico do site")
+    import collections
+    print(f"[sodre_santoro] {len(out)} lotes brutos · {len(vend)} encerrados no histórico do site: "
+          f"{dict(collections.Counter(str(x.get('lot_status')) + '#' + str(x.get('lot_status_id')) for x in vend))}")
     SODRE_VENDIDOS.clear()
     for x in vend:
         if "vendid" in norm(x.get("lot_status")) and "nao" not in norm(x.get("lot_status")):
