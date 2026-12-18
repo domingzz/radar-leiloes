@@ -75,7 +75,7 @@ def condicao_padrao(txt):
         return "pequena_monta"
     if "sem sinistro" in t or "financ" in t or "recuperado" in t or "retomad" in t:
         return "sem_sinistro"
-    if "sinistro" in t:
+    if "sinistro" in t or "batid" in t or "colisao" in t:
         return "sinistro"
     return "a_classificar"
 
@@ -93,6 +93,11 @@ def lote_base(**kw):
                 lance=None, lance_tipo="", lance_inicial=None, valor_ref=None, status="", status_txt="",
                 data_leilao=None, local="", uf="", leilao="", comitente="", fotos=[], descricao="", taxas="")
     base.update(kw)
+    fix = {"Bmw": "BMW", "Byd": "BYD", "Gm": "Chevrolet", "Vw": "Volkswagen", "Jac": "JAC", "Kia Motors": "Kia", "Gwm": "GWM", "Ram": "RAM"}
+    if base["marca"] in fix:
+        novo = fix[base["marca"]]
+        base["titulo"] = re.sub(rf"^{re.escape(base['marca'])}\b", novo, base["titulo"])
+        base["marca"] = novo
     m = re.search(r"\b([A-Z]{2})\s*$", (base["local"] or "").upper().strip())
     if m and not base["uf"]:
         base["uf"] = m.group(1)
@@ -647,7 +652,7 @@ def coletar_sold(ctx, db):
             lance=lance, lance_tipo=f"Lance atual ({o.get('totalBids', 0)})" if lance else "Sem lance",
             lance_inicial=num((o.get("offerDetail") or {}).get("initialBidValue")),
             status=status, status_txt=((o.get("auction") or {}).get("modalityDesc") or "") + (" · aberto para lances" if status == "aberto" else ""),
-            data_leilao=parse_dt(o.get("endDate")), local=f"{cidade}/{uf}" if cidade else uf, uf=uf,
+            data_leilao=parse_dt(o.get("endDate")), local=(cidade if re.search(r"[A-Z]{2}\s*$", cidade) else f"{cidade}/{uf}") if cidade else uf, uf=uf,
             comitente=(o.get("seller") or {}).get("name", "") if isinstance(o.get("seller"), dict) else "",
             leilao=(o.get("auction") or {}).get("desc", ""), fotos=fotos[:20], descricao=det[:700],
         ))
@@ -717,7 +722,8 @@ def coletar_palacio(ctx, db):
                 got = page.evaluate(JS_PALACIO)
             except Exception:
                 print(f"[palacio] leilão {lid} sem lotes visíveis")
-        brutos += [dict(c, leilao_txt=txt) for c in got]
+        nome_leilao = (re.search(r"((?:Ve[ií]culos|Carros|Autom[oó]veis)[^|]*?)(?:\s+Leil[aã]o\s+\d|\s+\d+\s+ve[ií]culo|$)", txt, re.I) or [None, txt])[1].strip()
+        brutos += [dict(c, leilao_txt=nome_leilao) for c in got]
         page.wait_for_timeout(1000)
     scratch.close()
     page.close()

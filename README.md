@@ -1,6 +1,8 @@
-# Radar de Leilões
+# Pátio (antigo Radar de Leilões)
 
-Robô que lê **Sodré Santoro, Freitas e Copart** de hora em hora (07h17 às 22h17) e publica um painel com os carros dentro da sua faixa de valor.
+Marca e interface: veja `docs/marca.html` (publicado em /marca.html).
+
+Robô que lê **Sodré Santoro, Freitas, Copart, VIP Leilões, Sold e Palácio dos Leilões** de hora em hora (07h17 às 22h17) e publica um painel com os carros dentro da sua faixa de valor.
 
 Painel: https://domingzz.github.io/radar-leiloes/
 
