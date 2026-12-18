@@ -42,6 +42,14 @@ with sync_playwright() as p:
             html, imgs = f"ERRO {e}", []
         (OUT / f"{nome}.html").write_text(html, encoding="utf-8")
         (OUT / f"{nome}.json").write_text(json.dumps({"url": url, "imgs": imgs, "reqs": reqs}, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(nome, len(html), "bytes html,", len(reqs), "reqs")
+        import re as _re
+        red = lambda x: _re.sub(r"(AIza[\w-]{20,}|eyJ[\w.-]{20,}|[A-Za-z0-9_-]{40,})", "<RED>", x)
+        print("#####", nome, len(html), "bytes html,", len(reqs), "reqs")
+        for r in reqs:
+            print("REQ", r["method"], r["status"], red(r["url"])[:300], "| POST:", red(r["post"])[:800])
+            print("BODY", red(r["body"])[:6000].replace("\n", " "))
+        print("IMGS", json.dumps(imgs[:40]))
+        txt = _re.sub(r"<script.*?</script>|<style.*?</style>|<svg.*?</svg>", "", html, flags=_re.S)
+        print("HTML", red(_re.sub(r"\s+", " ", txt))[:40000])
         page.close()
     b.close()
