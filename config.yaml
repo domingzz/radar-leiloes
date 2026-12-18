@@ -9,6 +9,9 @@ lance_max: 40000
 # do site (FIPE/avaliação) for até este valor. 0 = mostrar todos sem lance.
 referencia_max_sem_lance: 80000
 
+# Copart: mostrar também carros recém-chegados, ainda sem data, avaliação ou classificação (são milhares)
+copart_incluir_sem_data: false
+
 # Ano-modelo mínimo
 ano_min: 2008
 
@@ -26,6 +29,8 @@ excluir:
   - so pecas
   - para pecas
   - remonta
+  - queimado
+  - depenado
 
 # Modelos que ganham estrela ⭐ no painel (não filtram nada, só destacam)
 favoritos: [fiorino, i30, civic, city, onix, cruze, cr-v, crv, renegade, creta, tracker, hr-v, kicks]
@@ -40,5 +45,5 @@ max_paginas: 15
 dias_manter_encerrados: 5
 
 # Limites por rodada (pra não estourar o tempo do GitHub)
-max_detalhes_por_rodada: 120
+max_detalhes_por_rodada: 500
 copart_minutos: 12

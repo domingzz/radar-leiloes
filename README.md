@@ -1,29 +1,26 @@
 # Radar de Leilões
 
-Robô que varre Sodré Santoro, Freitas, Copart e Guariglia 3x por dia, filtra os carros pelos critérios do `config.yaml` e publica um painel.
+Robô que lê **Sodré Santoro, Freitas e Copart** 3x por dia (07h17, 13h17, 19h17) e publica um painel com os carros dentro da sua faixa de valor.
 
-## Colocar no ar (uma vez só, ~10 min)
+Painel: https://domingzz.github.io/radar-leiloes/
 
-1. Crie um repositório no GitHub (pode ser **público**, assim o Actions é ilimitado e o Pages é grátis), ex.: `radar-leiloes`.
-2. Suba todos os arquivos desta pasta, **incluindo a pasta `.github`** (no site: *Add file > Upload files*, arraste a pasta inteira).
-3. **Settings > Actions > General > Workflow permissions** → marque *Read and write permissions* → Save.
-4. Aba **Actions** → *Robo de leiloes* → **Run workflow** (primeira rodada manual, leva uns 5–10 min).
-5. **Settings > Pages** → Source: *Deploy from a branch* → Branch `main`, pasta `/docs` → Save.
-   O painel fica em `https://SEU-USUARIO.github.io/radar-leiloes/`.
-
-Depois disso ele roda sozinho às 07h17, 13h17 e 19h17.
+## O que aparece em cada lote
+Fotos em boa resolução (galeria + tela cheia), marca/modelo/versão, ano fab/mod, km, cor, combustível, condição (sem sinistro, pequena/média monta), dano, lance atual ou inicial, valor de referência (Copart), **status** (lances abertos, ao vivo, aguardando data, encerrado), **data e hora do leilão** com contagem regressiva, **local do pátio**, comitente, taxas e histórico dos lances vistos.
 
 ## Ajustar critérios
 Edite `config.yaml` direto no GitHub (ícone de lápis). Vale na próxima rodada.
+- `lance_max` / `lance_min`: faixa de valor.
+- `referencia_max_sem_lance`: lotes ainda sem lance entram se o valor de referência do site for até esse valor.
+- `ano_min`, `excluir` (enchente, grande monta etc.), `favoritos` (só ganham estrela, não filtram).
+- `copart_incluir_sem_data`: liga os milhares de carros que acabaram de chegar no pátio da Copart (sem data nem classificação).
 
-## Base para Excel
-`docs/lotes.csv` (separador `;`) → abra no Excel ou puxe por Power Query: *Data > Get Data > From Web* com a URL `https://SEU-USUARIO.github.io/radar-leiloes/lotes.csv`.
+## Rodar na hora
+Aba **Actions** → *Robo de leiloes* → **Run workflow**.
 
-## Se um site vier zerado
-Veja o log da rodada em **Actions**: cada site imprime `[site] N cards + N itens JSON`. Zero normalmente significa que o endereço da listagem mudou: abra a busca de carros do site, copie a URL e troque em `config.yaml > sites`.
+## Excel
+`https://domingzz.github.io/radar-leiloes/lotes.csv` (separador `;`) → *Data > Get Data > From Web*.
 
 ## Limitações
-- A leitura é genérica (texto dos cards). Ano, lance e condição são deduzidos do texto; quando o card não diz a condição, o lote aparece como **"Conferir condição"**.
-- FIPE é a **média das versões** do modelo naquele ano (o card raramente traz a versão exata) — serve pra ranquear, não pra decidir.
-- Lance mostrado não inclui comissão do leiloeiro (~5%), taxas de pátio e documentação.
-- Confira os termos de uso de cada site; o robô acessa só páginas públicas, poucas vezes por dia.
+- Guariglia não entra: o site bloqueia acesso automatizado.
+- O lance mostrado não inclui comissão do leiloeiro (~5%), pátio e documentação. A Sodré informa as taxas em "Mais detalhes".
+- Um lote some da listagem quando é vendido ou retirado. Aí ele aparece como encerrado por alguns dias e depois sai.

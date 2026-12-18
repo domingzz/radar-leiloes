@@ -286,7 +286,8 @@ def coletar_freitas(ctx, db):
         else:
             faltam.append(l)
     faltam = faltam[:CFG.get("max_detalhes_por_rodada", 120)]
-    htmls = page.evaluate(JS_FETCH_MUITOS, [[l["url"] for l in faltam], 6]) if faltam else {}
+    fotos_url = {l["id"]: l["url"].replace("LoteDetalhes", "ListarFotosLote") for l in faltam}
+    htmls = page.evaluate(JS_FETCH_MUITOS, [[l["url"] for l in faltam] + list(fotos_url.values()), 6]) if faltam else {}
     for l in faltam:
         html = htmls.get(l["url"]) or ""
         if not html:
@@ -295,8 +296,10 @@ def coletar_freitas(ctx, db):
         l["local"] = d["patio"] or d["local"]
         mu = re.search(r"/([A-Z]{2})\b", l["local"].upper())
         l["uf"] = mu.group(1) if mu else ""
-        if d["fotos"]:
-            l["fotos"] = [urllib.parse.urljoin("https://www.freitasleiloeiro.com.br/", f) for f in d["fotos"]][:20]
+        achadas = re.findall(r"(?:https?:)?//[^\"'\s<>]*?/LEILOES/\d+/FOTOS/[^\"'\s<>]+?\.(?:jpe?g|png)", html + " " + (htmls.get(fotos_url[l["id"]]) or ""), re.I)
+        achadas = list(dict.fromkeys(("https:" + f if f.startswith("//") else f) for f in achadas + d["fotos"]))
+        if achadas:
+            l["fotos"] = [urllib.parse.urljoin("https://www.freitasleiloeiro.com.br/", f) for f in achadas][:20]
         if d["completa"]:
             l["descricao"] = d["completa"]
         l["taxas"] = re.sub(r"\s+", " ", d["obs"])[:400]
@@ -383,7 +386,7 @@ def coletar_copart(ctx, db):
             condicao_txt=cls.title(), dano=(x.get("dd") or "").title(), tipo_perda=(x.get("lossType") or "").title(),
             lance=lance, lance_tipo="Lance atual" if lance else "Sem lance", valor_ref=num(x.get("la")) or None,
             status=status, status_txt=("Venda futura" if not ad else "Pré-lance aberto") + (f" · {x.get('saleType')}" if x.get("saleType") else ""),
-            data_leilao=ad, local=local.title().replace(" - ", "/"), uf=local[-2:].upper() if re.search(r"- [A-Z]{2}$", local) else "",
+            data_leilao=ad, local=re.sub(r"/(\w\w)$", lambda m: "/" + m.group(1).upper(), local.title().replace(" - ", "/")), uf=local[-2:].upper() if re.search(r"- [A-Z]{2}$", local) else "",
             comitente=(x.get("sellerName") or "").title(),
             fotos=[copart_img(x.get("tims"))] if x.get("tims") else [],
             descricao=" · ".join(s for s in [x.get("ld"), x.get("eng"), (x.get("vinType") or "")] if s),
@@ -427,6 +430,9 @@ def passa_filtro(l):
         return False
     if l.get("ano_mod") and l["ano_mod"] < CFG.get("ano_min", 0):
         return False
+    if l["site"] == "copart" and not l.get("data_leilao") and not l.get("valor_ref") and not l.get("lance") \
+            and not CFG.get("copart_incluir_sem_data", False):
+        return False   # carro recém-chegado no pátio: sem data, sem avaliação, sem classificação
     valor = l.get("lance") or l.get("lance_inicial")
     if valor:
         return CFG.get("lance_min", 0) <= valor <= CFG.get("lance_max", 10**9)
