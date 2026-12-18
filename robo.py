@@ -288,6 +288,11 @@ def coletar_freitas(ctx, db):
     faltam = faltam[:CFG.get("max_detalhes_por_rodada", 120)]
     fotos_url = {l["id"]: l["url"].replace("LoteDetalhes", "ListarFotosLote") for l in faltam}
     htmls = page.evaluate(JS_FETCH_MUITOS, [[l["url"] for l in faltam] + list(fotos_url.values()), 6]) if faltam else {}
+    if faltam:
+        amostra = htmls.get(fotos_url[faltam[0]["id"]]) or ""
+        print(f"[freitas] amostra ListarFotosLote ({len(amostra)} chars): {re.sub(chr(10)+'|'+chr(13), ' ', amostra)[:600]!r}")
+        i_f = (htmls.get(faltam[0]["url"]) or "").find("FOTOS")
+        print(f"[freitas] amostra detalhe perto de FOTOS: {(htmls.get(faltam[0]['url']) or '')[max(0, i_f-300):i_f+200]!r}")
     for l in faltam:
         html = htmls.get(l["url"]) or ""
         if not html:
