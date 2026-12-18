@@ -110,3 +110,11 @@ sodre_paginas_vendidos: 5
 # ===== ALERTAS (Telegram) =====
 alertas:
   margem_minima_novidade: 5000   # lote novo de modelo favorito só gera aviso se a margem estimada passar disso
+
+# VIP Leilões: páginas por classificação em cada rodada (ordenado pelo leilão mais próximo) e pausa entre páginas.
+# A VIP limita requisições rápidas; se aparecer "429" no log, aumente a pausa.
+vip_paginas:
+  Seminovos: 10
+  Usados: 20
+  Sinistrados: 5
+vip_pausa_ms: 4000

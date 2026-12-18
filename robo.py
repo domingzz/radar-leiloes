@@ -515,9 +515,16 @@ def coletar_vip(ctx, db):
             print(f"[vip] não capturei a busca de {cls}")
             continue
         hdr = {k: v for k, v in cap["headers"].items() if k.lower() in ("content-type", "x-requested-with", "requestverificationtoken")}
-        for pnum in range(1, CFG.get("vip_max_paginas", 60) + 1):
+        corpo = re.sub(r"Filtro\.ValorAte=[^&]*", f"Filtro.ValorAte={int(CFG.get('lance_max', 40000))}", cap["body"])
+        limite = CFG.get("vip_paginas", {}).get(cls, 10)
+        bloqueado = False
+        for pnum in range(1, limite + 1):
             r = page.evaluate(JS_FETCH, [f"/pesquisa?SortOrder=DataInicio&pageNumber={pnum}&handler=pesquisar",
-                                         {"method": "POST", "headers": hdr, "body": cap["body"]}, "html"])
+                                         {"method": "POST", "headers": hdr, "body": corpo}, "html"])
+            if r["status"] == 429:
+                print(f"[vip] site pediu pra ir mais devagar (429) em {cls} pág {pnum} — paro a VIP nesta rodada")
+                bloqueado = True
+                break
             if r["status"] != 200:
                 print(f"[vip] {cls} pág {pnum}: HTTP {r['status']}")
                 break
@@ -529,7 +536,10 @@ def coletar_vip(ctx, db):
             for c in novos_pg:
                 vistos.add(c["href"])
                 brutos.append((cls, cond, c))
-            page.wait_for_timeout(700)
+            page.wait_for_timeout(CFG.get("vip_pausa_ms", 4000))
+        if bloqueado:
+            break
+        page.wait_for_timeout(CFG.get("vip_pausa_ms", 4000))
     scratch.close()
     page.close()
     print(f"[vip] {len(brutos)} lotes brutos")
@@ -673,7 +683,14 @@ def coletar_palacio(ctx, db):
         except Exception:
             print(f"[palacio] leilão {lid} sem lotes visíveis")
             continue
-        page.wait_for_timeout(1500)
+        antes = -1
+        for _ in range(60):
+            n = page.evaluate("() => document.querySelectorAll('article.resultado-lote-card').length")
+            if n == antes:
+                break
+            antes = n
+            page.mouse.wheel(0, 20000)
+            page.wait_for_timeout(1500)
         got = page.evaluate(JS_PALACIO)
         brutos += [dict(c, leilao_txt=txt) for c in got]
         page.wait_for_timeout(1000)
