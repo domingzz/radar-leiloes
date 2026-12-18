@@ -46,10 +46,10 @@ input[type=number]{width:120px}
 .price .p{font-size:22px;font-weight:750;letter-spacing:-.01em}
 .price .lt{font-size:12px;color:var(--mut)}
 .ref{font-size:12px;color:var(--mut);text-align:right}
-.specs{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px}
+.specs{display:grid;grid-template-columns:1fr;gap:2px;font-size:13px}
 .specs div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed var(--line);padding:2px 0}
 .specs span:first-child{color:var(--mut)}
-.specs span:last-child{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.specs span:last-child{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
 .s-aberto{color:var(--open);background:var(--open-bg)}.s-ao_vivo{color:var(--live);background:var(--live-bg)}
 .s-aguardando{color:var(--wait);background:var(--wait-bg)}.s-encerrado{color:var(--done);background:var(--done-bg)}
@@ -70,6 +70,7 @@ details p{margin:6px 0 0}
 #lb button{position:absolute;border:0;background:rgba(255,255,255,.15);color:#fff;width:44px;height:44px;border-radius:50%;font-size:22px;cursor:pointer}
 #lb .x{top:14px;right:14px}#lb .l{left:14px;top:50%}#lb .r{right:14px;top:50%}
 #lb .cap{position:absolute;bottom:14px;color:#ddd;font-size:13px}
+@media (max-width:700px){.bar{position:static}}
 @media (max-width:520px){.grid{grid-template-columns:1fr}input[type=number]{width:100px}.count{width:100%;margin:0}}
 </style>
 </head>
@@ -117,8 +118,8 @@ function card(l,i){
   const f=l.fotos||[], k=pos[i]||0, w=quando(l.data_leilao), off=l.status==='encerrado';
   const val=l.lance||l.lance_inicial;
   const lt=l.lance?'Lance atual':(l.lance_inicial?'Lance inicial':'Sem lance ainda');
-  const spec=[['Ano',anoTxt(l)],['Km',l.km?Math.round(l.km).toLocaleString('pt-BR'):'—'],['Local',l.local||l.uf||'—'],
-    l.dano?['Dano',l.dano]:['Cor',l.cor||'—'],l.combustivel?['Comb.',l.combustivel]:['Perda',l.tipo_perda||'—'],['Comitente',l.comitente||'—']];
+  const spec=[['Ano',anoTxt(l)],['Km',l.km?Math.round(l.km).toLocaleString('pt-BR')+' km':''],['Local',l.local||l.uf],
+    ['Dano',l.dano],['Origem',l.tipo_perda],['Cor',l.cor],['Combustível',l.combustivel],['Comitente',l.comitente]].filter(x=>x[1]&&x[1]!=='—');
   return `<article class="c ${off?'off':''}">
    <div class="ph">${f.length?`<img src="${esc(f[k])}" referrerpolicy="no-referrer" loading="lazy" alt="${esc(l.titulo)}" data-i="${i}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'noimg',textContent:'Foto indisponível'}))">`:'<div class="noimg">Sem foto</div>'}
     ${f.length>1?`<button class="nav prev" data-i="${i}" data-d="-1" aria-label="Foto anterior">‹</button><button class="nav next" data-i="${i}" data-d="1" aria-label="Próxima foto">›</button><span class="n">${k+1}/${f.length}</span>`:''}
