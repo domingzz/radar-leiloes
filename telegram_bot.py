@@ -17,9 +17,9 @@ from pathlib import Path
 import requests
 
 PATH = Path(__file__).parent / "data" / "alertas.enc"   # criptografado: o repositório é público
-SITE_COD = {"sd": "sodre_santoro", "fr": "freitas", "cp": "copart"}
+SITE_COD = {"sd": "sodre_santoro", "fr": "freitas", "cp": "copart", "vp": "vip", "so": "sold", "pa": "palacio"}
 COD_SITE = {v: k for k, v in SITE_COD.items()}
-NOME_SITE = {"sodre_santoro": "Sodré Santoro", "freitas": "Freitas", "copart": "Copart"}
+NOME_SITE = {"sodre_santoro": "Sodré Santoro", "freitas": "Freitas", "copart": "Copart", "vip": "VIP Leilões", "sold": "Sold", "palacio": "Palácio dos Leilões"}
 
 
 def brl(v):

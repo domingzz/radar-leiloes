@@ -57,7 +57,7 @@ def num(v):
 def parse_dt(s):
     if not s:
         return None
-    for f in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%d/%m/%Y %H:%M", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y", "%Y-%m-%d"):
+    for f in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%d/%m/%Y %H:%M", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y", "%Y-%m-%d", "%d/%m/%y"):
         try:
             return dt.datetime.strptime(str(s).strip()[:19], f).strftime("%Y-%m-%d %H:%M")
         except Exception:
@@ -103,7 +103,7 @@ JS_FETCH = r"""
 async ([url, opts, tipo]) => {
   const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 40000);
   try {
-    const r = await fetch(url, {...opts, signal: ac.signal, credentials: 'include'});
+    const r = await fetch(url, {credentials: 'include', ...opts, signal: ac.signal});
     const txt = await r.text();
     return {status: r.status, txt};
   } catch (e) { return {status: 0, txt: String(e)}; } finally { clearTimeout(t); }
@@ -480,6 +480,242 @@ def coletar_copart(ctx, db):
     return lotes
 
 
+# =================================================================== VIP LEILÕES
+JS_VIP = r"""
+() => [...document.querySelectorAll('.card-anuncio')].map(c => {
+  const q = s => (c.querySelector(s)?.innerText || '').trim();
+  const a = c.querySelector('a.anc-body') || c.querySelector('a[href*="/evento/anuncio/"]');
+  return {href: a ? a.href : '', titulo: q('.anc-title h3'), info: [...c.querySelectorAll('.anc-info span')].map(s => s.innerText.trim()),
+          atual: q('.valor-atual'), inicial: (c.querySelector('.anc-row-3 .anc-lel b')?.innerText || ''),
+          fipe: (c.querySelector('.fipe-flag')?.getAttribute('title') || ''), local: q('.anc-local .anc-row'), lances: q('.anc-lanc'),
+          inicio: q('.anc-start'), hora: q('.anc-hour'), situacao: q('.situacao'),
+          img: c.querySelector('.crd-image img')?.src || '', stamps: [...c.querySelectorAll('.crd-stamp img')].map(i => i.alt)};
+})
+"""
+
+
+def coletar_vip(ctx, db):
+    page = ctx.new_page()
+    cap = {}
+
+    def on_req(r):
+        if "handler=pesquisar" in r.url and r.method == "POST":
+            cap["body"], cap["headers"] = r.post_data, r.headers
+    page.on("request", on_req)
+    scratch = ctx.new_page()
+    brutos, vistos = [], set()
+    for cls, cond in (("Seminovos", "sem_sinistro"), ("Usados", "sem_sinistro"), ("Sinistrados", "sinistro")):
+        cap.clear()
+        page.goto(f"https://www.vipleiloes.com.br/pesquisa?classificacao={cls}", wait_until="domcontentloaded", timeout=60000)
+        for _ in range(20):
+            if "body" in cap:
+                break
+            page.wait_for_timeout(1000)
+        if "body" not in cap:
+            print(f"[vip] não capturei a busca de {cls}")
+            continue
+        hdr = {k: v for k, v in cap["headers"].items() if k.lower() in ("content-type", "x-requested-with", "requestverificationtoken")}
+        for pnum in range(1, CFG.get("vip_max_paginas", 60) + 1):
+            r = page.evaluate(JS_FETCH, [f"/pesquisa?SortOrder=DataInicio&pageNumber={pnum}&handler=pesquisar",
+                                         {"method": "POST", "headers": hdr, "body": cap["body"]}, "html"])
+            if r["status"] != 200:
+                print(f"[vip] {cls} pág {pnum}: HTTP {r['status']}")
+                break
+            scratch.set_content(f"<base href='https://www.vipleiloes.com.br/'>{r['txt']}", wait_until="domcontentloaded")
+            got = [c for c in scratch.evaluate(JS_VIP) if c["href"]]
+            novos_pg = [c for c in got if c["href"] not in vistos]
+            if not novos_pg:
+                break
+            for c in novos_pg:
+                vistos.add(c["href"])
+                brutos.append((cls, cond, c))
+            page.wait_for_timeout(700)
+    scratch.close()
+    page.close()
+    print(f"[vip] {len(brutos)} lotes brutos")
+
+    lotes = []
+    for cls, cond, c in brutos:
+        tit = c["titulo"]
+        m = re.search(r"\s-\s*(\d{4})/(\d{4})\s*$", tit)
+        af, am = (int(m.group(1)), int(m.group(2))) if m else (None, None)
+        modelo = re.sub(r"\s-\s*\d{4}/\d{4}\s*$", "", tit).strip()
+        marca = (c["info"][0] if c["info"] and c["info"][0] not in ("-", "") else "").title()
+        if PESADOS.search(tit) or MOTOS_MODELOS.search(modelo):
+            continue
+        km = num(re.sub(r"[^\d]", "", c["info"][1])) if len(c["info"]) > 1 and re.search(r"\d", c["info"][1]) else None
+        atual, inicial = num(re.sub(r"[^\d,\.]", "", c["atual"])), num(re.sub(r"[^\d,\.]", "", c["inicial"]))
+        nl = int(re.search(r"\d+", c["lances"]).group(0)) if re.search(r"\d+", c["lances"]) else 0
+        pf = re.search(r"(-?\d+)%", c["fipe"])
+        ref = round(atual / (1 + int(pf.group(1)) / 100)) if pf and atual and int(pf.group(1)) > -100 else None
+        uf = (re.search(r"Local:\s*([A-Z]{2})", c["local"]) or [None, ""])[1]
+        st = norm(c["situacao"])
+        status = "aberto" if "aberto" in st else "encerrado" if any(k in st for k in ("encerr", "vendid", "arremat", "cancel")) else "aguardando"
+        data = parse_dt(re.sub(r"[^\d/]", "", c["inicio"]) + " " + c["hora"].strip())
+        procedencia = ", ".join(s for s in c["stamps"] if s and not s.upper().startswith("IPVA"))
+        lid = re.search(r"-(\d+)$", c["href"].rstrip("/"))
+        lotes.append(lote_base(
+            site="vip", id=lid.group(1) if lid else c["href"], url=c["href"], titulo=f"{marca} {modelo}".strip(),
+            marca=marca, modelo=modelo, ano_fab=af, ano_mod=am, km=km,
+            condicao=cond if cls != "Sinistrados" else condicao_padrao(tit + " " + procedencia + " sinistro"),
+            condicao_txt=f"{cls}" + (f" · {procedencia}" if procedencia else ""), tipo_perda=procedencia,
+            lance=atual if nl > 0 else None, lance_tipo=f"Lance atual ({nl})" if nl else "Sem lance",
+            lance_inicial=inicial or (atual if nl == 0 else None), valor_ref=ref,
+            status=status, status_txt=c["situacao"], data_leilao=data, local=uf, uf=uf,
+            fotos=[c["img"]] if c["img"] else [], descricao=tit,
+        ))
+    return lotes
+
+
+# =================================================================== SOLD
+def html_txt(s):
+    return re.sub(r"\s+", " ", re.sub(r"<br\s*/?>", " · ", re.sub(r"<(?!br)[^>]+>", " ", s or ""), flags=re.I)).strip()
+
+
+def campo(txt, rotulo):
+    m = re.search(rotulo + r"\s*:\s*([^·]+)", txt, re.I)
+    return m.group(1).strip() if m else ""
+
+
+def coletar_sold(ctx, db):
+    page = ctx.new_page()
+    page.goto("https://www.sold.com.br/categorias/carros-motos", wait_until="domcontentloaded", timeout=60000)
+    page.wait_for_timeout(4000)
+    ofertas, size = [], 50
+    for p in range(1, MAXP + 1):
+        url = ("https://offer-query.superbid.net/offers/?filter=product.productType.description:carros-motos;stores.id:[1161,1741]"
+               f"&locale=pt_BR&orderBy=endDate:asc&pageNumber={p}&pageSize={size}&portalId=[2,15]&requestOrigin=store&searchType=opened")
+        r = page.evaluate(JS_FETCH, [url, {"credentials": "omit"}, "json"])
+        try:
+            j = json.loads(r["txt"], strict=False)
+        except Exception:
+            raise RuntimeError(f"sold: resposta não-JSON (HTTP {r['status']}): {r['txt'][:150]!r}")
+        got = j.get("offers") or []
+        ofertas += got
+        if not got or p * size >= j.get("total", 0):
+            break
+        page.wait_for_timeout(500)
+    page.close()
+    print(f"[sold] {len(ofertas)} lotes brutos")
+
+    lotes = []
+    for o in ofertas:
+        pr = o.get("product") or {}
+        curto = (pr.get("shortDesc") or "").strip().rstrip(",")
+        det = html_txt(pr.get("detailedDescription") or (o.get("offerDescription") or {}).get("offerDescription"))
+        texto = f"{curto} {det}"
+        if re.search(r"cons[oó]rcio|\bcota\b|pneu|\broda|pe[cç]as?\b|sucata", texto, re.I) or PESADOS.search(curto) or MOTOS_MODELOS.search(curto):
+            continue
+        marca = campo(det, "Marca").title() or curto.split(" ")[0].title()
+        modelo = campo(det, "Modelo") or " ".join(curto.split(",")[0].split(" ")[1:])
+        anos = re.search(r"(\d{4})\s*/\s*(\d{4})", campo(det, r"Ano Fab/Modelo") or curto)
+        af, am = (int(anos.group(1)), int(anos.group(2))) if anos else (None, None)
+        km = num(re.sub(r"[^\d]", "", campo(det, "Quilometragem[^:]*"))) if re.search(r"\d", campo(det, "Quilometragem[^:]*")) else None
+        loc = pr.get("location") or {}
+        uf = (loc.get("state") or loc.get("stateCode") or "")
+        uf = uf if len(uf) == 2 else (re.search(r"\(([A-Z]{2})\)", curto) or [None, ""])[1]
+        cidade = loc.get("city") or ""
+        stt = o.get("offerStatus") or {}
+        status = "encerrado" if stt.get("closed") or stt.get("sold") else "aberto" if stt.get("giveYourBid") else "aguardando"
+        lance = num(o.get("price")) if o.get("hasBids") else None
+        fotos = [g.get("link") for g in (pr.get("galleryJson") or []) if g.get("type") == "photo" and g.get("link")]
+        slug = re.sub(r"[^a-z0-9]+", "-", norm(curto)).strip("-")
+        lataria, motor = campo(det, "Lataria"), campo(det, "Motor")
+        lotes.append(lote_base(
+            site="sold", id=str(o["id"]), url=f"https://www.sold.com.br/oferta/{slug}-{o['id']}",
+            titulo=f"{marca} {modelo}".strip(), marca=marca, modelo=modelo.upper(), ano_fab=af, ano_mod=am, km=km,
+            cor=campo(det, "Cor").title(), combustivel=campo(det, "Combust[ií]vel").title(),
+            condicao=condicao_padrao(texto), condicao_txt=" · ".join(x for x in (f"Lataria: {lataria}" if lataria else "", f"Motor: {motor}" if motor else "") if x),
+            lance=lance, lance_tipo=f"Lance atual ({o.get('totalBids', 0)})" if lance else "Sem lance",
+            lance_inicial=num((o.get("offerDetail") or {}).get("initialBidValue")),
+            status=status, status_txt=((o.get("auction") or {}).get("modalityDesc") or "") + (" · aberto para lances" if status == "aberto" else ""),
+            data_leilao=parse_dt(o.get("endDate")), local=f"{cidade}/{uf}" if cidade else uf, uf=uf,
+            comitente=(o.get("seller") or {}).get("name", "") if isinstance(o.get("seller"), dict) else "",
+            leilao=(o.get("auction") or {}).get("desc", ""), fotos=fotos[:20], descricao=det[:700],
+        ))
+    return lotes
+
+
+# =================================================================== PALÁCIO DOS LEILÕES
+JS_PALACIO = r"""
+() => [...document.querySelectorAll('article.resultado-lote-card')].map(c => {
+  const b = c.querySelector('[onclick*="exibir_lote"]');
+  const m = b ? (b.getAttribute('onclick').match(/exibir_lote\((\d+)\s*,\s*(\d+)\)/) || []) : [];
+  return {lote_id: m[1] || '', leilao: m[2] || '', ids: [...c.querySelectorAll('.resultado-veiculo-identificadores span')].map(s => s.innerText.trim()),
+          modelo: (c.querySelector('.resultado-veiculo-modelo')?.innerText || '').trim(),
+          specs: [...c.querySelectorAll('.resultado-veiculo-especificacoes span')].map(s => s.innerText.trim()),
+          situacao: (c.querySelector('.resultado-veiculo-situacao')?.innerText || '').trim(),
+          comitente: (c.querySelector('.resultado-veiculo-comitente')?.innerText || '').trim(),
+          dados: [...c.querySelectorAll('.resultado-veiculo-dados span')].map(s => s.innerText.trim()),
+          texto: c.innerText, img: c.querySelector('img.i-p-l')?.getAttribute('src') || ''};
+})
+"""
+
+
+def coletar_palacio(ctx, db):
+    base = "https://www.palaciodosleiloes.com.br/site/"
+    page = ctx.new_page()
+    page.goto(base, wait_until="domcontentloaded", timeout=60000)
+    page.wait_for_timeout(5000)
+    leiloes = page.evaluate("""() => [...document.querySelectorAll('a[href*="leilao_pesquisa="]')].map(a => [a.href, (a.innerText||'').replace(/\\s+/g,' ').trim()])""")
+    ids = {}
+    for href, txt in leiloes:
+        m = re.search(r"leilao_pesquisa=(\d+)", href)
+        if m and txt and txt.lower() != "aqui":
+            ids.setdefault(m.group(1), txt)
+    alvo = {k: v for k, v in ids.items() if re.search(r"ve[ií]culo|carro|autom|locadora|seminov|premium", v, re.I)
+            and not re.search(r"moto|materia|caminh|pesad|im[oó]ve|m[aá]quina|sucata", v, re.I)}
+    brutos = []
+    for lid, txt in alvo.items():
+        page.goto(f"{base}index.php?leilao_pesquisa={lid}", wait_until="domcontentloaded", timeout=60000)
+        try:
+            page.wait_for_selector("article.resultado-lote-card", timeout=20000)
+        except Exception:
+            print(f"[palacio] leilão {lid} sem lotes visíveis")
+            continue
+        page.wait_for_timeout(1500)
+        got = page.evaluate(JS_PALACIO)
+        brutos += [dict(c, leilao_txt=txt) for c in got]
+        page.wait_for_timeout(1000)
+    page.close()
+    print(f"[palacio] {len(brutos)} lotes brutos em {len(alvo)} leilões de veículos")
+
+    lotes = []
+    for c in brutos:
+        if not c["lote_id"]:
+            continue
+        modelo_txt = c["modelo"]
+        if PESADOS.search(modelo_txt) or MOTOS_MODELOS.search(modelo_txt):
+            continue
+        partes = modelo_txt.split(" ", 1)
+        marca = {"GM": "Chevrolet", "VW": "Volkswagen"}.get(partes[0].upper(), partes[0].title())
+        modelo = partes[1].upper() if len(partes) > 1 else ""
+        anos = next((re.search(r"(\d{4})/(\d{4})", s) for s in c["specs"] if re.search(r"\d{4}/\d{4}", s)), None)
+        af, am = (int(anos.group(1)), int(anos.group(2))) if anos else (None, None)
+        comb = next((s for s in c["specs"] if not re.search(r"\d{4}", s)), "")
+        t = c["texto"]
+        ult = re.search(r"[ÚU]ltimo lance\s*R\$\s*([\d\.,]+)", t)
+        ini = re.search(r"Lance inicial\s*R\$\s*([\d\.,]+)", t, re.I)
+        nl = re.search(r"(\d+)\s*lances?", t)
+        data = next((parse_dt(s) for s in c["dados"] if re.fullmatch(r"\d{2}/\d{2}/\d{2,4}", s)), None)
+        local = next((s for s in c["dados"] if s and not re.search(r"\d|Leil[aã]o|visualiza", s)), "")
+        lote_n = next((re.sub(r"\D", "", s) for s in c["ids"] if s.lower().startswith("lote")), "")
+        ao_vivo = bool(re.search(r"ao vivo", t, re.I))
+        lotes.append(lote_base(
+            site="palacio", id=c["lote_id"],
+            url=f"{base}index.php?leilao_pesquisa={c['leilao']}&txt_pesquisa_lote={lote_n}",
+            titulo=f"{marca} {modelo}".strip(), marca=marca, modelo=modelo, ano_fab=af, ano_mod=am, combustivel=comb.title(),
+            condicao=condicao_padrao(c["situacao"] + " " + c["leilao_txt"]) if re.search(r"monta|sinistr|batid|sucata", c["situacao"] + c["leilao_txt"], re.I) else "a_classificar",
+            condicao_txt=f"{c['situacao']} · {c['leilao_txt']}".strip(" ·"),
+            lance=num(ult.group(1)) if ult else None, lance_tipo=f"Último lance ({nl.group(1)})" if ult and nl else "Sem lance",
+            lance_inicial=num(ini.group(1)) if ini else None,
+            status="ao_vivo" if ao_vivo else "aberto", status_txt=f"Leilão {c['leilao']} · lote {lote_n}",
+            data_leilao=data, local=f"{local}/MG" if local else "MG", uf="MG", comitente=c["comitente"],
+            leilao=c["leilao_txt"], fotos=[urllib.parse.urljoin(base, c["img"])] if c["img"] else [], descricao=modelo_txt,
+        ))
+    return lotes
+
+
 # =================================================================== FILTRO
 def passa_filtro(l):
     texto = norm(" ".join(str(l.get(k) or "") for k in ("titulo", "condicao_txt", "descricao", "dano", "tipo_perda")))
@@ -524,7 +760,10 @@ def main():
         ctx = browser.new_context(locale="pt-BR", user_agent=UA, viewport={"width": 1400, "height": 1000})
         for nome, fn in (("sodre_santoro", lambda: coletar_sodre(ctx)),
                          ("freitas", lambda: coletar_freitas(ctx, db)),
-                         ("copart", lambda: coletar_copart(ctx, db))):
+                         ("copart", lambda: coletar_copart(ctx, db)),
+                         ("vip", lambda: coletar_vip(ctx, db)),
+                         ("sold", lambda: coletar_sold(ctx, db)),
+                         ("palacio", lambda: coletar_palacio(ctx, db))):
             try:
                 lotes = fn()
             except Exception:

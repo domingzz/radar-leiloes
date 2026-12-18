@@ -122,7 +122,7 @@ input[type=range]{width:100%}
 <div class="bar"><div class="in">
   <input type="search" id="q" placeholder="Buscar modelo, cidade, UF…">
   <select id="st"><option value="ativos">Abertos + aguardando</option><option value="aberto">Só lances abertos</option><option value="aguardando">Só aguardando data</option><option value="">Todos (incl. encerrados)</option></select>
-  <select id="site"><option value="">Todos os sites</option><option value="sodre_santoro">Sodré Santoro</option><option value="freitas">Freitas</option><option value="copart">Copart</option></select>
+  <select id="site"><option value="">Todos os sites</option><option value="sodre_santoro">Sodré Santoro</option><option value="freitas">Freitas</option><option value="copart">Copart</option><option value="vip">VIP Leilões</option><option value="sold">Sold</option><option value="palacio">Palácio dos Leilões</option></select>
   <select id="cond"><option value="">Qualquer condição</option><option value="sem_sinistro">Sem sinistro / financeira</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro (monta n/inf.)</option><option value="a_classificar">A classificar</option></select>
   <select id="uf"><option value="">Todo o Brasil</option></select>
   <input type="number" id="max" placeholder="Lance até R$" step="1000" min="0">
@@ -154,7 +154,7 @@ input[type=range]{width:100%}
 
 <script>
 const $=id=>document.getElementById(id);
-const SITES={sodre_santoro:'Sodré Santoro',freitas:'Freitas',copart:'Copart'}, COD={sodre_santoro:'sd',freitas:'fr',copart:'cp'};
+const SITES={sodre_santoro:'Sodré Santoro',freitas:'Freitas',copart:'Copart',vip:'VIP Leilões',sold:'Sold',palacio:'Palácio dos Leilões'}, COD={sodre_santoro:'sd',freitas:'fr',copart:'cp',vip:'vp',sold:'so',palacio:'pa'};
 const ST={aberto:'Lances abertos',ao_vivo:'Ao vivo agora',aguardando:'Aguardando data',encerrado:'Encerrado'};
 const COND={sem_sinistro:'Sem sinistro',pequena_monta:'Pequena monta',media_monta:'Média monta',sinistro:'Sinistro',a_classificar:'A classificar'};
 const brl=v=>v||v===0?Math.round(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}):'—';
@@ -168,8 +168,8 @@ const tg=p=>META.bot?`https://t.me/${META.bot}?start=${p}`:'';
 
 function quando(s){
   if(!s) return {txt:'Sem data definida',rel:''};
-  const d=new Date(s.replace(' ','T')+':00-03:00'), h=(d-new Date())/36e5;
-  const txt=d.toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
+  const d=new Date(s.replace(' ','T')+':00-03:00'), h=(d-new Date())/36e5, semHora=s.endsWith('00:00');
+  const txt=d.toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',...(semHora?{}:{hour:'2-digit',minute:'2-digit'}),timeZone:'America/Sao_Paulo'})+(semHora?' (horário no site)':'');
   const rel=h<0?'já passou':h<1?`em ${Math.max(1,Math.round(h*60))} min`:h<48?`em ${Math.round(h)} h`:`em ${Math.round(h/24)} dias`;
   return {txt,rel,h};
 }
