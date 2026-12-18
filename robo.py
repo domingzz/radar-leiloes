@@ -803,7 +803,7 @@ def main():
     bot = Bot(AGORA)
     bot.processar(db)            # comandos recebidos desde a última rodada
 
-    ok_sites, vistos, novos = set(), set(), []
+    ok_sites, vistos, vistos_brutos, novos = set(), set(), set(), []
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context(locale="pt-BR", user_agent=UA, viewport={"width": 1400, "height": 1000})
@@ -822,13 +822,16 @@ def main():
             ok_sites.add(nome)
             n = 0
             for l in lotes:
-                if not passa_filtro(l):
-                    continue
-                n += 1
                 chave = f"{l['site']}|{l['id']}"
-                vistos.add(chave)
-                if chave not in db:
-                    novos.append(chave)
+                vistos_brutos.add(chave)
+                dentro = passa_filtro(l)
+                if not dentro and chave not in db:
+                    continue
+                if dentro:
+                    n += 1
+                    vistos.add(chave)
+                    if chave not in db:
+                        novos.append(chave)
                 reg = db.get(chave, {"primeira_vez": HOJE, "historico_lance": []})
                 hist = reg.get("historico_lance", [])
                 antes = reg.get("status")
@@ -836,6 +839,8 @@ def main():
                     l.setdefault(k, reg.get(k))
                 reg.update(l)
                 reg["historico_lance"] = hist
+                reg["fora_filtro"] = not dentro      # continua sendo acompanhado mesmo acima do teto
+                reg.pop("_reavaliar", None)
                 if l["lance"] and (not hist or hist[-1][1] != l["lance"]):
                     hist.append([HOJE, l["lance"]])
                 reg["ultima_vez"] = HOJE
@@ -855,10 +860,11 @@ def main():
     for k in list(db):
         r = db[k]
         parcial_futuro = r["site"] in PARCIAIS and (r.get("data_leilao") or "9999") > HOJE
-        if r["site"] in ok_sites and k not in vistos and r.get("status") != "encerrado" and not parcial_futuro:
+        if r["site"] in ok_sites and k not in vistos_brutos and r.get("status") != "encerrado" and not parcial_futuro:
             r["status"] = "encerrado"
-            r["status_txt"] = "Saiu da listagem (provavelmente vendido)"
-            if r.get("lance"):
+            r["status_txt"] = "Saiu da listagem do leiloeiro (encerrado)"
+            # só vira preço de mercado se o lance estava sendo acompanhado até perto do fim
+            if r.get("lance") and not r.pop("_reavaliar", None):
                 vend.registrar(r, r["lance"], "último lance visto", HOJE[:10])
         if r.get("status") == "encerrado" and (r.get("ultima_vez") or "") < limite:
             del db[k]
@@ -915,7 +921,7 @@ def enriquecer(db, vend):
 def gerar_saidas(db, vend, bot_user=""):
     docs = ROOT / "docs"
     docs.mkdir(exist_ok=True)
-    linhas = [{k: v for k, v in r.items() if not k.startswith("_")} for r in db.values()]
+    linhas = [{k: v for k, v in r.items() if not k.startswith("_")} for r in db.values() if not r.get("fora_filtro")]
     meta = {"atualizado": HOJE, "bot": bot_user, "custos": CFG.get("custos", {}), "lotes": linhas}
     (docs / "lotes.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     (docs / "mercado.json").write_text(json.dumps({"atualizado": HOJE, "resumo": vend.resumo_mercado(),
