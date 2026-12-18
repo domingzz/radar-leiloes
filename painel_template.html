@@ -8,27 +8,31 @@
 <style>
 :root{--bg:#f4f3ef;--card:#fff;--tx:#1b1b19;--mut:#6d6c66;--line:#e3e1d9;--acc:#1f6f5c;--acc2:#e7f2ee;
 --open:#1f7a4d;--open-bg:#e3f4ea;--live:#b42318;--live-bg:#fde8e6;--wait:#8a5a00;--wait-bg:#fdf1d8;--done:#6d6c66;--done-bg:#ecebe6;
---sem:#1f7a4d;--peq:#2f6db5;--med:#b5651d;--cls:#6d6c66}
+--sem:#1f7a4d;--peq:#2f6db5;--med:#b5651d;--cls:#6d6c66;--pos:#1f7a4d;--neg:#b42318}
 @media (prefers-color-scheme:dark){:root{--bg:#121211;--card:#1c1c1a;--tx:#ecebe6;--mut:#9b9a91;--line:#2d2d2a;--acc:#4fb39a;--acc2:#1d2c28;
 --open:#5fcf93;--open-bg:#183025;--live:#ff8a7a;--live-bg:#3a1c19;--wait:#f0b54e;--wait-bg:#33280f;--done:#9b9a91;--done-bg:#262624;
---sem:#5fcf93;--peq:#7fb0f0;--med:#f0a060;--cls:#9b9a91}}
+--sem:#5fcf93;--peq:#7fb0f0;--med:#f0a060;--cls:#9b9a91;--pos:#5fcf93;--neg:#ff8a7a}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:inherit}
-header{max-width:1280px;margin:auto;padding:20px 16px 6px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+button{font:inherit;color:inherit}
+header{max-width:1280px;margin:auto;padding:18px 16px 4px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 h1{margin:0;font-size:24px;letter-spacing:-.01em}
 .sub{color:var(--mut);font-size:13px}
 .stats{display:flex;gap:8px;flex-wrap:wrap}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--mut)}
 .stat b{color:var(--tx);font-size:16px;margin-right:4px}
+.tabs{max-width:1280px;margin:8px auto 0;padding:0 16px;display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--mut);border-bottom:2px solid transparent;font-weight:600;white-space:nowrap}
+.tabs button.on{color:var(--tx);border-color:var(--acc)}
 .bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .bar .in{max-width:1280px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 select,input[type=search],input[type=number]{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--tx);font:inherit;font-size:14px}
 input[type=search]{flex:1;min-width:160px}
-input[type=number]{width:120px}
-.chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);padding:0 4px}
+input[type=number]{width:130px}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);padding:0 4px;white-space:nowrap}
 .count{color:var(--mut);font-size:13px;margin-left:auto}
-.grid{max-width:1280px;margin:auto;padding:14px 16px 60px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.grid{max-width:1280px;margin:auto;padding:14px 16px 60px;display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
 .c{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
 .c.off{opacity:.55}
 .ph{position:relative;aspect-ratio:4/3;background:var(--line);overflow:hidden}
@@ -38,14 +42,21 @@ input[type=number]{width:120px}
 .ph .n{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:2px 8px;border-radius:99px}
 .ph .noimg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:13px}
 .ph .st{position:absolute;left:8px;top:8px}
-.ph .fav{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.55);color:#ffd166;font-size:12px;padding:3px 8px;border-radius:99px}
+.ph .star{position:absolute;right:8px;top:8px;border:0;background:rgba(0,0,0,.5);color:#fff;width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer}
+.ph .star.on{color:#ffd166}
+.ph .fav{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);color:#ffd166;font-size:12px;padding:2px 8px;border-radius:99px}
 .b{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
 .t{font-weight:650;font-size:16px;line-height:1.25}
 .v{color:var(--mut);font-size:13px;margin-top:-4px}
-.price{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.price .p{font-size:22px;font-weight:750;letter-spacing:-.01em}
+.price{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.price .p{font-size:22px;font-weight:750;letter-spacing:-.01em;line-height:1.1}
 .price .lt{font-size:12px;color:var(--mut)}
-.ref{font-size:12px;color:var(--mut);text-align:right}
+.ref{font-size:12px;color:var(--mut);text-align:right;line-height:1.35}
+.ref b{color:var(--tx)}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mg>div{border:1px solid var(--line);border-radius:9px;padding:6px 9px;font-size:12px;color:var(--mut)}
+.mg b{display:block;font-size:15px;color:var(--tx)}
+.pos{color:var(--pos)!important}.neg{color:var(--neg)!important}
 .specs{display:grid;grid-template-columns:1fr;gap:2px;font-size:13px}
 .specs div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed var(--line);padding:2px 0}
 .specs span:first-child{color:var(--mut)}
@@ -63,15 +74,40 @@ input[type=number]{width:120px}
 details{font-size:13px;color:var(--mut)}
 details summary{cursor:pointer;color:var(--tx)}
 details p{margin:6px 0 0}
-.go{margin-top:auto;display:block;text-align:center;padding:10px;border-radius:10px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:7px 10px;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.btn:hover{border-color:var(--acc)}
+.go{margin-top:auto;display:block;text-align:center;padding:10px;border-radius:10px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600;border:0;cursor:pointer}
 .empty{grid-column:1/-1;padding:40px;text-align:center;color:var(--mut)}
-#lb{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;place-items:center;z-index:20}
+.wrap{max-width:1280px;margin:auto;padding:14px 16px 60px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--mut);font-weight:600;background:var(--bg)}
+td.r,th.r{text-align:right}
+.tw{overflow-x:auto;border-radius:12px}
+.note{color:var(--mut);font-size:13px;margin:0 0 12px}
+.dia{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.dia h3{margin:0;font-size:16px}
+.dia ul{margin:0;padding-left:18px;font-size:13px}
+#lb,#modal{position:fixed;inset:0;display:none;z-index:20}
+#lb{background:rgba(0,0,0,.9);place-items:center}
 #lb.on{display:grid}#lb img{max-width:96vw;max-height:88vh}
 #lb button{position:absolute;border:0;background:rgba(255,255,255,.15);color:#fff;width:44px;height:44px;border-radius:50%;font-size:22px;cursor:pointer}
 #lb .x{top:14px;right:14px}#lb .l{left:14px;top:50%}#lb .r{right:14px;top:50%}
 #lb .cap{position:absolute;bottom:14px;color:#ddd;font-size:13px}
+#modal{background:rgba(0,0,0,.5);place-items:center;padding:16px}
+#modal.on{display:grid}
+.mbox{background:var(--card);border-radius:16px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:18px}
+.mbox h2{margin:0 0 4px;font-size:18px}
+.crow{display:grid;grid-template-columns:1fr 140px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.crow input{width:100%}
+.crow small{display:block;color:var(--mut);font-size:12px}
+.tot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.tot>div{background:var(--acc2);border-radius:10px;padding:10px;font-size:13px}
+.tot b{display:block;font-size:20px}
+input[type=range]{width:100%}
 @media (max-width:700px){.bar{position:static}}
-@media (max-width:520px){.grid{grid-template-columns:1fr}input[type=number]{width:100px}.count{width:100%;margin:0}}
+@media (max-width:520px){.grid{grid-template-columns:1fr}input[type=number]{width:110px}.count{width:100%;margin:0}.crow{grid-template-columns:1fr 110px}}
 </style>
 </head>
 <body>
@@ -79,6 +115,9 @@ details p{margin:6px 0 0}
   <div><h1>Radar de Leilões</h1><div class="sub" id="upd">Carregando…</div></div>
   <div class="stats" id="stats"></div>
 </header>
+<nav class="tabs"><button data-t="lotes" class="on">Lotes</button><button data-t="dias">Dias de leilão</button><button data-t="mercado">Mercado (vendidos)</button></nav>
+
+<section id="t-lotes">
 <div class="bar"><div class="in">
   <input type="search" id="q" placeholder="Buscar modelo, cidade, UF…">
   <select id="st"><option value="ativos">Abertos + aguardando</option><option value="aberto">Só lances abertos</option><option value="aguardando">Só aguardando data</option><option value="">Todos (incl. encerrados)</option></select>
@@ -86,112 +125,225 @@ details p{margin:6px 0 0}
   <select id="cond"><option value="">Qualquer condição</option><option value="sem_sinistro">Sem sinistro / financeira</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro (monta n/inf.)</option><option value="a_classificar">A classificar</option></select>
   <select id="uf"><option value="">Todo o Brasil</option></select>
   <input type="number" id="max" placeholder="Lance até R$" step="1000" min="0">
+  <input type="number" id="mmin" placeholder="Margem mín. R$" step="1000">
   <input type="number" id="ano" placeholder="Ano a partir" min="1990" max="2030">
-  <select id="ord"><option value="data">Leilão mais próximo</option><option value="preco">Menor lance</option><option value="ano">Mais novo</option><option value="novo">Recém-chegados</option></select>
-  <label class="chk"><input type="checkbox" id="fav"> ⭐ Favoritos</label>
+  <input type="hidden" id="dia">
+  <select id="ord"><option value="data">Leilão mais próximo</option><option value="margem">Maior margem provável</option><option value="preco">Menor lance</option><option value="ano">Mais novo</option><option value="novo">Recém-chegados</option></select>
+  <label class="chk"><input type="checkbox" id="meus"> ⭐ Meus favoritos</label>
+  <label class="chk"><input type="checkbox" id="fav"> Modelos preferidos</label>
   <label class="chk"><input type="checkbox" id="foto"> Com foto</label>
   <span class="count" id="count"></span>
 </div></div>
 <div class="grid" id="grid"></div>
+</section>
+
+<section id="t-dias" hidden><div class="wrap"><p class="note">Leilões agrupados por site e data, só com os lotes do seu filtro. Siga um dia inteiro no Telegram pra receber o resumo na véspera e na manhã do leilão.</p><div class="grid" id="dias" style="padding:0"></div></div></section>
+
+<section id="t-mercado" hidden><div class="wrap">
+  <p class="note">Valores finais de lotes encerrados: vendidos confirmados pela Sodré e o último lance visto nos outros sites. Quanto mais o robô roda, mais completa fica a base. É ela que alimenta o "lance provável" dos cards.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><input type="search" id="mq" placeholder="Filtrar modelo (ex.: onix, fiorino)"><select id="mg"><option value="">Todas as condições</option><option value="sem_sinistro">Sem sinistro</option><option value="sinistrado">Com sinistro</option></select></div>
+  <h3 style="margin:6px 0">Preço por modelo e ano</h3>
+  <div class="tw"><table><thead><tr><th>Modelo</th><th>Ano</th><th>Condição</th><th class="r">Vendas</th><th class="r">Mediana</th><th class="r">Faixa</th><th class="r">% FIPE</th></tr></thead><tbody id="mres"></tbody></table></div>
+  <h3 style="margin:18px 0 6px">Últimos encerrados</h3>
+  <div class="tw"><table><thead><tr><th>Data</th><th>Carro</th><th>Ano</th><th>Condição</th><th class="r">Valor final</th><th>Fonte</th></tr></thead><tbody id="mrec"></tbody></table></div>
+</div></section>
+
 <div id="lb"><img alt=""><button class="x" aria-label="Fechar">×</button><button class="l" aria-label="Anterior">‹</button><button class="r" aria-label="Próxima">›</button><div class="cap"></div></div>
+<div id="modal"><div class="mbox" id="mbox"></div></div>
+
 <script>
 const $=id=>document.getElementById(id);
-const SITES={sodre_santoro:'Sodré Santoro',freitas:'Freitas',copart:'Copart'};
+const SITES={sodre_santoro:'Sodré Santoro',freitas:'Freitas',copart:'Copart'}, COD={sodre_santoro:'sd',freitas:'fr',copart:'cp'};
 const ST={aberto:'Lances abertos',ao_vivo:'Ao vivo agora',aguardando:'Aguardando data',encerrado:'Encerrado'};
 const COND={sem_sinistro:'Sem sinistro',pequena_monta:'Pequena monta',media_monta:'Média monta',sinistro:'Sinistro',a_classificar:'A classificar'};
-const brl=v=>v?v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}):'—';
+const brl=v=>v||v===0?Math.round(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}):'—';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let D=[], shown=[], pos={};
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let D=[], META={}, shown=[], pos={}, lim=60;
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem('radar_'+k);localStorage.setItem('radar_'+k,v)}catch(e){return null}};
+let MEUS=new Set(); try{MEUS=new Set(JSON.parse(pref('meus')||'[]'))}catch(e){}
+const chave=l=>l.site+'|'+l.id;
+const tg=p=>META.bot?`https://t.me/${META.bot}?start=${p}`:'';
 
 function quando(s){
   if(!s) return {txt:'Sem data definida',rel:''};
-  const d=new Date(s.replace(' ','T')+':00-03:00'), now=new Date(), h=(d-now)/36e5;
+  const d=new Date(s.replace(' ','T')+':00-03:00'), h=(d-new Date())/36e5;
   const txt=d.toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
-  let rel='';
-  if(h<0) rel='já passou'; else if(h<1) rel=`em ${Math.max(1,Math.round(h*60))} min`; else if(h<48) rel=`em ${Math.round(h)} h`; else rel=`em ${Math.round(h/24)} dias`;
+  const rel=h<0?'já passou':h<1?`em ${Math.max(1,Math.round(h*60))} min`:h<48?`em ${Math.round(h)} h`:`em ${Math.round(h/24)} dias`;
   return {txt,rel,h};
 }
-function anoTxt(l){if(l.ano_fab&&l.ano_mod&&l.ano_fab!=l.ano_mod)return `${l.ano_fab}/${l.ano_mod}`;return l.ano_mod||l.ano_fab||'—'}
+const anoTxt=l=>(l.ano_fab&&l.ano_mod&&l.ano_fab!=l.ano_mod)?`${l.ano_fab}/${l.ano_mod}`:(l.ano_mod||l.ano_fab||'—');
+const cls=v=>v==null?'':v>=0?'pos':'neg';
 
 function card(l,i){
-  const f=l.fotos||[], k=pos[i]||0, w=quando(l.data_leilao), off=l.status==='encerrado';
-  const val=l.lance||l.lance_inicial;
-  const lt=l.lance?'Lance atual':(l.lance_inicial?'Lance inicial':'Sem lance ainda');
+  const f=l.fotos||[], k=pos[i]||0, w=quando(l.data_leilao), off=l.status==='encerrado', c=l.calc||{}, m=l.mercado;
+  const val=l.lance||l.lance_inicial, lt=l.lance?'Lance atual':(l.lance_inicial?'Lance inicial':'Sem lance ainda');
+  const base=l.fipe||l.valor_ref, baseTxt=l.fipe?'FIPE':'Valor ref. do site';
   const spec=[['Ano',anoTxt(l)],['Km',l.km?Math.round(l.km).toLocaleString('pt-BR')+' km':''],['Local',l.local||l.uf],
     ['Dano',l.dano],['Origem',l.tipo_perda],['Cor',l.cor],['Combustível',l.combustivel],['Comitente',l.comitente]].filter(x=>x[1]&&x[1]!=='—');
+  const star=MEUS.has(chave(l));
+  const mp=c.margem_provavel;
   return `<article class="c ${off?'off':''}">
    <div class="ph">${f.length?`<img src="${esc(f[k])}" referrerpolicy="no-referrer" loading="lazy" alt="${esc(l.titulo)}" data-i="${i}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'noimg',textContent:'Foto indisponível'}))">`:'<div class="noimg">Sem foto</div>'}
     ${f.length>1?`<button class="nav prev" data-i="${i}" data-d="-1" aria-label="Foto anterior">‹</button><button class="nav next" data-i="${i}" data-d="1" aria-label="Próxima foto">›</button><span class="n">${k+1}/${f.length}</span>`:''}
-    <span class="st pill s-${l.status}">${ST[l.status]||l.status}</span>${l.favorito?'<span class="fav">⭐ favorito</span>':''}</div>
+    <span class="st pill s-${l.status}">${ST[l.status]||l.status}</span>
+    <button class="star ${star?'on':''}" data-star="${i}" aria-label="Favoritar">${star?'★':'☆'}</button>
+    ${l.favorito?'<span class="fav">modelo preferido</span>':''}</div>
    <div class="b">
     <div class="t">${esc(l.titulo)}</div>${l.versao?`<div class="v">${esc(l.versao)}</div>`:''}
-    <div class="price"><div><div class="p">${brl(val)}</div><div class="lt">${lt}</div></div>${l.valor_ref?`<div class="ref">Valor ref. do site<br><b>${brl(l.valor_ref)}</b></div>`:''}</div>
+    <div class="price"><div><div class="p">${brl(val)}</div><div class="lt">${lt}</div></div>
+      <div class="ref">${base?`${baseTxt}<br><b>${brl(base)}</b>`:'FIPE ainda não<br>consultada'}${m?`<br>Vendidos parecidos<br><b>${brl(m.mediana)}</b> (${m.n})`:''}</div></div>
+    ${c.custo_total?`<div class="mg">
+      <div>Lance provável<b>${brl(c.lance_provavel||val)}</b><span title="${esc(c.lance_provavel_fonte||'')}">${c.lance_provavel_fonte?(m?'pelo histórico':'estimado pela FIPE'):'sem base ainda'}</span></div>
+      <div>Margem provável<b class="${cls(mp)}">${mp!=null?brl(mp):'sem FIPE'}</b>${c.margem!=null?`no lance de agora: <span class="${cls(c.margem)}">${brl(c.margem)}</span>`:`custo ~${brl(c.custo_total)}`}</div>
+    </div>`:''}
     <div class="when"><span>📅 ${esc(w.txt)}</span><b>${off?'':esc(w.rel)}</b></div>
     <div class="tags"><span class="cond k-${l.condicao}">${COND[l.condicao]||esc(l.condicao)}</span>${l.condicao_txt&&norm(l.condicao_txt)!==norm(COND[l.condicao])?`<span class="site">${esc(l.condicao_txt)}</span>`:''}</div>
     <div class="specs">${spec.map(([a,b])=>`<div><span>${a}</span><span title="${esc(b)}">${esc(b)}</span></div>`).join('')}</div>
     <details><summary>Mais detalhes</summary>
       <p><b>Situação:</b> ${esc(l.status_txt||'')}</p>
+      ${l.fipe_desc?`<p><b>FIPE usada:</b> ${esc(l.fipe_desc)}</p>`:''}
+      ${c.lance_provavel_fonte?`<p><b>Lance provável:</b> ${esc(c.lance_provavel_fonte)}</p>`:''}
       ${l.descricao?`<p>${esc(l.descricao)}</p>`:''}${l.taxas?`<p><b>Taxas/condições:</b> ${esc(l.taxas)}</p>`:''}
-      ${(l.historico_lance||[]).length>1?`<p><b>Lances vistos:</b> ${l.historico_lance.map(h=>`${h[0].slice(5,16)} ${brl(h[1])}`).join(' → ')}</p>`:''}
+      ${(l.historico_lance||[]).length>1?`<p><b>Lances vistos:</b> ${l.historico_lance.map(h=>`${h[0].slice(8,10)}/${h[0].slice(5,7)} ${h[0].slice(11,16)} ${brl(h[1])}`).join(' → ')}</p>`:''}
       <p>Visto pela 1ª vez em ${esc(l.primeira_vez||'')}</p></details>
+    <div class="acts">
+      ${c.custo_total?`<button class="btn" data-calc="${i}">🧮 Calcular</button>`:''}
+      ${META.bot&&!off?`<a class="btn" href="${tg(`s_${COD[l.site]}_${l.id}`)}" target="_blank" rel="noopener">🔔 Seguir</a><button class="btn" data-alvo="${i}">🎯 Alvo</button>`:''}
+    </div>
     <div class="tags"><span class="site">${SITES[l.site]||l.site} · lote ${esc(l.id)}</span></div>
     <a class="go" href="${esc(l.url)}" target="_blank" rel="noopener">Abrir lote no site</a>
    </div></article>`;
 }
-const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 
+const nowStr=()=>new Date().toLocaleString('sv-SE',{timeZone:'America/Sao_Paulo'}).slice(0,16);
 function render(){
-  const q=norm($('q').value), st=$('st').value, site=$('site').value, cond=$('cond').value, uf=$('uf').value,
-        mx=+$('max').value||0, ano=+$('ano').value||0, fav=$('fav').checked, foto=$('foto').checked, ord=$('ord').value;
+  const q=norm($('q').value), st=$('st').value, site=$('site').value, cond=$('cond').value, uf=$('uf').value, dia=$('dia').value,
+        mx=+$('max').value||0, mmin=$('mmin').value===''?null:+$('mmin').value, ano=+$('ano').value||0,
+        fav=$('fav').checked, meus=$('meus').checked, foto=$('foto').checked, ord=$('ord').value;
   shown=D.filter(l=>{
     if(st==='ativos'&&l.status==='encerrado')return false;
     if(st==='aberto'&&!(l.status==='aberto'||l.status==='ao_vivo'))return false;
     if(st==='aguardando'&&l.status!=='aguardando')return false;
     if(site&&l.site!==site)return false; if(cond&&l.condicao!==cond)return false; if(uf&&l.uf!==uf)return false;
+    if(dia&&(l.site+'|'+(l.data_leilao||'').slice(0,10))!==dia)return false;
     const v=l.lance||l.lance_inicial; if(mx&&v&&v>mx)return false;
-    if(ano&&(l.ano_mod||0)<ano)return false; if(fav&&!l.favorito)return false; if(foto&&!(l.fotos||[]).length)return false;
+    const mg=(l.calc||{}).margem_provavel; if(mmin!==null&&(mg==null||mg<mmin))return false;
+    if(ano&&(l.ano_mod||0)<ano)return false; if(fav&&!l.favorito)return false; if(meus&&!MEUS.has(chave(l)))return false;
+    if(foto&&!(l.fotos||[]).length)return false;
     if(q&&!norm([l.titulo,l.versao,l.local,l.uf,l.descricao,l.comitente].join(' ')).includes(q))return false;
     return true});
-  const key={data:l=>l.data_leilao||'9999',preco:l=>(l.lance||l.lance_inicial||1e9),ano:l=>-(l.ano_mod||0),novo:l=>-(Date.parse((l.primeira_vez||'').replace(' ','T'))||0)}[ord];
+  const key={data:l=>l.data_leilao||'9999',preco:l=>(l.lance||l.lance_inicial||1e9),ano:l=>-(l.ano_mod||0),
+    novo:l=>-(Date.parse((l.primeira_vez||'').replace(' ','T'))||0),margem:l=>-(((l.calc||{}).margem_provavel)??-1e9)}[ord];
   shown.sort((a,b)=>{const x=key(a),y=key(b);return x<y?-1:x>y?1:0});
-  if(ord==='data'){const fut=shown.filter(l=>!l.data_leilao||l.data_leilao>=nowStr()), past=shown.filter(l=>l.data_leilao&&l.data_leilao<nowStr());shown=[...fut,...past]}
-  $('count').textContent=`${shown.length} lote${shown.length==1?'':'s'}`;
-  $('grid').innerHTML=shown.length?shown.slice(0,lim).map((l,i)=>card(l,i)).join('')+(shown.length>lim?`<button class="go" style="grid-column:1/-1;border:0;cursor:pointer" onclick="lim+=60;render()">Mostrar mais (${shown.length-lim})</button>`:''):'<div class="empty">Nenhum lote com esses filtros.</div>';
-  ['q','st','site','cond','uf','max','ano','ord'].forEach(k=>pref(k,$(k).value));pref('fav',fav?1:'');pref('foto',foto?1:'');
+  if(ord==='data'){const n=nowStr();shown=[...shown.filter(l=>!l.data_leilao||l.data_leilao>=n),...shown.filter(l=>l.data_leilao&&l.data_leilao<n)]}
+  $('count').innerHTML=`${shown.length} lote${shown.length==1?'':'s'}`+(dia?` · <a href="#" id="limpadia">limpar dia</a>`:'');
+  $('grid').innerHTML=shown.length?shown.slice(0,lim).map((l,i)=>card(l,i)).join('')+(shown.length>lim?`<button class="go" style="grid-column:1/-1" id="mais">Mostrar mais (${shown.length-lim})</button>`:''):'<div class="empty">Nenhum lote com esses filtros.</div>';
+  ['q','st','site','cond','uf','max','mmin','ano','ord'].forEach(k=>pref(k,$(k).value));['fav','meus','foto'].forEach(k=>pref(k,$(k).checked?1:''));
 }
-let lim=60;
-const nowStr=()=>new Date().toLocaleString('sv-SE',{timeZone:'America/Sao_Paulo'}).slice(0,16);
 
+// ---------------- calculadora
+function abrirCalc(i){
+  const l=shown[i], c=l.calc||{}, C=META.custos||{}, base=l.fipe||l.valor_ref||0;
+  const o={lance:Math.round(c.lance_provavel||l.lance||l.lance_inicial||0),comissao:C.comissao_pct||5,patio:(c.patio||0)+(c.logistica||0),doc:c.documentacao||0,
+    frete:c.frete||0,reforma:Math.round(((c.reforma_min||0)+(c.reforma_max||0))/2),base:base,fator:c.revenda_fator||((C.revenda_fator_fipe||{})[l.condicao])||.72};
+  const rows=[['lance','Lance (R$)',`atual ${brl(l.lance||l.lance_inicial)}${c.lance_provavel?` · provável ${brl(c.lance_provavel)}`:''}`],
+    ['comissao','Comissão (%)','do leiloeiro'],['patio','Pátio + logística (R$)','informado pelo site ou padrão'],
+    ['doc','Documentação (R$)','transferência, vistoria, despachante'],['frete','Frete até você (R$)',`saindo de ${esc(l.uf||'?')}`],
+    ['base',(l.fipe?'FIPE':'Valor de referência')+' (R$)',l.fipe_desc?esc(l.fipe_desc):'ajuste se souber o valor real'],
+    ['fator','Revenda em % da FIPE','carro com passagem por leilão desvaloriza']];
+  $('mbox').innerHTML=`<h2>${esc(l.titulo)} ${anoTxt(l)}</h2><div class="note">${COND[l.condicao]||''}${l.dano?' · dano '+esc(l.dano):''} · ${SITES[l.site]}</div>
+   ${rows.map(([k,lab,sub])=>`<div class="crow"><label for="c_${k}">${lab}<small>${sub}</small></label><input type="number" id="c_${k}" value="${k==='fator'?Math.round(o[k]*100):Math.round(o[k])}" step="${k==='fator'||k==='comissao'?1:100}"></div>`).join('')}
+   <div class="crow" style="grid-template-columns:1fr"><label for="c_reforma">Reforma estimada: <b id="c_rv"></b><small>Faixa sugerida ${brl(c.reforma_min)} a ${brl(c.reforma_max)} (condição × tipo de dano). Peça de desmanche e mão de obra própria baixam muito: ajuste pro seu caso.</small></label>
+     <input type="range" id="c_reforma" min="0" max="${Math.round(Math.max(c.reforma_max||10000,5000)*2)}" step="100" value="${o.reforma}"></div>
+   <div class="tot"><div>Custo total<b id="c_tot"></b></div><div>Margem<b id="c_mg"></b><span id="c_pct"></span></div><div>Revenda estimada<b id="c_rev"></b></div><div>Lance máximo<b id="c_pe"></b><span>pra empatar</span></div></div>
+   <p class="note">É um norte, não um orçamento. Os padrões ficam no <code>config.yaml</code> (seção custos).</p>
+   <button class="go" id="c_fechar" style="width:100%">Fechar</button>`;
+  const ler=()=>({lance:+$('c_lance').value||0,comissao:+$('c_comissao').value||0,patio:+$('c_patio').value||0,doc:+$('c_doc').value||0,
+    frete:+$('c_frete').value||0,reforma:+$('c_reforma').value||0,base:+$('c_base').value||0,fator:(+$('c_fator').value||0)/100});
+  const upd=()=>{const x=ler(), total=x.lance*(1+x.comissao/100)+x.patio+x.doc+x.frete+x.reforma, rev=x.base?x.base*x.fator:null, mg=rev!=null?rev-total:null;
+    $('c_rv').textContent=brl(x.reforma);$('c_tot').textContent=brl(total);
+    $('c_mg').textContent=mg!=null?brl(mg):'informe a FIPE';$('c_mg').className=cls(mg);
+    $('c_pct').textContent=mg!=null?`${(100*mg/total).toFixed(0)}% sobre o custo`:'';$('c_rev').textContent=brl(rev);
+    const pe=rev!=null?(rev-x.patio-x.doc-x.frete-x.reforma)/(1+x.comissao/100):null;$('c_pe').textContent=pe!=null?brl(Math.max(0,pe)):'—'};
+  $('mbox').querySelectorAll('input').forEach(e=>e.addEventListener('input',upd));upd();
+  $('c_fechar').onclick=()=>$('modal').classList.remove('on');
+  $('modal').classList.add('on');
+}
+function abrirAlvo(i){
+  const l=shown[i], sug=Math.round(((l.calc||{}).lance_provavel||(l.lance||l.lance_inicial||0)*1.3)/500)*500;
+  $('mbox').innerHTML=`<h2>🎯 Alvo para ${esc(l.titulo)}</h2><p class="note">Te aviso no Telegram quando o lance passar desse valor, e lembro antes do leilão se ainda estiver abaixo.</p>
+   <div class="crow"><label for="a_v">Valor-alvo (R$)<small>lance agora ${brl(l.lance||l.lance_inicial)}</small></label><input type="number" id="a_v" value="${sug}" step="500"></div>
+   <div class="acts" style="margin-top:12px"><a class="go" id="a_go" target="_blank" rel="noopener" style="flex:1">Abrir no Telegram</a><button class="btn" id="a_x">Cancelar</button></div>`;
+  const set=()=>$('a_go').href=tg(`a_${COD[l.site]}_${l.id}_${Math.round(+$('a_v').value||0)}`);
+  $('a_v').addEventListener('input',set);set();$('a_x').onclick=()=>$('modal').classList.remove('on');
+  $('a_go').addEventListener('click',()=>setTimeout(()=>$('modal').classList.remove('on'),300));
+  $('modal').classList.add('on');
+}
+
+// ---------------- dias de leilão
+function renderDias(){
+  const g={};
+  D.filter(l=>l.status!=='encerrado'&&l.data_leilao).forEach(l=>{const k=l.site+'|'+l.data_leilao.slice(0,10);(g[k]=g[k]||[]).push(l)});
+  const ks=Object.keys(g).sort((a,b)=>a.split('|')[1]<b.split('|')[1]?-1:a.split('|')[1]>b.split('|')[1]?1:0);
+  $('dias').innerHTML=ks.length?ks.map(k=>{const [s,d]=k.split('|'),ls=g[k],ini=ls.map(l=>l.data_leilao).sort()[0];
+    const top=[...ls].sort((a,b)=>(((b.calc||{}).margem_provavel)??-1e9)-(((a.calc||{}).margem_provavel)??-1e9)).slice(0,5);
+    const dt=new Date(d+'T12:00:00-03:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});
+    return `<div class="dia"><h3>${SITES[s]} · ${dt}</h3><div class="note" style="margin:0">${ls.length} lotes no filtro · começa ${ini.slice(11,16)} · ${ls.filter(l=>MEUS.has(chave(l))).length} nos seus favoritos</div>
+      <ul>${top.map(l=>`<li>${esc(l.titulo)} ${l.ano_mod||''} — ${brl(l.lance||l.lance_inicial)}${(l.calc||{}).margem_provavel!=null?` · margem ~${brl(l.calc.margem_provavel)}`:''}</li>`).join('')}</ul>
+      <div class="acts"><button class="btn" data-verdia="${k}">Ver lotes</button>${META.bot?`<a class="btn" href="${tg(`d_${COD[s]}_${d.replace(/-/g,'')}`)}" target="_blank" rel="noopener">📅 Seguir dia no Telegram</a>`:''}</div></div>`}).join('')
+    :'<div class="empty">Nenhum leilão com data no filtro.</div>';
+}
+
+// ---------------- mercado
+let MK=null;
+function renderMercado(){
+  if(!MK){fetch('mercado.json?'+Date.now()).then(r=>r.json()).then(j=>{MK=j;renderMercado()}).catch(()=>{$('mres').innerHTML='<tr><td colspan=7>Ainda sem dados de mercado.</td></tr>'});return}
+  const q=norm($('mq').value), g=$('mg').value;
+  const rs=MK.resumo.filter(r=>(!q||norm(r.marca+' '+r.modelo).includes(q))&&(!g||r.grupo===g)).slice(0,300);
+  $('mres').innerHTML=rs.length?rs.map(r=>`<tr><td>${esc(r.marca)} ${esc(r.modelo)}</td><td>${r.ano||'—'}</td><td>${r.grupo==='sem_sinistro'?'Sem sinistro':'Com sinistro'}</td><td class="r">${r.n}</td><td class="r"><b>${brl(r.mediana)}</b></td><td class="r">${brl(r.min)} – ${brl(r.max)}</td><td class="r">${r.pct_fipe?r.pct_fipe+'%':'—'}</td></tr>`).join(''):'<tr><td colspan=7>Nada ainda pra esse filtro.</td></tr>';
+  const rec=MK.recentes.filter(v=>(!q||norm(v.titulo).includes(q))&&(!g||(g==='sem_sinistro')===(v.condicao==='sem_sinistro'))).slice(0,150);
+  $('mrec').innerHTML=rec.length?rec.map(v=>`<tr><td>${v.data.split('-').reverse().join('/')}</td><td><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.titulo)}</a></td><td>${v.ano||'—'}</td><td>${COND[v.condicao]||esc(v.condicao)}</td><td class="r">${brl(v.valor)}</td><td class="site">${esc(v.fonte)}</td></tr>`).join(''):'<tr><td colspan=6>Nada ainda.</td></tr>';
+}
+
+// ---------------- eventos
 document.addEventListener('click',e=>{
-  const n=e.target.closest('.nav'); if(n){const i=+n.dataset.i,f=shown[i].fotos;pos[i]=((pos[i]||0)+ +n.dataset.d+f.length)%f.length;
-    const art=n.closest('.c');art.outerHTML=card(shown[i],i);return}
-  const im=e.target.closest('.ph img'); if(im){openLb(+im.dataset.i)}
+  const n=e.target.closest('.nav'); if(n){const i=+n.dataset.i,f=shown[i].fotos;pos[i]=((pos[i]||0)+ +n.dataset.d+f.length)%f.length;n.closest('.c').outerHTML=card(shown[i],i);return}
+  const s=e.target.closest('[data-star]'); if(s){const i=+s.dataset.star,k=chave(shown[i]);MEUS.has(k)?MEUS.delete(k):MEUS.add(k);pref('meus',JSON.stringify([...MEUS]));s.closest('.c').outerHTML=card(shown[i],i);return}
+  const c=e.target.closest('[data-calc]'); if(c){abrirCalc(+c.dataset.calc);return}
+  const a=e.target.closest('[data-alvo]'); if(a){abrirAlvo(+a.dataset.alvo);return}
+  const vd=e.target.closest('[data-verdia]'); if(vd){$('dia').value=vd.dataset.verdia;$('st').value='';tab('lotes');lim=60;render();scrollTo(0,0);return}
+  if(e.target.id==='limpadia'){e.preventDefault();$('dia').value='';$('st').value='ativos';render();return}
+  if(e.target.id==='mais'){lim+=60;render();return}
+  const im=e.target.closest('.ph img'); if(im){openLb(+im.dataset.i);return}
+  if(e.target.id==='modal')$('modal').classList.remove('on');
 });
+function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  ['lotes','dias','mercado'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='dias')renderDias();if(t==='mercado')renderMercado();pref('tab',t)}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+['mq','mg'].forEach(k=>$(k).addEventListener('input',renderMercado));
 let lbI=0,lbK=0;
 function openLb(i){lbI=i;lbK=pos[i]||0;showLb();$('lb').classList.add('on')}
-function showLb(){const f=shown[lbI].fotos;const u=f[lbK].replace(/\?imageType=vga$/,'').replace(/\?ims=\d+x$/,'');
+function showLb(){const f=shown[lbI].fotos;const u=f[lbK].replace(/\?imageType=vga$/,'');
   const im=$('lb').querySelector('img');im.referrerPolicy='no-referrer';im.src=u;im.onerror=()=>{im.onerror=null;im.src=f[lbK]};
   $('lb').querySelector('.cap').textContent=`${shown[lbI].titulo} · ${lbK+1}/${f.length}`}
 $('lb').addEventListener('click',e=>{const f=shown[lbI].fotos;
-  if(e.target.classList.contains('l')){lbK=(lbK-1+f.length)%f.length;showLb()}
-  else if(e.target.classList.contains('r')){lbK=(lbK+1)%f.length;showLb()}
-  else $('lb').classList.remove('on')});
-document.addEventListener('keydown',e=>{if(!$('lb').classList.contains('on'))return;const f=shown[lbI].fotos;
-  if(e.key==='Escape')$('lb').classList.remove('on');if(e.key==='ArrowRight'){lbK=(lbK+1)%f.length;showLb()}if(e.key==='ArrowLeft'){lbK=(lbK-1+f.length)%f.length;showLb()}});
+  if(e.target.classList.contains('l')){lbK=(lbK-1+f.length)%f.length;showLb()}else if(e.target.classList.contains('r')){lbK=(lbK+1)%f.length;showLb()}else $('lb').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('lb').classList.remove('on');$('modal').classList.remove('on')}
+  if(!$('lb').classList.contains('on'))return;const f=shown[lbI].fotos;
+  if(e.key==='ArrowRight'){lbK=(lbK+1)%f.length;showLb()}if(e.key==='ArrowLeft'){lbK=(lbK-1+f.length)%f.length;showLb()}});
 
 fetch('lotes.json?'+Date.now()).then(r=>r.json()).then(j=>{
-  D=j.lotes||[];
-  $('upd').textContent=`Atualizado em ${j.atualizado.split(' ')[0].split('-').reverse().join('/')} às ${j.atualizado.split(' ')[1]} · roda 3x por dia`;
-  const ativos=D.filter(l=>l.status!=='encerrado');
-  const c=s=>ativos.filter(l=>l.site===s).length;
-  $('stats').innerHTML=`<div class="stat"><b>${ativos.length}</b>ativos</div><div class="stat"><b>${ativos.filter(l=>l.status==='aberto'||l.status==='ao_vivo').length}</b>com lances abertos</div>`+
-    Object.keys(SITES).map(s=>`<div class="stat"><b>${c(s)}</b>${SITES[s]}</div>`).join('');
+  META=j; D=j.lotes||[];
+  $('upd').textContent=`Atualizado em ${j.atualizado.split(' ')[0].split('-').reverse().join('/')} às ${j.atualizado.split(' ')[1]} · roda de hora em hora`+(j.bot?'':' · alertas do Telegram ainda não configurados');
+  const at=D.filter(l=>l.status!=='encerrado');
+  $('stats').innerHTML=`<div class="stat"><b>${at.length}</b>ativos</div><div class="stat"><b>${at.filter(l=>((l.calc||{}).margem_provavel||0)>=5000).length}</b>com margem provável ≥ R$ 5 mil</div>`+
+    Object.keys(SITES).map(s=>`<div class="stat"><b>${at.filter(l=>l.site===s).length}</b>${SITES[s]}</div>`).join('');
   [...new Set(D.map(l=>l.uf).filter(Boolean))].sort().forEach(u=>$('uf').add(new Option(u,u)));
-  ['q','st','site','cond','uf','max','ano','ord'].forEach(k=>{const v=pref(k);if(v!==null&&v!==undefined)$(k).value=v});
-  $('fav').checked=!!pref('fav');$('foto').checked=!!pref('foto');
-  ['q','st','site','cond','uf','max','ano','ord','fav','foto'].forEach(k=>$(k).addEventListener('input',()=>{lim=60;render()}));
-  render();
+  ['q','st','site','cond','uf','max','mmin','ano','ord'].forEach(k=>{const v=pref(k);if(v!==null&&v!==undefined)$(k).value=v});
+  ['fav','meus','foto'].forEach(k=>$(k).checked=!!pref(k));
+  ['q','st','site','cond','uf','max','mmin','ano','ord','fav','meus','foto'].forEach(k=>$(k).addEventListener('input',()=>{lim=60;render()}));
+  render(); const t=pref('tab'); if(t&&t!=='lotes')tab(t);
 }).catch(()=>{$('upd').textContent='Não consegui carregar os dados. Recarregue a página.'});
 </script>
 </body>

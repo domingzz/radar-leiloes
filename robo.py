@@ -14,6 +14,11 @@ from pathlib import Path
 import yaml
 from playwright.sync_api import sync_playwright
 
+from custos import estimar
+from fipe import Fipe
+from vendidos import Vendidos
+from telegram_bot import Bot
+
 ROOT = Path(__file__).parent
 CFG = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
 DB_PATH = ROOT / "data" / "lotes.json"
@@ -162,9 +167,34 @@ def coletar_sodre(ctx):
         out += res
         if len(res) < size:
             break
+    # lotes já vendidos (histórico real de arremate), quando a busca aceitar
+    vend = []
+    try:
+        bv = {k: v for k, v in body.items() if k not in ("query", "sort")}
+        bv["query"] = {"bool": {"filter": [{"terms": {"lot_status_id": [5, 7]}}]}}
+        bv["sort"] = [{"auction_date_init": {"order": "desc"}}]
+        for p in range(CFG.get("sodre_paginas_vendidos", 5)):
+            bv["from"], bv["size"] = p * size, size
+            j = fetch_json(page, "/api/search-lots", {"method": "POST", "headers": hdr, "body": json.dumps(bv)}, "sodre-vendidos")
+            res = j.get("results", [])
+            vend += res
+            if len(res) < size:
+                break
+    except Exception as e:
+        print(f"[sodre_santoro] histórico de vendidos indisponível: {e}")
     page.close()
-    print(f"[sodre_santoro] {len(out)} lotes brutos")
+    print(f"[sodre_santoro] {len(out)} lotes brutos · {len(vend)} vendidos no histórico do site")
+    SODRE_VENDIDOS.clear()
+    for x in vend:
+        if "vendid" in norm(x.get("lot_status")) and "nao" not in norm(x.get("lot_status")):
+            SODRE_VENDIDOS.extend(sodre_lotes([x]))
+    return sodre_lotes(out)
 
+
+SODRE_VENDIDOS = []
+
+
+def sodre_lotes(out):
     lotes = []
     for x in out:
         cat = norm(x.get("lot_category"))
@@ -253,7 +283,8 @@ def coletar_freitas(ctx, db):
         if PESADOS.search(desc) or MOTOS_MODELOS.search(desc.split(",")[0]):
             continue
         partes = [p.strip() for p in desc.split(",")]
-        mm = partes[0].split("/", 1)
+        p0 = re.sub(r"^(I|IMP)/", "", partes[0].strip())
+        mm = p0.split("/", 1)
         marca, modelo = (mm[0].title(), mm[1].upper()) if len(mm) == 2 else ("", partes[0].upper())
         anos = re.search(r"\b(\d{2})/(\d{2})\b", desc)
         af, am = (2000 + int(anos.group(1)), 2000 + int(anos.group(2))) if anos else (None, None)
@@ -469,12 +500,13 @@ def main():
     if DB_PATH.exists():
         try:
             db = json.loads(DB_PATH.read_text(encoding="utf-8"))
-            if db and "site" in next(iter(db.values())) and "|" not in next(iter(db)):
-                db = {}   # formato antigo: recomeça
         except Exception:
             db = {}
+    vend = Vendidos()
+    bot = Bot(AGORA)
+    bot.processar(db)            # comandos recebidos desde a última rodada
 
-    ok_sites, vistos = set(), set()
+    ok_sites, vistos, novos = set(), set(), []
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context(locale="pt-BR", user_agent=UA, viewport={"width": 1400, "height": 1000})
@@ -495,49 +527,108 @@ def main():
                 n += 1
                 chave = f"{l['site']}|{l['id']}"
                 vistos.add(chave)
+                if chave not in db:
+                    novos.append(chave)
                 reg = db.get(chave, {"primeira_vez": HOJE, "historico_lance": []})
                 hist = reg.get("historico_lance", [])
+                antes = reg.get("status")
+                for k in ("fipe", "fipe_desc"):
+                    l.setdefault(k, reg.get(k))
                 reg.update(l)
                 reg["historico_lance"] = hist
                 if l["lance"] and (not hist or hist[-1][1] != l["lance"]):
                     hist.append([HOJE, l["lance"]])
                 reg["ultima_vez"] = HOJE
                 reg["favorito"] = favorito(l)
+                if l["status"] == "encerrado" and antes and antes != "encerrado" and l.get("lance") \
+                        and "nao vendido" not in norm(l.get("status_txt")):
+                    vend.registrar(reg, l["lance"], "último lance visto", HOJE[:10])
                 db[chave] = reg
             print(f"[{nome}] {n} lotes no filtro")
         browser.close()
 
+    # vendidos confirmados pelo site (Sodré)
+    nv = sum(vend.registrar(l, l.get("lance"), "vendido (Sodré)", (l.get("data_leilao") or HOJE)[:10]) for l in SODRE_VENDIDOS)
+    print(f"[mercado] {nv} vendidos novos registrados · {len(vend.lista)} no histórico")
+
     limite = (AGORA - dt.timedelta(days=CFG.get("dias_manter_encerrados", 5))).strftime("%Y-%m-%d %H:%M")
     for k in list(db):
         r = db[k]
-        if r["site"] in ok_sites and k not in vistos:
+        if r["site"] in ok_sites and k not in vistos and r.get("status") != "encerrado":
             r["status"] = "encerrado"
-            r["status_txt"] = "Saiu da listagem (encerrado ou vendido)"
-        if r["status"] == "encerrado" and (r.get("ultima_vez") or "") < limite:
+            r["status_txt"] = "Saiu da listagem (provavelmente vendido)"
+            if r.get("lance"):
+                vend.registrar(r, r["lance"], "último lance visto", HOJE[:10])
+        if r.get("status") == "encerrado" and (r.get("ultima_vez") or "") < limite:
             del db[k]
+
+    enriquecer(db, vend)
+    bot.avisar(db, [k for k in novos if k in db], CFG)
 
     DB_PATH.parent.mkdir(exist_ok=True)
     DB_PATH.write_text(json.dumps(db, ensure_ascii=False, indent=0), encoding="utf-8")
-    gerar_saidas(db)
-    print(f"Sites OK: {sorted(ok_sites)} · {len(vistos)} lotes ativos no filtro · {len(db)} na base")
+    vend.salvar()
+    bot.salvar()
+    gerar_saidas(db, vend, bot.username)
+    print(f"Sites OK: {sorted(ok_sites)} · {len(vistos)} lotes ativos no filtro · {len(novos)} novos · {len(db)} na base")
 
 
-def gerar_saidas(db):
+def enriquecer(db, vend):
+    """FIPE (priorizando pequena/média monta e favoritos), comparáveis de mercado e calculadora."""
+    fipe = Fipe(CFG.get("fipe_chamadas_por_rodada", 300))
+    prioridade = {"pequena_monta": 0, "media_monta": 0, "sinistro": 1, "a_classificar": 2, "sem_sinistro": 3}
+    fila = sorted((l for l in db.values() if l.get("status") != "encerrado" and not l.get("fipe")),
+                  key=lambda l: (not l.get("favorito"), prioridade.get(l.get("condicao"), 4), l.get("data_leilao") or "9"))
+    achou = 0
+    for l in fila:
+        if fipe.restantes <= 0:
+            break
+        v, desc = fipe.valor(l.get("marca"), l.get("modelo"), l.get("ano_mod"))
+        if v:
+            l["fipe"], l["fipe_desc"] = v, desc
+            achou += 1
+    fipe.salvar()
+    print(f"[fipe] {achou} valores novos · {sum(1 for l in db.values() if l.get('fipe'))} lotes com FIPE")
+    for l in db.values():
+        l["mercado"] = vend.comparaveis(l)
+        l["calc"] = estimar(l, CFG)
+        # projeção do lance final: mediana de vendidos parecidos; sem histórico, % típico da FIPE pela condição
+        if l.get("status") == "encerrado" or not l["calc"]:
+            continue
+        m, base = l["mercado"], l.get("fipe") or l.get("valor_ref")
+        prov, fonte = None, ""
+        if m:
+            prov, fonte = m["mediana"], f"mediana de {m['n']} vendidos parecidos"
+        elif base:
+            pct = CFG.get("lance_provavel_pct_fipe", {}).get(l.get("condicao"), 40)
+            prov, fonte = base * pct / 100, f"{pct}% da FIPE (típico p/ {l.get('condicao', '').replace('_', ' ')})"
+        if prov:
+            proj = dict(l)
+            proj["lance"] = max(prov, l.get("lance") or 0)
+            c2 = estimar(proj, CFG)
+            if c2 and c2.get("margem") is not None:
+                l["calc"].update(lance_provavel=round(proj["lance"]), lance_provavel_fonte=fonte,
+                                 margem_provavel=c2["margem"], custo_provavel=c2["custo_total"])
+
+
+def gerar_saidas(db, vend, bot_user=""):
     docs = ROOT / "docs"
     docs.mkdir(exist_ok=True)
-    linhas = list(db.values())
-    linhas = [{k: v for k, v in r.items() if not k.startswith("_")} for r in linhas]
-    (docs / "lotes.json").write_text(json.dumps({"atualizado": HOJE, "lotes": linhas}, ensure_ascii=False), encoding="utf-8")
+    linhas = [{k: v for k, v in r.items() if not k.startswith("_")} for r in db.values()]
+    meta = {"atualizado": HOJE, "bot": bot_user, "custos": CFG.get("custos", {}), "lotes": linhas}
+    (docs / "lotes.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    (docs / "mercado.json").write_text(json.dumps({"atualizado": HOJE, "resumo": vend.resumo_mercado(),
+                                                   "recentes": sorted(vend.lista, key=lambda v: v["data"], reverse=True)[:400]},
+                                                  ensure_ascii=False), encoding="utf-8")
     cols = ["site", "status", "data_leilao", "titulo", "versao", "ano_fab", "ano_mod", "km", "condicao_txt", "dano",
-            "lance", "lance_tipo", "lance_inicial", "valor_ref", "local", "uf", "comitente", "favorito", "primeira_vez", "url"]
+            "lance", "lance_tipo", "lance_inicial", "valor_ref", "fipe", "custo_total", "margem", "local", "uf",
+            "comitente", "favorito", "primeira_vez", "url"]
     with open(docs / "lotes.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore", delimiter=";")
         w.writeheader()
-        w.writerows(sorted(linhas, key=lambda r: (r.get("data_leilao") or "9999")))
+        for r in sorted(linhas, key=lambda r: (r.get("data_leilao") or "9999")):
+            w.writerow({**r, "custo_total": (r.get("calc") or {}).get("custo_total"), "margem": (r.get("calc") or {}).get("margem")})
     (docs / "index.html").write_text((ROOT / "painel_template.html").read_text(encoding="utf-8"), encoding="utf-8")
-    dbg = docs / "debug.json"
-    if dbg.exists():
-        dbg.unlink()
 
 
 if __name__ == "__main__":

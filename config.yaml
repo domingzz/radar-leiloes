@@ -48,3 +48,65 @@ dias_manter_encerrados: 5
 max_detalhes_por_rodada: 500
 copart_minutos: 12
 freitas_galerias_por_rodada: 100
+
+# ===== CALCULADORA (é um norte, não orçamento) =====
+custos:
+  comissao_pct: 5            # comissão do leiloeiro sobre o lance
+  patio_padrao: 1500         # usado quando o site não informa o depósito/pátio
+  documentacao: 1200         # transferência, vistoria, despachante
+  frete_por_regiao:          # trazer o carro até SP (guincho/cegonha)
+    SP: 600
+    sudeste_sul: 1800
+    centro_oeste: 2800
+    nordeste_norte: 4500
+  # reforma estimada em % do valor FIPE, [mínimo, máximo], por condição
+  reforma_pct_fipe:
+    sem_sinistro: [1, 4]
+    pequena_monta: [6, 14]
+    media_monta: [15, 30]
+    sinistro: [10, 25]
+    a_classificar: [8, 28]
+  reforma_minima:
+    sem_sinistro: 800
+    pequena_monta: 2500
+    media_monta: 6000
+    sinistro: 4000
+    a_classificar: 3000
+  # peso do tipo de dano sobre a reforma (texto que aparece no campo "dano")
+  dano_fator:
+    pequenos amassados: 0.6
+    normal: 0.5
+    traseiro: 0.9
+    lateral: 1.0
+    frontal: 1.15
+    suspensao: 1.25
+    mecanico: 1.2
+    em todos os lados: 1.4
+    capotamento: 1.6
+    incendiado: 2.0
+    adulterado: 1.0
+  # por quanto dá pra revender, em fração da FIPE (carro com passagem por leilão desvaloriza)
+  revenda_fator_fipe:
+    sem_sinistro: 0.88
+    pequena_monta: 0.78
+    media_monta: 0.70
+    sinistro: 0.72
+    a_classificar: 0.72
+
+# Lance final típico em % da FIPE (usado enquanto não há histórico de vendidos parecidos)
+lance_provavel_pct_fipe:
+  sem_sinistro: 65
+  pequena_monta: 48
+  media_monta: 35
+  sinistro: 38
+  a_classificar: 35
+
+# Consultas novas à FIPE por rodada (o resto fica em cache)
+fipe_chamadas_por_rodada: 300
+
+# Sodré: quantas páginas (100 cada) de lotes vendidos ler pro histórico de mercado
+sodre_paginas_vendidos: 5
+
+# ===== ALERTAS (Telegram) =====
+alertas:
+  margem_minima_novidade: 5000   # lote novo de modelo favorito só gera aviso se a margem estimada passar disso
