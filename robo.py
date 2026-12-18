@@ -195,6 +195,7 @@ def coletar_sodre(ctx):
 
 
 SODRE_VENDIDOS = []
+PARCIAIS = set()   # sites lidos só em parte nesta rodada: não encerrar lotes futuros que não apareceram
 
 
 def sodre_lotes(out):
@@ -504,7 +505,11 @@ def coletar_vip(ctx, db):
     page.on("request", on_req)
     scratch = ctx.new_page()
     brutos, vistos = [], set()
-    for cls, cond in (("Seminovos", "sem_sinistro"), ("Usados", "sem_sinistro"), ("Sinistrados", "sinistro")):
+    classes = [("Seminovos", "sem_sinistro"), ("Usados", "sem_sinistro"), ("Sinistrados", "sinistro")]
+    k = AGORA.hour % len(classes)
+    classes = classes[k:] + classes[:k]          # reveza qual classificação vem primeiro a cada rodada
+    feitas = 0
+    for cls, cond in classes:
         cap.clear()
         page.goto(f"https://www.vipleiloes.com.br/pesquisa?classificacao={cls}", wait_until="domcontentloaded", timeout=60000)
         for _ in range(20):
@@ -539,7 +544,10 @@ def coletar_vip(ctx, db):
             page.wait_for_timeout(CFG.get("vip_pausa_ms", 4000))
         if bloqueado:
             break
+        feitas += 1
         page.wait_for_timeout(CFG.get("vip_pausa_ms", 4000))
+    if feitas < len(classes):
+        PARCIAIS.add("vip")
     scratch.close()
     page.close()
     print(f"[vip] {len(brutos)} lotes brutos")
@@ -675,25 +683,43 @@ def coletar_palacio(ctx, db):
             ids.setdefault(m.group(1), txt)
     alvo = {k: v for k, v in ids.items() if re.search(r"ve[ií]culo|carro|autom|locadora|seminov|premium", v, re.I)
             and not re.search(r"moto|materia|caminh|pesad|im[oó]ve|m[aá]quina|sucata", v, re.I)}
+    cap = {}
+
+    def on_req(r):
+        if "coluna_esquerda_m_home.php" in r.url and "opcao=listar_lote" in (r.post_data or ""):
+            cap["body"], cap["url"] = r.post_data, r.url
+    page.on("request", on_req)
+    scratch = ctx.new_page()
     brutos = []
     for lid, txt in alvo.items():
+        cap.clear()
         page.goto(f"{base}index.php?leilao_pesquisa={lid}", wait_until="domcontentloaded", timeout=60000)
-        try:
-            page.wait_for_selector("article.resultado-lote-card", timeout=20000)
-        except Exception:
-            print(f"[palacio] leilão {lid} sem lotes visíveis")
-            continue
-        antes = -1
-        for _ in range(60):
-            n = page.evaluate("() => document.querySelectorAll('article.resultado-lote-card').length")
-            if n == antes:
+        for _ in range(20):
+            if "body" in cap:
                 break
-            antes = n
-            page.mouse.wheel(0, 20000)
-            page.wait_for_timeout(1500)
-        got = page.evaluate(JS_PALACIO)
+            page.wait_for_timeout(1000)
+        got = []
+        if "body" in cap:
+            for pag in range(0, 20):
+                corpo = re.sub(r"paginacao=\d+", f"paginacao={pag}", cap["body"])
+                corpo = re.sub(r"total_paginas=\d+", "total_paginas=99", corpo)
+                r = page.evaluate(JS_FETCH, [cap["url"], {"method": "POST", "headers": {"content-type": "application/x-www-form-urlencoded; charset=UTF-8",
+                                                          "x-requested-with": "XMLHttpRequest"}, "body": corpo}, "html"])
+                scratch.set_content(f"<base href='{base}'>{r['txt']}", wait_until="domcontentloaded")
+                novos_pg = [c for c in scratch.evaluate(JS_PALACIO) if c["lote_id"] and c["lote_id"] not in {g["lote_id"] for g in got}]
+                if not novos_pg:
+                    break
+                got += novos_pg
+                page.wait_for_timeout(1200)
+        if not got:   # plano B: o que estiver renderizado na página
+            try:
+                page.wait_for_selector("article.resultado-lote-card", timeout=15000)
+                got = page.evaluate(JS_PALACIO)
+            except Exception:
+                print(f"[palacio] leilão {lid} sem lotes visíveis")
         brutos += [dict(c, leilao_txt=txt) for c in got]
         page.wait_for_timeout(1000)
+    scratch.close()
     page.close()
     print(f"[palacio] {len(brutos)} lotes brutos em {len(alvo)} leilões de veículos")
 
@@ -822,7 +848,8 @@ def main():
     limite = (AGORA - dt.timedelta(days=CFG.get("dias_manter_encerrados", 5))).strftime("%Y-%m-%d %H:%M")
     for k in list(db):
         r = db[k]
-        if r["site"] in ok_sites and k not in vistos and r.get("status") != "encerrado":
+        parcial_futuro = r["site"] in PARCIAIS and (r.get("data_leilao") or "9999") > HOJE
+        if r["site"] in ok_sites and k not in vistos and r.get("status") != "encerrado" and not parcial_futuro:
             r["status"] = "encerrado"
             r["status_txt"] = "Saiu da listagem (provavelmente vendido)"
             if r.get("lance"):
