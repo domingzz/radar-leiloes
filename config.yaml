@@ -38,3 +38,7 @@ max_paginas: 15
 
 # Lotes encerrados ficam no painel por quantos dias antes de sumir
 dias_manter_encerrados: 5
+
+# Limites por rodada (pra não estourar o tempo do GitHub)
+max_detalhes_por_rodada: 120
+copart_minutos: 12

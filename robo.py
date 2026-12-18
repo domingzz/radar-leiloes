@@ -94,6 +94,46 @@ def lote_base(**kw):
     return base
 
 
+JS_FETCH = r"""
+async ([url, opts, tipo]) => {
+  const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 40000);
+  try {
+    const r = await fetch(url, {...opts, signal: ac.signal, credentials: 'include'});
+    const txt = await r.text();
+    return {status: r.status, txt};
+  } catch (e) { return {status: 0, txt: String(e)}; } finally { clearTimeout(t); }
+}
+"""
+JS_FETCH_MUITOS = r"""
+async ([urls, conc]) => {
+  const out = {}; let i = 0;
+  async function worker() {
+    while (i < urls.length) {
+      const u = urls[i++];
+      const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 25000);
+      try { const r = await fetch(u, {credentials: 'include', signal: ac.signal}); out[u] = await r.text(); }
+      catch (e) { out[u] = ''; } finally { clearTimeout(t); }
+    }
+  }
+  await Promise.all(Array.from({length: conc}, worker));
+  return out;
+}
+"""
+
+
+def fetch_json(page, url, opts, onde):
+    r = page.evaluate(JS_FETCH, [url, opts, "json"])
+    try:
+        return json.loads(r["txt"])
+    except Exception:
+        raise RuntimeError(f"{onde}: resposta não-JSON (HTTP {r['status']}): {r['txt'][:200]!r}")
+
+
+def hdr_util(h):
+    return {k: v for k, v in (h or {}).items()
+            if k.lower() in ("content-type", "accept", "x-requested-with", "x-xsrf-token", "authorization") }
+
+
 # =================================================================== SODRÉ SANTORO
 def coletar_sodre(ctx):
     page = ctx.new_page()
@@ -112,13 +152,13 @@ def coletar_sodre(ctx):
         raise RuntimeError("não capturei a busca da Sodré")
     body = json.loads(cap["body"])
     body.pop("aggs", None)
-    hdr = {k: v for k, v in cap["headers"].items() if k.lower() in ("content-type", "accept", "x-requested-with", "authorization")}
+    hdr = hdr_util(cap["headers"])
     hdr.setdefault("content-type", "application/json")
     out, size = [], 100
     for p in range(MAXP):
         body["from"], body["size"] = p * size, size
-        r = page.request.post("https://www.sodresantoro.com.br/api/search-lots", data=json.dumps(body), headers=hdr, timeout=60000)
-        res = r.json().get("results", [])
+        j = fetch_json(page, "/api/search-lots", {"method": "POST", "headers": hdr, "body": json.dumps(body)}, "sodre")
+        res = j.get("results", [])
         out += res
         if len(res) < size:
             break
@@ -173,10 +213,11 @@ JS_FREITAS = r"""
 })
 """
 JS_FREITAS_DET = r"""
-() => {
-  const t = document.body.innerText;
+(html) => {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const t = (doc.body ? doc.body.textContent : '').replace(/[ \t]+/g, ' ').replace(/\n\s*/g, '\n');
   const g = re => { const m = t.match(re); return m ? m[1].trim() : ''; };
-  const fotos = [...new Set([...document.querySelectorAll('img')].map(i => i.src).filter(s => /\/FOTOS\//i.test(s)))];
+  const fotos = [...new Set([...doc.querySelectorAll('img, a')].map(i => i.getAttribute('src') || i.getAttribute('href') || '').filter(s => /\/FOTOS\/.*\.(jpe?g|png)/i.test(s)))];
   return {local: g(/Local do leil[aã]o:\s*([^\n]+)/i), patio: g(/P[aá]tio:\s*([^\n]+)/i),
           completa: g(/Descri[cç][aã]o completa:\s*([^\n]+)/i), obs: g(/participar do leil[aã]o:\s*([\s\S]{0,600})/i),
           inicial: g(/R\$\s*([\d\.,]+)\s*\n?\s*Lance Inicial/i), fotos};
@@ -193,7 +234,7 @@ def coletar_freitas(ctx, db):
     for p in range(1, MAXP + 1):
         url = ("https://www.freitasleiloeiro.com.br/Leiloes/PesquisarLotes?Nome=&Categoria=1&TipoLoteId=0&FaixaValor=0&Condicao="
                f"&PatioId=0&AnoModeloMin=0&AnoModeloMax=0&ArCondicionado=false&DirecaoAssistida=false&Tag=&ClienteSclId=0&PageNumber={p}&TopRows=48")
-        html = page.request.get(url, timeout=60000).text()
+        html = page.evaluate(JS_FETCH, [url, {"headers": {"x-requested-with": "XMLHttpRequest"}}, "html"])["txt"]
         scratch.set_content(f"<base href='https://www.freitasleiloeiro.com.br/'>{html}", wait_until="domcontentloaded")
         got = scratch.evaluate(JS_FREITAS)
         if not got:
@@ -233,33 +274,38 @@ def coletar_freitas(ctx, db):
         ))
 
     # detalhes (local, galeria, observações) só para os lotes que passam no filtro e ainda não temos detalhe
+    faltam = []
     for l in lotes:
         if not passa_filtro(l):
             continue
         antigo = db.get(f"freitas|{l['id']}", {})
         if antigo.get("_det"):
-            for k in ("local", "uf", "fotos", "descricao", "taxas"):
+            for k in ("local", "uf", "fotos", "descricao", "taxas", "condicao"):
                 l[k] = antigo.get(k) or l[k]
             l["_det"] = True
+        else:
+            faltam.append(l)
+    faltam = faltam[:CFG.get("max_detalhes_por_rodada", 120)]
+    htmls = page.evaluate(JS_FETCH_MUITOS, [[l["url"] for l in faltam], 6]) if faltam else {}
+    for l in faltam:
+        html = htmls.get(l["url"]) or ""
+        if not html:
             continue
-        try:
-            page.goto(l["url"], wait_until="domcontentloaded", timeout=45000)
-            page.wait_for_timeout(1500)
-            d = page.evaluate(JS_FREITAS_DET)
-            l["local"] = d["patio"] or d["local"]
-            mu = re.search(r"/([A-Z]{2})\b", l["local"].upper())
-            l["uf"] = mu.group(1) if mu else ""
-            if d["fotos"]:
-                l["fotos"] = d["fotos"][:20]
-            if d["completa"]:
-                l["descricao"] = d["completa"]
-            l["taxas"] = re.sub(r"\s+", " ", d["obs"])[:400]
-            l["condicao"] = condicao_padrao(l["condicao_txt"] + " " + d["obs"]) if l["condicao"] != "sem_sinistro" else l["condicao"]
-            if l["lance_inicial"] is None:
-                l["lance_inicial"] = num(d["inicial"])
-            l["_det"] = True
-        except Exception as e:
-            print(f"[freitas] detalhe falhou {l['url']}: {e}")
+        d = page.evaluate(JS_FREITAS_DET, html)
+        l["local"] = d["patio"] or d["local"]
+        mu = re.search(r"/([A-Z]{2})\b", l["local"].upper())
+        l["uf"] = mu.group(1) if mu else ""
+        if d["fotos"]:
+            l["fotos"] = [urllib.parse.urljoin("https://www.freitasleiloeiro.com.br/", f) for f in d["fotos"]][:20]
+        if d["completa"]:
+            l["descricao"] = d["completa"]
+        l["taxas"] = re.sub(r"\s+", " ", d["obs"])[:400]
+        if l["condicao"] != "sem_sinistro":
+            l["condicao"] = condicao_padrao(l["condicao_txt"] + " " + d["obs"])
+        if l["lance_inicial"] is None:
+            l["lance_inicial"] = num(d["inicial"])
+        l["_det"] = True
+    print(f"[freitas] detalhes baixados: {sum(1 for l in faltam if l.get('_det'))}/{len(faltam)}")
     page.close()
     return lotes
 
@@ -286,17 +332,21 @@ def coletar_copart(ctx, db):
     if "body" not in cap:
         raise RuntimeError("não capturei a busca da Copart")
     form = dict(urllib.parse.parse_qsl(cap["body"], keep_blank_values=True))
-    hdr = {k: v for k, v in cap["headers"].items() if k.lower() in ("content-type", "accept", "x-requested-with", "x-xsrf-token")}
+    hdr = hdr_util(cap["headers"])
+    hdr.setdefault("content-type", "application/x-www-form-urlencoded; charset=UTF-8")
+    t0 = dt.datetime.now()
 
     brutos, size = {}, 100
     for busca in CFG.get("copart_buscas", []):
         for p in range(MAXP):
             f = dict(form)
             f.update({"query": busca, "start": str(p * size), "length": str(size), "page": str(p), "size": str(size), "draw": str(p + 2)})
+            if (dt.datetime.now() - t0).seconds > CFG.get("copart_minutos", 12) * 60:
+                print("[copart] limite de tempo atingido, seguindo com o que já tenho")
+                break
             try:
-                r = page.request.post("https://www.copart.com.br/public/lots/search",
-                                      data=urllib.parse.urlencode(f), headers=hdr, timeout=60000)
-                res = r.json()["data"]["results"]
+                j = fetch_json(page, "/public/lots/search", {"method": "POST", "headers": hdr, "body": urllib.parse.urlencode(f)}, "copart")
+                res = j["data"]["results"]
                 content = res.get("content", [])
             except Exception as e:
                 print(f"[copart] busca {busca} pág {p} falhou: {e}")
@@ -340,22 +390,30 @@ def coletar_copart(ctx, db):
         ))
 
     # galeria completa só para quem passa no filtro (e reaproveita o que já foi baixado)
+    faltam = []
     for l in lotes:
         if not passa_filtro(l):
             continue
         antigo = db.get(f"copart|{l['id']}", {})
         if len(antigo.get("fotos", [])) > 1:
             l["fotos"] = antigo["fotos"]
-            continue
+        else:
+            faltam.append(l)
+    faltam = faltam[:CFG.get("max_detalhes_por_rodada", 120) * 3]
+    urls = {f"https://www.copart.com.br/public/data/lotdetails/solr/lotImages/{l['id']}": l for l in faltam}
+    resp = page.evaluate(JS_FETCH_MUITOS, [list(urls), 8]) if urls else {}
+    ok = 0
+    for u, l in urls.items():
         try:
-            r = page.request.get(f"https://www.copart.com.br/public/data/lotdetails/solr/lotImages/{l['id']}", timeout=30000)
-            il = r.json()["data"]["imagesList"]
-            fotos = [copart_img(i["url"], "vga") for i in sorted(il.get("FULL_IMAGE") or il.get("THUMBNAIL_IMAGE") or [],
-                                                               key=lambda i: i.get("sequenceNumber", 0))]
+            il = json.loads(resp.get(u) or "{}")["data"]["imagesList"]
+            lst = il.get("FULL_IMAGE") or il.get("HIGH_RESOLUTION_IMAGE") or il.get("THUMBNAIL_IMAGE") or []
+            fotos = [copart_img(i["url"], "vga") for i in sorted(lst, key=lambda i: i.get("sequenceNumber", 0))]
             if fotos:
                 l["fotos"] = fotos[:20]
-        except Exception as e:
-            print(f"[copart] fotos falharam {l['id']}: {e}")
+                ok += 1
+        except Exception:
+            pass
+    print(f"[copart] galerias baixadas: {ok}/{len(urls)}")
     page.close()
     return lotes
 

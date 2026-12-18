@@ -19,6 +19,8 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium
       - run: python robo.py
+        env:
+          PYTHONUNBUFFERED: "1"
       - name: Salvar resultados no repositório
         run: |
           git config user.name "robo-leiloes"
