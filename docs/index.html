@@ -291,7 +291,7 @@ function renderDias(){
     const top=[...ls].sort((a,b)=>(((b.calc||{}).margem_provavel)??-1e9)-(((a.calc||{}).margem_provavel)??-1e9)).slice(0,5);
     const dt=new Date(d+'T12:00:00-03:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});
     return `<div class="dia"><h3>${SITES[s]} · ${dt}</h3><div class="note" style="margin:0">${ls.length} lotes no filtro · começa ${ini.slice(11,16)} · ${ls.filter(l=>MEUS.has(chave(l))).length} nos seus favoritos</div>
-      <ul>${top.map(l=>`<li>${esc(l.titulo)} ${l.ano_mod||''} — ${brl(l.lance||l.lance_inicial)}${(l.calc||{}).margem_provavel!=null?` · margem ~${brl(l.calc.margem_provavel)}`:''}</li>`).join('')}</ul>
+      <ul>${top.map(l=>`<li>${esc(l.titulo)} ${l.ano_mod||''} — ${(l.lance||l.lance_inicial)?brl(l.lance||l.lance_inicial):'sem lance'}${(l.calc||{}).margem_provavel!=null?` · margem ~${brl(l.calc.margem_provavel)}`:''}</li>`).join('')}</ul>
       <div class="acts"><button class="btn" data-verdia="${k}">Ver lotes</button>${META.bot?`<a class="btn" href="${tg(`d_${COD[s]}_${d.replace(/-/g,'')}`)}" target="_blank" rel="noopener">📅 Seguir dia no Telegram</a>`:''}</div></div>`}).join('')
     :'<div class="empty">Nenhum leilão com data no filtro.</div>';
 }
