@@ -47,3 +47,4 @@ dias_manter_encerrados: 5
 # Limites por rodada (pra não estourar o tempo do GitHub)
 max_detalhes_por_rodada: 500
 copart_minutos: 12
+freitas_galerias_por_rodada: 60

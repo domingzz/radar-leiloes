@@ -273,40 +273,32 @@ def coletar_freitas(ctx, db):
             fotos=[c["img"]] if c["img"] else [], descricao=desc,
         ))
 
-    # detalhes (local, galeria, observações) só para os lotes que passam no filtro e ainda não temos detalhe
-    faltam = []
+    # detalhes (local, observações) só para lotes no filtro ainda sem detalhe; galeria devagar, poucas por rodada
+    faltam_det, faltam_fotos = [], []
     for l in lotes:
         if not passa_filtro(l):
             continue
         antigo = db.get(f"freitas|{l['id']}", {})
-        if antigo.get("_det") and len(antigo.get("fotos", [])) > 1:
-            for k in ("local", "uf", "fotos", "descricao", "taxas", "condicao"):
-                l[k] = antigo.get(k) or l[k]
+        if antigo.get("_det"):
+            for k in ("local", "uf", "descricao", "taxas", "condicao", "lance_inicial"):
+                l[k] = antigo.get(k) if antigo.get(k) is not None else l[k]
             l["_det"] = True
         else:
-            faltam.append(l)
-    faltam = faltam[:CFG.get("max_detalhes_por_rodada", 120)]
-    fotos_url = {l["id"]: l["url"].replace("LoteDetalhes", "ListarFotosLote") for l in faltam}
-    htmls = page.evaluate(JS_FETCH_MUITOS, [[l["url"] for l in faltam] + list(fotos_url.values()), 6]) if faltam else {}
-    if faltam:
-        amostra = htmls.get(fotos_url[faltam[0]["id"]]) or ""
-        print(f"[freitas] amostra ListarFotosLote ({len(amostra)} chars): {re.sub(chr(10)+'|'+chr(13), ' ', amostra)[:600]!r}")
-        i_f = (htmls.get(faltam[0]["url"]) or "").find("FOTOS")
-        print(f"[freitas] amostra detalhe perto de FOTOS: {(htmls.get(faltam[0]['url']) or '')[max(0, i_f-300):i_f+200]!r}")
-    for l in faltam:
+            faltam_det.append(l)
+        if len(antigo.get("fotos", [])) > 1:
+            l["fotos"], l["_fotos"] = antigo["fotos"], True
+        elif not antigo.get("_fotos"):
+            faltam_fotos.append(l)
+    faltam_det = faltam_det[:CFG.get("max_detalhes_por_rodada", 500)]
+    htmls = page.evaluate(JS_FETCH_MUITOS, [[l["url"] for l in faltam_det], 3]) if faltam_det else {}
+    for l in faltam_det:
         html = htmls.get(l["url"]) or ""
-        if not html:
+        if not html or "Verificação de segurança" in html:
             continue
         d = page.evaluate(JS_FREITAS_DET, html)
         l["local"] = d["patio"] or d["local"]
         mu = re.search(r"/([A-Z]{2})\b", l["local"].upper())
         l["uf"] = mu.group(1) if mu else ""
-        bruto = html + " " + (htmls.get(fotos_url[l["id"]]) or "")
-        achadas = re.findall(r"LEILOES/\d+/FOTOS/[^\"'\s<>()]+?\.(?:jpe?g|png)", bruto, re.I)
-        achadas = list(dict.fromkeys("https://cdn3.freitasleiloeiro.com.br/" + f for f in achadas))
-        achadas.sort(key=lambda u: ("FOTO_KM" in u.upper(), u))
-        if achadas:
-            l["fotos"] = [urllib.parse.urljoin("https://www.freitasleiloeiro.com.br/", f) for f in achadas][:20]
         if d["completa"]:
             l["descricao"] = d["completa"]
         l["taxas"] = re.sub(r"\s+", " ", d["obs"])[:400]
@@ -315,7 +307,24 @@ def coletar_freitas(ctx, db):
         if l["lance_inicial"] is None:
             l["lance_inicial"] = num(d["inicial"])
         l["_det"] = True
-    print(f"[freitas] detalhes baixados: {sum(1 for l in faltam if l.get('_det'))}/{len(faltam)}")
+    print(f"[freitas] detalhes baixados: {sum(1 for l in faltam_det if l.get('_det'))}/{len(faltam_det)}")
+
+    # galeria: uma chamada por vez, com pausa; para se o site pedir verificação
+    ok = 0
+    for l in faltam_fotos[:CFG.get("freitas_galerias_por_rodada", 60)]:
+        r = page.evaluate(JS_FETCH, [l["url"].replace("LoteDetalhes", "ListarFotosLote"), {}, "html"])
+        if "Verificação de segurança" in r["txt"] or r["status"] in (403, 429):
+            print("[freitas] site pediu verificação — paro as galerias por esta rodada")
+            break
+        achadas = re.findall(r"LEILOES/\d+/FOTOS/[^\"'\s<>()]+?\.(?:jpe?g|png)", r["txt"], re.I)
+        achadas = list(dict.fromkeys("https://cdn3.freitasleiloeiro.com.br/" + f for f in achadas))
+        achadas.sort(key=lambda u: ("FOTO_KM" in u.upper(), u))
+        if achadas:
+            l["fotos"] = achadas[:20]
+            ok += 1
+        l["_fotos"] = True
+        page.wait_for_timeout(1500)
+    print(f"[freitas] galerias baixadas nesta rodada: {ok} (faltam {max(0, len(faltam_fotos) - ok)})")
     page.close()
     return lotes
 
@@ -517,8 +526,7 @@ def gerar_saidas(db):
     docs = ROOT / "docs"
     docs.mkdir(exist_ok=True)
     linhas = list(db.values())
-    for r in linhas:
-        r.pop("_det", None)
+    linhas = [{k: v for k, v in r.items() if not k.startswith("_")} for r in linhas]
     (docs / "lotes.json").write_text(json.dumps({"atualizado": HOJE, "lotes": linhas}, ensure_ascii=False), encoding="utf-8")
     cols = ["site", "status", "data_leilao", "titulo", "versao", "ano_fab", "ano_mod", "km", "condicao_txt", "dano",
             "lance", "lance_tipo", "lance_inicial", "valor_ref", "local", "uf", "comitente", "favorito", "primeira_vez", "url"]
