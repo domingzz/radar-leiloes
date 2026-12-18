@@ -1,274 +1,464 @@
 """
-Robô de leilões de carros
-- Abre as listagens dos sites (config.yaml) num navegador headless (Playwright)
-- Lê os cards de lote de forma genérica (texto + link) e também os JSONs que o site carrega
-- Filtra pelos seus critérios, compara com a FIPE e gera:
-    data/lotes.json      -> histórico de todos os lotes que passaram no filtro
-    docs/index.html      -> painel (GitHub Pages)
-    docs/lotes.csv       -> mesma base para abrir no Excel
+Radar de Leilões — coletor
+Lê Sodré Santoro, Freitas e Copart usando os dados estruturados de cada site
+(as mesmas chamadas que as páginas fazem), filtra por faixa de valor/condição e gera:
+  data/lotes.json   -> base completa (histórico, chave = site + id do lote)
+  docs/lotes.json   -> dados do painel
+  docs/lotes.csv    -> para Excel / Power Query
+  docs/index.html   -> painel
 """
-import json, re, csv, time, unicodedata, datetime as dt
+import json, re, csv, unicodedata, traceback, urllib.parse
+import datetime as dt
 from pathlib import Path
 
-import yaml, requests
+import yaml
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).parent
 CFG = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
 DB_PATH = ROOT / "data" / "lotes.json"
-FIPE_CACHE = ROOT / "data" / "fipe_cache.json"
-HOJE = dt.datetime.now(dt.timezone(dt.timedelta(hours=-3))).strftime("%Y-%m-%d %H:%M")
+BRT = dt.timezone(dt.timedelta(hours=-3))
+AGORA = dt.datetime.now(BRT).replace(tzinfo=None)
+HOJE = AGORA.strftime("%Y-%m-%d %H:%M")
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
+MAXP = CFG.get("max_paginas", 15)
+
+PESADOS = re.compile(r"\b(caminh|onibus|micro-onibus|trator|reboque|semi-?reboque|implemento|empilhadeira|retroescavadeira|"
+                     r"motocicleta|motoneta|ciclomotor|quadriciclo|moto|scooter|lancha|jet ?ski|maquina)", re.I)
+MOTOS_MODELOS = re.compile(r"\b(cg ?\d+|biz|titan|fan ?\d*|pop ?\d+|nxr|bros|factor|fazer|xre|cb ?\d+|cbr|lander|crosser|"
+                           r"neo ?\d+|nmax|pcx|elite ?125|burgman|yes ?125|intruder|dafra|shineray|ybr|xtz|tenere|crf|"
+                           r"ninja|z ?\d{3}|mt[- ]?0\d|r[13]|duke|g ?310|f ?800|s ?1000|hornet|twister|tornado|bull)\b", re.I)
 
 
-def norm(s: str) -> str:
-    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode()
+def norm(s) -> str:
+    s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode()
     return re.sub(r"\s+", " ", s.lower()).strip()
 
 
-# ---------------------------------------------------------------- extração
-JS_CARDS = r"""
+def num(v):
+    try:
+        if v in (None, ""):
+            return None
+        if isinstance(v, (int, float)):
+            return float(v)
+        s = str(v).replace("R$", "").replace("BRL", "").strip()
+        if "," in s:
+            s = s.replace(".", "").replace(",", ".")
+        return float(s)
+    except Exception:
+        return None
+
+
+def parse_dt(s):
+    if not s:
+        return None
+    for f in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%d/%m/%Y %H:%M", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y", "%Y-%m-%d"):
+        try:
+            return dt.datetime.strptime(str(s).strip()[:19], f).strftime("%Y-%m-%d %H:%M")
+        except Exception:
+            pass
+    return None
+
+
+def condicao_padrao(txt):
+    t = norm(txt)
+    if "grande monta" in t or "irrecuper" in t or "sucata" in t:
+        return "grande_monta"
+    if "media monta" in t:
+        return "media_monta"
+    if "pequena monta" in t:
+        return "pequena_monta"
+    if "sem sinistro" in t or "financ" in t or "recuperado" in t or "retomad" in t:
+        return "sem_sinistro"
+    if "sinistro" in t:
+        return "sinistro"
+    return "a_classificar"
+
+
+def conserta_acento(s):
+    try:
+        return s.encode("latin-1").decode("utf-8")
+    except Exception:
+        return s
+
+
+def lote_base(**kw):
+    base = dict(site="", id="", url="", titulo="", marca="", modelo="", versao="", ano_fab=None, ano_mod=None,
+                km=None, cor="", combustivel="", condicao="a_classificar", condicao_txt="", dano="", tipo_perda="",
+                lance=None, lance_tipo="", lance_inicial=None, valor_ref=None, status="", status_txt="",
+                data_leilao=None, local="", uf="", leilao="", comitente="", fotos=[], descricao="", taxas="")
+    base.update(kw)
+    m = re.search(r"\b([A-Z]{2})\s*$", (base["local"] or "").upper().strip())
+    if m and not base["uf"]:
+        base["uf"] = m.group(1)
+    return base
+
+
+# =================================================================== SODRÉ SANTORO
+def coletar_sodre(ctx):
+    page = ctx.new_page()
+    cap = {}
+
+    def on_req(r):
+        if "/api/search-lots" in r.url and r.method == "POST" and '"size":0' not in (r.post_data or ""):
+            cap["body"], cap["headers"] = r.post_data, r.headers
+    page.on("request", on_req)
+    page.goto("https://www.sodresantoro.com.br/veiculos/lotes", wait_until="domcontentloaded", timeout=60000)
+    for _ in range(20):
+        if "body" in cap:
+            break
+        page.wait_for_timeout(1000)
+    if "body" not in cap:
+        raise RuntimeError("não capturei a busca da Sodré")
+    body = json.loads(cap["body"])
+    body.pop("aggs", None)
+    hdr = {k: v for k, v in cap["headers"].items() if k.lower() in ("content-type", "accept", "x-requested-with", "authorization")}
+    hdr.setdefault("content-type", "application/json")
+    out, size = [], 100
+    for p in range(MAXP):
+        body["from"], body["size"] = p * size, size
+        r = page.request.post("https://www.sodresantoro.com.br/api/search-lots", data=json.dumps(body), headers=hdr, timeout=60000)
+        res = r.json().get("results", [])
+        out += res
+        if len(res) < size:
+            break
+    page.close()
+    print(f"[sodre_santoro] {len(out)} lotes brutos")
+
+    lotes = []
+    for x in out:
+        cat = norm(x.get("lot_category"))
+        if any(k in cat for k in ("moto", "caminh", "implement", "onibus", "maquin")):
+            continue
+        pics = [p for p in (x.get("lot_pictures") or []) if isinstance(p, str) and p.startswith("http") and p.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))]
+        st_a, st_l = norm(x.get("auction_status")), norm(x.get("lot_status"))
+        if st_a == "encerrado" or st_l in ("vendido", "encerrado", "retirado", "cancelado", "nao vendido"):
+            status = "encerrado"
+        elif st_a == "online":
+            status = "ao_vivo"
+        elif st_a == "aberto":
+            status = "aberto"
+        else:
+            status = "aguardando"
+        lance = num(x.get("bid_actual")) if x.get("bid_has_bid") else None
+        marca, modelo = (x.get("lot_brand") or "").title(), (x.get("lot_model") or "").upper()
+        desc = re.sub(r"\s+", " ", x.get("lot_description") or "").strip()
+        lotes.append(lote_base(
+            site="sodre_santoro", id=str(x.get("lot_id")),
+            url=f"https://leilao.sodresantoro.com.br/leilao/{x.get('auction_id')}/lote/{x.get('lot_id')}/",
+            titulo=f"{marca} {modelo}".strip(), marca=marca, modelo=modelo,
+            ano_fab=x.get("lot_year_manufacture") or None, ano_mod=x.get("lot_year_model") or None,
+            km=x.get("lot_km") or None, cor=(x.get("lot_color") or "").title(), combustivel=(x.get("lot_fuel") or "").title(),
+            condicao=condicao_padrao(x.get("lot_sinister")), condicao_txt=(x.get("lot_sinister") or "").title(),
+            lance=lance, lance_tipo="Lance atual" if lance else "Sem lance",
+            lance_inicial=num(x.get("bid_initial")) or None,
+            status=status, status_txt=f"{(x.get('auction_status') or '').title()} · {(x.get('lot_status') or '').title()}",
+            data_leilao=parse_dt(x.get("lot_date_end") or x.get("auction_date_init")),
+            local=(x.get("lot_location") or "").title().replace("/Sp", "/SP"), leilao=x.get("auction_name") or "",
+            comitente=(x.get("client_name") or "").title(), fotos=pics[:20], descricao=desc[:700],
+            taxas=conserta_acento(x.get("lot_rate_information") or "")[:300],
+        ))
+    return lotes
+
+
+# =================================================================== FREITAS
+JS_FREITAS = r"""
+() => [...document.querySelectorAll('.cardlote')].map(c => {
+  const q = s => (c.querySelector(s)?.innerText || '').trim();
+  const a = c.querySelector('a[href*="LoteDetalhes"]');
+  return {lote: q('.cardLote-lote'), data: q('.cardLote-data'), desc: q('.cardLote-descVeic'),
+          vlr: q('.cardLote-vlr'), tipo: q('.cardLote-lance'), det: q('.cardLote-details'),
+          status: q('.cardLote-btn'), img: c.querySelector('img.cardLote-img')?.src || '',
+          href: a ? a.href : ''};
+})
+"""
+JS_FREITAS_DET = r"""
 () => {
-  const out = [];
-  const seen = new Set();
-  const re = /(lote|lot|veiculo|veículo|item|detalhe|produto)/i;
-  for (const a of document.querySelectorAll('a[href]')) {
-    const href = a.href;
-    if (!re.test(href) || seen.has(href)) continue;
-    // sobe até achar um "card" com texto suficiente
-    let el = a, txt = '';
-    for (let i = 0; i < 6 && el; i++) {
-      txt = (el.innerText || '').trim();
-      if (txt.length > 60) break;
-      el = el.parentElement;
-    }
-    if (txt.length < 20 || txt.length > 2500) continue;
-    seen.add(href);
-    const img = (el && el.querySelector('img')) ? el.querySelector('img').src : '';
-    out.push({url: href, texto: txt, img});
-  }
-  return out;
+  const t = document.body.innerText;
+  const g = re => { const m = t.match(re); return m ? m[1].trim() : ''; };
+  const fotos = [...new Set([...document.querySelectorAll('img')].map(i => i.src).filter(s => /\/FOTOS\//i.test(s)))];
+  return {local: g(/Local do leil[aã]o:\s*([^\n]+)/i), patio: g(/P[aá]tio:\s*([^\n]+)/i),
+          completa: g(/Descri[cç][aã]o completa:\s*([^\n]+)/i), obs: g(/participar do leil[aã]o:\s*([\s\S]{0,600})/i),
+          inicial: g(/R\$\s*([\d\.,]+)\s*\n?\s*Lance Inicial/i), fotos};
 }
 """
 
 
-def harvest_json(obj, out, depth=0):
-    """Procura objetos com cara de lote dentro de respostas JSON."""
-    if depth > 6:
-        return
-    if isinstance(obj, list):
-        for x in obj:
-            harvest_json(x, out, depth + 1)
-    elif isinstance(obj, dict):
-        flat = " ".join(str(v) for v in obj.values() if isinstance(v, (str, int, float)))
-        keys = " ".join(obj.keys()).lower()
-        if re.search(r"(ano|year)", keys) and re.search(r"(lance|bid|valor|price|preco)", keys) and len(flat) > 15:
-            url = next((str(v) for k, v in obj.items() if re.search(r"(url|link|slug)", k, re.I) and isinstance(v, str)), "")
-            img = next((str(v) for k, v in obj.items() if re.search(r"(img|image|foto|thumb)", k, re.I) and isinstance(v, str)), "")
-            out.append({"url": url, "texto": flat, "img": img})
-        for v in obj.values():
-            if isinstance(v, (dict, list)):
-                harvest_json(v, out, depth + 1)
+def coletar_freitas(ctx, db):
+    page = ctx.new_page()
+    page.goto("https://www.freitasleiloeiro.com.br/Leiloes/Pesquisar?Categoria=1", wait_until="domcontentloaded", timeout=60000)
+    page.wait_for_timeout(3000)
+    scratch = ctx.new_page()
+    cards = []
+    for p in range(1, MAXP + 1):
+        url = ("https://www.freitasleiloeiro.com.br/Leiloes/PesquisarLotes?Nome=&Categoria=1&TipoLoteId=0&FaixaValor=0&Condicao="
+               f"&PatioId=0&AnoModeloMin=0&AnoModeloMax=0&ArCondicionado=false&DirecaoAssistida=false&Tag=&ClienteSclId=0&PageNumber={p}&TopRows=48")
+        html = page.request.get(url, timeout=60000).text()
+        scratch.set_content(f"<base href='https://www.freitasleiloeiro.com.br/'>{html}", wait_until="domcontentloaded")
+        got = scratch.evaluate(JS_FREITAS)
+        if not got:
+            break
+        cards += got
+    scratch.close()
+    print(f"[freitas] {len(cards)} lotes brutos")
 
+    lotes = []
+    for c in cards:
+        m = re.search(r"leilaoId=(\d+)&loteNumero=(\d+)", c["href"])
+        if not m:
+            continue
+        lid = f"{m.group(1)}-{m.group(2)}"
+        desc = c["desc"]
+        if PESADOS.search(desc) or MOTOS_MODELOS.search(desc.split(",")[0]):
+            continue
+        partes = [p.strip() for p in desc.split(",")]
+        mm = partes[0].split("/", 1)
+        marca, modelo = (mm[0].title(), mm[1].upper()) if len(mm) == 2 else ("", partes[0].upper())
+        anos = re.search(r"\b(\d{2})/(\d{2})\b", desc)
+        af, am = (2000 + int(anos.group(1)), 2000 + int(anos.group(2))) if anos else (None, None)
+        st = norm(c["status"])
+        status = "aberto" if "aberto" in st else "encerrado" if any(k in st for k in ("encerr", "vendid", "retirad", "cancel")) else "aguardando"
+        valor = num(re.sub(r"[^\d,\.]", "", c["vlr"]))
+        tipo = c["tipo"].strip()
+        tags = c["det"].replace("\n", " · ")
+        lotes.append(lote_base(
+            site="freitas", id=lid, url=c["href"], titulo=f"{marca} {modelo}".strip(), marca=marca, modelo=modelo,
+            ano_fab=af, ano_mod=am, combustivel=partes[3].title() if len(partes) > 3 else "",
+            cor=partes[4].title() if len(partes) > 4 else "",
+            condicao="sinistro" if "sinistro" in norm(tags) else ("sem_sinistro" if "financ" in norm(tags) else "a_classificar"),
+            condicao_txt=tags, lance=valor if "maior" in norm(tipo) else None, lance_tipo=tipo or "Lance",
+            lance_inicial=valor if "inicial" in norm(tipo) else None,
+            status=status, status_txt=c["status"].title(), data_leilao=parse_dt(re.sub(r"\s+", " ", c["data"])),
+            fotos=[c["img"]] if c["img"] else [], descricao=desc,
+        ))
 
-def coletar_site(page, nome, urls):
-    brutos, jsons = [], []
-
-    def on_resp(resp):
+    # detalhes (local, galeria, observações) só para os lotes que passam no filtro e ainda não temos detalhe
+    for l in lotes:
+        if not passa_filtro(l):
+            continue
+        antigo = db.get(f"freitas|{l['id']}", {})
+        if antigo.get("_det"):
+            for k in ("local", "uf", "fotos", "descricao", "taxas"):
+                l[k] = antigo.get(k) or l[k]
+            l["_det"] = True
+            continue
         try:
-            if "json" in (resp.headers.get("content-type") or ""):
-                harvest_json(resp.json(), jsons)
-        except Exception:
-            pass
-
-    page.on("response", on_resp)
-    for url in urls:
-        try:
-            page.goto(url, wait_until="domcontentloaded", timeout=60000)
-            page.wait_for_timeout(4000)
-            for _ in range(CFG.get("paginas_por_site", 5)):
-                brutos += page.evaluate(JS_CARDS)
-                page.mouse.wheel(0, 6000)
-                page.wait_for_timeout(1500)
-                nxt = page.query_selector("a[rel=next], button:has-text('Próxima'), a:has-text('Próxima'), a:has-text('próxima'), li.next a")
-                if nxt:
-                    try:
-                        nxt.click(timeout=3000)
-                        page.wait_for_timeout(3000)
-                    except Exception:
-                        pass
-            brutos += page.evaluate(JS_CARDS)
+            page.goto(l["url"], wait_until="domcontentloaded", timeout=45000)
+            page.wait_for_timeout(1500)
+            d = page.evaluate(JS_FREITAS_DET)
+            l["local"] = d["patio"] or d["local"]
+            mu = re.search(r"/([A-Z]{2})\b", l["local"].upper())
+            l["uf"] = mu.group(1) if mu else ""
+            if d["fotos"]:
+                l["fotos"] = d["fotos"][:20]
+            if d["completa"]:
+                l["descricao"] = d["completa"]
+            l["taxas"] = re.sub(r"\s+", " ", d["obs"])[:400]
+            l["condicao"] = condicao_padrao(l["condicao_txt"] + " " + d["obs"]) if l["condicao"] != "sem_sinistro" else l["condicao"]
+            if l["lance_inicial"] is None:
+                l["lance_inicial"] = num(d["inicial"])
+            l["_det"] = True
         except Exception as e:
-            print(f"[{nome}] erro em {url}: {e}")
-    page.remove_listener("response", on_resp)
-    for x in brutos + jsons:
-        x["site"] = nome
-    print(f"[{nome}] {len(brutos)} cards + {len(jsons)} itens JSON")
-    return brutos + jsons
+            print(f"[freitas] detalhe falhou {l['url']}: {e}")
+    page.close()
+    return lotes
 
 
-# ---------------------------------------------------------------- parsing
-def parse(item):
-    t = norm(item["texto"])
-    # tira datas (dd/mm/aaaa) pra não confundir data do leilão com ano do carro
-    t_sem_datas = re.sub(r"\d{1,2}/\d{1,2}/\d{2,4}", " ", t)
-    m_ano = re.search(r"\b(19[9]\d|20[0-2]\d)\s*/\s*(19[9]\d|20[0-2]\d)\b", t_sem_datas)  # 2015/2016
-    if m_ano:
-        ano = int(m_ano.group(2))
-    else:
-        m_ano = re.search(r"\bano[^0-9]{0,15}(19[9]\d|20[0-2]\d)\b", t_sem_datas)        # "Ano: 2018"
-        if m_ano:
-            ano = int(m_ano.group(1))
+# =================================================================== COPART
+def copart_img(u, tipo="vga"):
+    base = re.sub(r"\?.*$", "", u or "")
+    return f"{base}?imageType={tipo}" if base and tipo else base
+
+
+def coletar_copart(ctx, db):
+    page = ctx.new_page()
+    cap = {}
+
+    def on_req(r):
+        if "/public/lots/search" in r.url and r.method == "POST":
+            cap["body"], cap["headers"] = r.post_data, r.headers
+    page.on("request", on_req)
+    page.goto("https://www.copart.com.br/lotSearchResults/?free=true&query=fiat", wait_until="domcontentloaded", timeout=60000)
+    for _ in range(25):
+        if "body" in cap:
+            break
+        page.wait_for_timeout(1000)
+    if "body" not in cap:
+        raise RuntimeError("não capturei a busca da Copart")
+    form = dict(urllib.parse.parse_qsl(cap["body"], keep_blank_values=True))
+    hdr = {k: v for k, v in cap["headers"].items() if k.lower() in ("content-type", "accept", "x-requested-with", "x-xsrf-token")}
+
+    brutos, size = {}, 100
+    for busca in CFG.get("copart_buscas", []):
+        for p in range(MAXP):
+            f = dict(form)
+            f.update({"query": busca, "start": str(p * size), "length": str(size), "page": str(p), "size": str(size), "draw": str(p + 2)})
+            try:
+                r = page.request.post("https://www.copart.com.br/public/lots/search",
+                                      data=urllib.parse.urlencode(f), headers=hdr, timeout=60000)
+                res = r.json()["data"]["results"]
+                content = res.get("content", [])
+            except Exception as e:
+                print(f"[copart] busca {busca} pág {p} falhou: {e}")
+                break
+            for x in content:
+                brutos[x["ln"]] = x
+            if len(content) < size or (p + 1) * size >= res.get("totalElements", 0):
+                break
+    print(f"[copart] {len(brutos)} lotes brutos")
+
+    lotes = []
+    for x in brutos.values():
+        vt = x.get("vehicleType") or ""
+        if PESADOS.search(vt) or "moto" in norm(vt):
+            continue
+        cls = x.get("damageClassification") or x.get("stt") or ""
+        lance = num(x.get("hb")) or None
+        ad = parse_dt(x.get("ad"))
+        if ad and ad < HOJE[:16] and not x.get("upcoming"):
+            status = "encerrado"
+        elif ad:
+            status = "aberto"          # Copart aceita pré-lance até o leilão
         else:
-            anos = [int(a) for a in re.findall(r"\b(199\d|20[0-2]\d)\b", t_sem_datas)]
-            ano = min(anos) if anos else None   # sem padrão claro: o menor costuma ser o do carro
+            status = "aguardando"      # venda futura, ainda sem data
+        local = x.get("yn") or ""
+        lotes.append(lote_base(
+            site="copart", id=str(x["ln"]), url=f"https://www.copart.com.br/lot/{x['ln']}",
+            titulo=f"{(x.get('mkn') or '').title()} {x.get('lm') or ''}".strip(), marca=(x.get("mkn") or "").title(),
+            modelo=x.get("lm") or "", versao=x.get("eng") or "",
+            ano_fab=int(x["manufactureYear"]) if str(x.get("manufactureYear") or "").isdigit() else None,
+            ano_mod=int(x["lcy"]) if str(x.get("lcy") or "").isdigit() else None,
+            km=num(x.get("orr")) or None,
+            condicao=condicao_padrao(cls) if "aguard" not in norm(cls) else "a_classificar",
+            condicao_txt=cls.title(), dano=(x.get("dd") or "").title(), tipo_perda=(x.get("lossType") or "").title(),
+            lance=lance, lance_tipo="Lance atual" if lance else "Sem lance", valor_ref=num(x.get("la")) or None,
+            status=status, status_txt=("Venda futura" if not ad else "Pré-lance aberto") + (f" · {x.get('saleType')}" if x.get("saleType") else ""),
+            data_leilao=ad, local=local.title().replace(" - ", "/"), uf=local[-2:].upper() if re.search(r"- [A-Z]{2}$", local) else "",
+            comitente=(x.get("sellerName") or "").title(),
+            fotos=[copart_img(x.get("tims"))] if x.get("tims") else [],
+            descricao=" · ".join(s for s in [x.get("ld"), x.get("eng"), (x.get("vinType") or "")] if s),
+        ))
 
-
-
-    
-    valores = []
-    for m in re.finditer(r"r\$\s*([\d\.]+(?:,\d{2})?)", t):
-        v = float(m.group(1).replace(".", "").replace(",", "."))
-        if 500 <= v <= 500000:
-            valores.append(v)
-    lance = min(valores) if valores else None
-
-    if re.search(r"media monta", t):
-        cond = "media_monta"
-    elif re.search(r"pequena monta", t):
-        cond = "pequena_monta"
-    elif re.search(r"(sem sinistro|recuperado|financiamento|retomad|frota|conservado)", t):
-        cond = "sem_sinistro"
-    else:
-        cond = "desconhecida"
-
-    uf = None
-    m = re.search(r"\b(ac|al|ap|am|ba|ce|df|es|go|ma|mt|ms|mg|pa|pb|pr|pe|pi|rj|rn|rs|ro|rr|sc|sp|se|to)\b(?=[^a-z]|$)", t)
-    if m:
-        uf = m.group(1).upper()
-
-    titulo = item["texto"].strip().split("\n")[0][:120]
-    return {**item, "ano": ano, "lance": lance, "condicao": cond, "uf": uf, "titulo": titulo, "_t": t}
-
-
-def passa_filtro(lote):
-    t = lote["_t"]
-    if any(norm(p) in t for p in CFG["excluir"]):
-        return None
-    if lote["condicao"] not in CFG["condicoes_aceitas"]:
-        return None
-    for g in CFG["grupos"]:
-        mod = next((m for m in g["modelos"] if re.search(rf"\b{re.escape(norm(m))}\b", t)), None)
-        if not mod:
+    # galeria completa só para quem passa no filtro (e reaproveita o que já foi baixado)
+    for l in lotes:
+        if not passa_filtro(l):
             continue
-        if lote["ano"] and not (g["ano_min"] <= lote["ano"] <= g["ano_max"]):
+        antigo = db.get(f"copart|{l['id']}", {})
+        if len(antigo.get("fotos", [])) > 1:
+            l["fotos"] = antigo["fotos"]
             continue
-        if lote["lance"] and lote["lance"] > g["lance_max"]:
-            continue
-        return {"grupo": g["nome"], "modelo": mod}
-    return None
+        try:
+            r = page.request.get(f"https://www.copart.com.br/public/data/lotdetails/solr/lotImages/{l['id']}", timeout=30000)
+            il = r.json()["data"]["imagesList"]
+            fotos = [copart_img(i["url"], "vga") for i in sorted(il.get("FULL_IMAGE") or il.get("THUMBNAIL_IMAGE") or [],
+                                                               key=lambda i: i.get("sequenceNumber", 0))]
+            if fotos:
+                l["fotos"] = fotos[:20]
+        except Exception as e:
+            print(f"[copart] fotos falharam {l['id']}: {e}")
+    page.close()
+    return lotes
 
 
-# ---------------------------------------------------------------- FIPE
-MARCAS = {"fiorino": "fiat", "argo": "fiat", "i30": "hyundai", "hb20": "hyundai", "creta": "hyundai",
-          "civic": "honda", "city": "honda", "fit": "honda", "cr-v": "honda", "crv": "honda", "hr-v": "honda", "hrv": "honda",
-          "onix": "chevrolet", "cruze": "chevrolet", "tracker": "chevrolet", "polo": "volkswagen", "golf": "volkswagen",
-          "t-cross": "volkswagen", "focus": "ford", "yaris": "toyota", "corolla": "toyota", "kicks": "nissan",
-          "renegade": "jeep", "compass": "jeep"}
-FIPE = "https://parallelum.com.br/fipe/api/v1/carros"
+# =================================================================== FILTRO
+def passa_filtro(l):
+    texto = norm(" ".join(str(l.get(k) or "") for k in ("titulo", "condicao_txt", "descricao", "dano", "tipo_perda")))
+    if any(norm(p) in texto for p in CFG.get("excluir", [])):
+        return False
+    if l["condicao"] == "grande_monta":
+        return False
+    if l.get("ano_mod") and l["ano_mod"] < CFG.get("ano_min", 0):
+        return False
+    valor = l.get("lance") or l.get("lance_inicial")
+    if valor:
+        return CFG.get("lance_min", 0) <= valor <= CFG.get("lance_max", 10**9)
+    ref_max = CFG.get("referencia_max_sem_lance", 0)
+    if ref_max and l.get("valor_ref"):
+        return l["valor_ref"] <= ref_max
+    return True
 
 
-def fipe_media(modelo, ano, cache):
-    """Média FIPE das versões do modelo naquele ano (aproximação; versão exata não vem no card)."""
-    key = f"{modelo}|{ano}"
-    if key in cache:
-        return cache[key]
-    val = None
-    try:
-        marcas = requests.get(f"{FIPE}/marcas", timeout=20).json()
-        marca = next(m for m in marcas if MARCAS.get(modelo, "~") in norm(m["nome"]))
-        modelos = requests.get(f"{FIPE}/marcas/{marca['codigo']}/modelos", timeout=20).json()["modelos"]
-        alvo = [m for m in modelos if norm(modelo).replace("-", "") in norm(m["nome"]).replace("-", "")][:6]
-        precos = []
-        for m in alvo:
-            anos = requests.get(f"{FIPE}/marcas/{marca['codigo']}/modelos/{m['codigo']}/anos", timeout=20).json()
-            a = next((x for x in anos if x["codigo"].startswith(str(ano))), None)
-            if a:
-                p = requests.get(f"{FIPE}/marcas/{marca['codigo']}/modelos/{m['codigo']}/anos/{a['codigo']}", timeout=20).json()
-                precos.append(float(p["Valor"].replace("R$", "").replace(".", "").replace(",", ".").strip()))
-            time.sleep(0.4)
-        if precos:
-            val = round(sum(precos) / len(precos))
-    except Exception as e:
-        print(f"FIPE falhou para {key}: {e}")
-    cache[key] = val
-    return val
+def favorito(l):
+    t = norm(l["titulo"] + " " + l.get("modelo", ""))
+    return next((f for f in CFG.get("favoritos", []) if re.search(rf"\b{re.escape(norm(f))}\b", t)), "")
 
 
-# ---------------------------------------------------------------- main
+# =================================================================== MAIN
 def main():
-    db = json.loads(DB_PATH.read_text(encoding="utf-8")) if DB_PATH.exists() else {}
-    cache = json.loads(FIPE_CACHE.read_text(encoding="utf-8")) if FIPE_CACHE.exists() else {}
+    db = {}
+    if DB_PATH.exists():
+        try:
+            db = json.loads(DB_PATH.read_text(encoding="utf-8"))
+            if db and "site" in next(iter(db.values())) and "|" not in next(iter(db)):
+                db = {}   # formato antigo: recomeça
+        except Exception:
+            db = {}
 
+    ok_sites, vistos = set(), set()
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        ctx = browser.new_context(locale="pt-BR", user_agent=(
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"))
-        page = ctx.new_page()
-        brutos = []
-        for nome, urls in CFG["sites"].items():
-            brutos += coletar_site(page, nome, urls)
+        ctx = browser.new_context(locale="pt-BR", user_agent=UA, viewport={"width": 1400, "height": 1000})
+        for nome, fn in (("sodre_santoro", lambda: coletar_sodre(ctx)),
+                         ("freitas", lambda: coletar_freitas(ctx, db)),
+                         ("copart", lambda: coletar_copart(ctx, db))):
+            try:
+                lotes = fn()
+            except Exception:
+                print(f"[{nome}] FALHOU — mantendo dados anteriores deste site")
+                traceback.print_exc()
+                continue
+            ok_sites.add(nome)
+            n = 0
+            for l in lotes:
+                if not passa_filtro(l):
+                    continue
+                n += 1
+                chave = f"{l['site']}|{l['id']}"
+                vistos.add(chave)
+                reg = db.get(chave, {"primeira_vez": HOJE, "historico_lance": []})
+                hist = reg.get("historico_lance", [])
+                reg.update(l)
+                reg["historico_lance"] = hist
+                if l["lance"] and (not hist or hist[-1][1] != l["lance"]):
+                    hist.append([HOJE, l["lance"]])
+                reg["ultima_vez"] = HOJE
+                reg["favorito"] = favorito(l)
+                db[chave] = reg
+            print(f"[{nome}] {n} lotes no filtro")
         browser.close()
-        import collections
-        amostra = collections.defaultdict(list)
-        for x in brutos:
-            if len(amostra[x["site"]]) < 15:
-                amostra[x["site"]].append({"url": x["url"], "texto": x["texto"][:300]})
-        (ROOT / "docs" / "debug.json").parent.mkdir(exist_ok=True)
-        (ROOT / "docs" / "debug.json").write_text(json.dumps(amostra, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    vistos_agora = set()
-    for item in brutos:
-        lote = parse(item)
-        ok = passa_filtro(lote)
-        if not ok:
-            continue
-        chave = lote["url"] or f"{lote['site']}|{lote['titulo']}"
-        vistos_agora.add(chave)
-        reg = db.get(chave, {"primeira_vez": HOJE, "historico_lance": []})
-        reg.update({k: lote[k] for k in ("site", "url", "titulo", "ano", "lance", "condicao", "uf", "img")})
-        reg.update(ok)
-        reg["texto"] = lote["texto"][:600]
-        reg["ultima_vez"] = HOJE
-        if lote["lance"] and (not reg["historico_lance"] or reg["historico_lance"][-1][1] != lote["lance"]):
-            reg["historico_lance"].append([HOJE, lote["lance"]])
-        if CFG.get("usar_fipe") and lote["ano"] and "fipe" not in reg:
-            reg["fipe"] = fipe_media(ok["modelo"], lote["ano"], cache)
-        if reg.get("fipe") and lote["lance"]:
-            reg["pct_fipe"] = round(100 * lote["lance"] / reg["fipe"])
-        db[chave] = reg
-
-    for k, r in db.items():
-        r["ativo"] = k in vistos_agora
+    limite = (AGORA - dt.timedelta(days=CFG.get("dias_manter_encerrados", 5))).strftime("%Y-%m-%d %H:%M")
+    for k in list(db):
+        r = db[k]
+        if r["site"] in ok_sites and k not in vistos:
+            r["status"] = "encerrado"
+            r["status_txt"] = "Saiu da listagem (encerrado ou vendido)"
+        if r["status"] == "encerrado" and (r.get("ultima_vez") or "") < limite:
+            del db[k]
 
     DB_PATH.parent.mkdir(exist_ok=True)
-    DB_PATH.write_text(json.dumps(db, ensure_ascii=False, indent=1), encoding="utf-8")
-    FIPE_CACHE.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+    DB_PATH.write_text(json.dumps(db, ensure_ascii=False, indent=0), encoding="utf-8")
     gerar_saidas(db)
-    print(f"{len(vistos_agora)} lotes passaram no filtro nesta rodada; {len(db)} no histórico.")
+    print(f"Sites OK: {sorted(ok_sites)} · {len(vistos)} lotes ativos no filtro · {len(db)} na base")
 
 
 def gerar_saidas(db):
     docs = ROOT / "docs"
     docs.mkdir(exist_ok=True)
-    linhas = sorted(db.values(), key=lambda r: (not r.get("ativo"), r.get("pct_fipe") or 999))
-    cols = ["ativo", "grupo", "site", "titulo", "ano", "condicao", "lance", "fipe", "pct_fipe", "uf", "primeira_vez", "ultima_vez", "url"]
+    linhas = list(db.values())
+    for r in linhas:
+        r.pop("_det", None)
+    (docs / "lotes.json").write_text(json.dumps({"atualizado": HOJE, "lotes": linhas}, ensure_ascii=False), encoding="utf-8")
+    cols = ["site", "status", "data_leilao", "titulo", "versao", "ano_fab", "ano_mod", "km", "condicao_txt", "dano",
+            "lance", "lance_tipo", "lance_inicial", "valor_ref", "local", "uf", "comitente", "favorito", "primeira_vez", "url"]
     with open(docs / "lotes.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore", delimiter=";")
         w.writeheader()
-        w.writerows(linhas)
-    tpl = (ROOT / "painel_template.html").read_text(encoding="utf-8")
-    html = tpl.replace("/*__DADOS__*/[]", json.dumps(linhas, ensure_ascii=False)).replace("__ATUALIZADO__", HOJE)
-    (docs / "index.html").write_text(html, encoding="utf-8")
+        w.writerows(sorted(linhas, key=lambda r: (r.get("data_leilao") or "9999")))
+    (docs / "index.html").write_text((ROOT / "painel_template.html").read_text(encoding="utf-8"), encoding="utf-8")
+    dbg = docs / "debug.json"
+    if dbg.exists():
+        dbg.unlink()
 
 
 if __name__ == "__main__":

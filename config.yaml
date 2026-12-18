@@ -1,64 +1,40 @@
-# ===== CRITÉRIOS DO ROBÔ DE LEILÕES =====
+# ===== RADAR DE LEILÕES — CRITÉRIOS =====
 # Edite à vontade: o robô relê este arquivo a cada execução.
 
-# Palavras que DESCARTAM o lote se aparecerem em qualquer texto dele
+# Faixa de valor (lance atual ou lance inicial), em R$
+lance_min: 0
+lance_max: 40000
+
+# Lotes SEM lance ainda (comum na Copart): entram se o valor de referência
+# do site (FIPE/avaliação) for até este valor. 0 = mostrar todos sem lance.
+referencia_max_sem_lance: 80000
+
+# Ano-modelo mínimo
+ano_min: 2008
+
+# Palavras que DESCARTAM o lote se aparecerem no título, condição ou descrição
 excluir:
   - enchente
   - alagamento
   - alagado
   - submerso
   - inundacao
-  - moto
-  - motocicleta
-  - scooter
   - grande monta
-  - sucata
   - irrecuperavel
+  - sucata
   - baixa definitiva
   - so pecas
   - para pecas
+  - remonta
 
-# Condições aceitas: sem_sinistro, pequena_monta, media_monta, desconhecida
-# ("desconhecida" = o card não diz; o lote aparece marcado pra você conferir)
-condicoes_aceitas: [sem_sinistro, pequena_monta, media_monta, desconhecida]
+# Modelos que ganham estrela ⭐ no painel (não filtram nada, só destacam)
+favoritos: [fiorino, i30, civic, city, onix, cruze, cr-v, crv, renegade, creta, tracker, hr-v, kicks]
 
-# Grupos de busca. modelos = texto que precisa aparecer no título do lote
-grupos:
-  - nome: Fiorino
-    modelos: [fiorino]
-    ano_min: 2012
-    ano_max: 2020
-    lance_max: 40000
+# Copart: buscas por marca (a Copart só lista por busca). Pode incluir modelos também.
+copart_buscas: [fiat, chevrolet, volkswagen, ford, honda, hyundai, toyota, renault, nissan, jeep, peugeot, citroen, mitsubishi, kia]
 
-  - nome: Ate 25 mil
-    modelos: [i30, civic, city, onix, cruze, fit, hb20, polo, golf, focus, yaris, corolla, argo]
-    ano_min: 2010
-    ano_max: 2027
-    lance_max: 25000
+# Quantas páginas de 100 lotes no máximo por busca/site (segurança)
+max_paginas: 15
 
-  - nome: Sonho 30-40 mil
-    modelos: [cr-v, crv, renegade, creta, tracker, cruze, hr-v, hrv, kicks, compass, t-cross]
-    ano_min: 2010
-    ano_max: 2027
-    lance_max: 40000
-
-# Comparar com a FIPE (API pública parallelum.com.br)
-usar_fipe: true
-
-# Páginas de listagem de veículos de cada site.
-# Se um site mudar o endereço, troque aqui (abra a busca de carros no navegador e copie a URL).
-sites:
-  sodre_santoro:
-    - https://www.sodresantoro.com.br/veiculos/lotes
-  freitas:
-    - https://www.freitasleiloeiro.com.br/Leiloes/Pesquisar?Categoria=1
-  copart:
-    - https://www.copart.com.br/lotSearchResults/?free=true&query=fiorino
-    - https://www.copart.com.br/lotSearchResults/?free=true&query=civic
-    - https://www.copart.com.br/lotSearchResults/?free=true&query=onix
-    - https://www.copart.com.br/lotSearchResults/?free=true&query=renegade
-    - https://www.copart.com.br/lotSearchResults/?free=true&query=creta
-    - https://www.copart.com.br/lotSearchResults/?free=true&query=tracker
-
-# Quantas vezes rolar a página / clicar em "próxima" por listagem
-paginas_por_site: 6
+# Lotes encerrados ficam no painel por quantos dias antes de sumir
+dias_manter_encerrados: 5
