@@ -114,7 +114,7 @@ alertas:
 # VIP Leilões: páginas por classificação em cada rodada (ordenado pelo leilão mais próximo) e pausa entre páginas.
 # A VIP limita requisições rápidas; se aparecer "429" no log, aumente a pausa.
 vip_paginas:
-  Seminovos: 10
-  Usados: 20
-  Sinistrados: 5
-vip_pausa_ms: 4000
+  Seminovos: 6
+  Usados: 8
+  Sinistrados: 3
+vip_pausa_ms: 9000
