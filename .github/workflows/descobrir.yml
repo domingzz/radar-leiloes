@@ -3,6 +3,9 @@ name: Diagnostico dos sites
 on:
   workflow_dispatch: {}
 
+permissions:
+  contents: write
+
 jobs:
   diag:
     runs-on: ubuntu-latest
@@ -14,7 +17,12 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium
       - run: python descobrir.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: diag
-          path: diag
+      - name: Publicar diagnostico no branch diag
+        run: |
+          git config user.name "radar-bot"
+          git config user.email "robo@users.noreply.github.com"
+          git checkout --orphan diag
+          git rm -rq --cached .
+          git add diag
+          git commit -qm "diag"
+          git push -f origin diag
