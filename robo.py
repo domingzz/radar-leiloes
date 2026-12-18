@@ -369,6 +369,15 @@ def copart_img(u, tipo="vga"):
     return f"{base}?imageType={tipo}" if base and tipo else base
 
 
+def cond_copart(cls, perda):
+    c, p = norm(cls), norm(perda)
+    if any(k in c for k in ("pequena", "media", "grande", "irrecuper", "sucata")):
+        return condicao_padrao(cls)
+    if any(k in p for k in ("financiamento", "frota", "consorcio", "uso normal")):
+        return "sem_sinistro"
+    return "a_classificar"
+
+
 def coletar_copart(ctx, db):
     page = ctx.new_page()
     cap = {}
@@ -432,7 +441,7 @@ def coletar_copart(ctx, db):
             ano_fab=int(x["manufactureYear"]) if str(x.get("manufactureYear") or "").isdigit() else None,
             ano_mod=int(x["lcy"]) if str(x.get("lcy") or "").isdigit() else None,
             km=num(x.get("orr")) or None,
-            condicao=condicao_padrao(cls) if "aguard" not in norm(cls) else "a_classificar",
+            condicao=cond_copart(cls, x.get("lossType")),
             condicao_txt=cls.title(), dano=(x.get("dd") or "").title(), tipo_perda=(x.get("lossType") or "").title(),
             lance=lance, lance_tipo="Lance atual" if lance else "Sem lance", valor_ref=num(x.get("la")) or None,
             status=status, status_txt=("Venda futura" if not ad else "Pré-lance aberto") + (f" · {x.get('saleType')}" if x.get("saleType") else ""),

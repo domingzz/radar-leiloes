@@ -57,10 +57,11 @@ input[type=number]{width:130px}
 .mg>div{border:1px solid var(--line);border-radius:9px;padding:6px 9px;font-size:12px;color:var(--mut)}
 .mg b{display:block;font-size:15px;color:var(--tx)}
 .pos{color:var(--pos)!important}.neg{color:var(--neg)!important}
-.specs{display:grid;grid-template-columns:1fr;gap:2px;font-size:13px}
+.specs{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;font-size:13px}
 .specs div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed var(--line);padding:2px 0}
 .specs span:first-child{color:var(--mut)}
-.specs span:last-child{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%}
+.specs span:last-child{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:70%}
+.specs span:first-child{flex:none}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
 .s-aberto{color:var(--open);background:var(--open-bg)}.s-ao_vivo{color:var(--live);background:var(--live-bg)}
 .s-aguardando{color:var(--wait);background:var(--wait-bg)}.s-encerrado{color:var(--done);background:var(--done-bg)}
