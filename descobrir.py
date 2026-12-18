@@ -1,61 +1,95 @@
-"""Diagnóstico de novos sites: o que a página carrega (JSON), se há bloqueio anti-robô e onde ficam os veículos."""
 import json, re
 from playwright.sync_api import sync_playwright
-
-SITES = {
-    "vip": "https://www.vipleiloes.com.br/",
-    "sold": "https://www.sold.com.br/",
-    "superbid": "https://www.superbid.net/",
-    "sato": "https://www.satoleiloes.com.br/",
-    "palacio": "https://www.palaciodosleiloes.com.br/",
-}
-BLOQ = re.compile(r"(just a moment|verifica[cç][aã]o de seguran|captcha|cf-chl|access denied|attention required|are you a robot|incapsula|perimeterx|datadome)", re.I)
 red = lambda x: re.sub(r"(AIza[\w-]{20,}|eyJ[\w.-]{20,}|[A-Za-z0-9_-]{40,})", "<RED>", x or "")
+NOISE = r"google|facebook|doubleclick|hotjar|clarity|tiktok|insider|onetrust|cookielaw|rdstation|analytics|gtm|applicationinsights|linkedin|cdn-cgi|nr-data|wbot|mzworkspace|exchange-metrics"
 
-def visitar(ctx, nome, url, rotulo):
-    page = ctx.new_page(); reqs = []
-    def on_resp(r):
+def cap(page):
+    reqs = []
+    def on(r):
         try:
-            rt = r.request.resource_type; ct = r.headers.get("content-type", "")
-            if (rt in ("xhr", "fetch") or "json" in ct) and not re.search(r"google|facebook|doubleclick|hotjar|clarity|tiktok|insider|onetrust|cookielaw|rdstation|analytics|gtm", r.url):
-                try: body = r.text()[:4000]
-                except Exception: body = ""
-                reqs.append((r.request.method, r.status, r.url, (r.request.post_data or "")[:600], ct, body))
+            rt = r.request.resource_type
+            if rt in ("xhr", "fetch") and not re.search(NOISE, r.url):
+                try: b = r.text()[:7000]
+                except Exception: b = ""
+                reqs.append((r.request.method, r.status, r.url, (r.request.post_data or "")[:1500], r.headers.get("content-type", ""), b))
         except Exception: pass
-    page.on("response", on_resp)
-    st = 0
-    try:
-        resp = page.goto(url, wait_until="domcontentloaded", timeout=60000); st = resp.status if resp else 0
-        page.wait_for_timeout(8000); page.mouse.wheel(0, 4000); page.wait_for_timeout(2500)
-    except Exception as e:
-        print(f"##### {nome}/{rotulo} ERRO {e}"); page.close(); return []
-    titulo = page.title(); html = page.content(); txt = page.inner_text("body")[:200000] if page.query_selector("body") else ""
-    bloq = BLOQ.search(titulo + " " + html[:20000])
-    links = page.evaluate("""() => [...document.querySelectorAll('a[href]')].map(a => [a.href, (a.innerText||'').trim().slice(0,60)])""")
-    imgs = page.evaluate("() => [...document.images].filter(i=>i.naturalWidth>200).map(i=>[i.src,i.naturalWidth,i.naturalHeight]).slice(0,8)")
-    print(f"##### {nome}/{rotulo} url={page.url} status={st} titulo={titulo!r} bloqueio={bool(bloq)} {bloq.group(0) if bloq else ''}")
-    print(f"TEXTO {red(re.sub(chr(10)+'+',' | ',txt))[:1500]}")
-    print(f"IMGS {json.dumps(imgs)}")
-    for m, s, u, p, ct, b in reqs[:25]:
-        print(f"REQ {m} {s} {red(u)[:250]} | ct={ct[:30]} | POST: {red(p)[:400]}")
-        if "json" in ct or b[:1] in "{[":
-            print(f"BODY {red(b)[:1800]}")
-    veic = [l for l in links if re.search(r"ve[ií]cul|carro|automo|autom[oó]ve", l[0] + " " + l[1], re.I)]
-    lotes = [l for l in links if re.search(r"lote|/item|/produto|/oferta|/offer", l[0], re.I)]
-    print(f"LINKS_VEIC {json.dumps(veic[:20], ensure_ascii=False)}")
-    print(f"LINKS_LOTE {json.dumps(lotes[:10], ensure_ascii=False)}")
-    page.close()
-    return veic
+    page.on("response", on); return reqs
 
-with sync_playwright() as p:
-    b = p.chromium.launch(headless=True)
-    ctx = b.new_context(locale="pt-BR", viewport={"width": 1400, "height": 1000}, user_agent=(
+def dump(tag, reqs, n=20, blen=3500):
+    for m, s, u, p, ct, b in reqs[:n]:
+        print(f"REQ[{tag}] {m} {s} {red(u)[:400]} | POST: {red(p)[:1000]}")
+        print(f"BODY[{tag}] {red(re.sub(r'\s+',' ',b))[:blen]}")
+
+with sync_playwright() as pw:
+    br = pw.chromium.launch(headless=True)
+    ctx = br.new_context(locale="pt-BR", viewport={"width": 1400, "height": 1000}, user_agent=(
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"))
-    for nome, url in SITES.items():
-        veic = visitar(ctx, nome, url, "home")
-        vistos = set()
-        for href, _ in veic:
-            base = href.split("#")[0]
-            if base in vistos or base.rstrip("/") == url.rstrip("/"): continue
-            vistos.add(base); visitar(ctx, nome, base, "veiculos"); break
-    b.close()
+
+    # ---------- VIP
+    pg = ctx.new_page(); r = cap(pg)
+    pg.goto("https://www.vipleiloes.com.br/", wait_until="domcontentloaded", timeout=60000); pg.wait_for_timeout(8000)
+    links = pg.evaluate("() => [...new Set([...document.querySelectorAll('a[href]')].map(a => a.href))].filter(h => h.includes('vipleiloes')).slice(0,120)")
+    print("##### VIP LINKS", json.dumps(links))
+    card = pg.evaluate("""() => { const el=[...document.querySelectorAll('*')].find(e=>/Valor Atual/.test(e.innerText||'') && (e.innerText||'').length<600 && e.querySelector('img')); let c=el; for(let i=0;i<3&&c;i++) c=c.parentElement; return c? c.outerHTML.slice(0,5000):'' }""")
+    print("VIP_CARD", red(re.sub(r"\s+", " ", card)))
+    dump("vip-home", r, 10, 800)
+    for alvo in ["Seminovos", "Usados", "Sinistrados"]:
+        el = pg.query_selector(f"text={alvo}")
+        if el:
+            r.clear()
+            try:
+                el.click(timeout=5000); pg.wait_for_timeout(7000)
+                print(f"##### VIP click {alvo} -> {pg.url}")
+                dump("vip-"+alvo, r, 12, 4000)
+                print("VIP_TEXTO", red(pg.inner_text('body'))[:1500].replace("\n", " | "))
+            except Exception as e: print("VIP click erro", e)
+            break
+    pg.close()
+
+    # ---------- SATO
+    pg = ctx.new_page(); r = cap(pg)
+    pg.goto("https://satoleiloes.com.br/", wait_until="domcontentloaded", timeout=60000); pg.wait_for_timeout(6000)
+    links = pg.evaluate("() => [...new Set([...document.querySelectorAll('a[href]')].map(a => a.href+' :: '+(a.innerText||'').trim().slice(0,40)))].slice(0,150)")
+    print("##### SATO LINKS", json.dumps(links, ensure_ascii=False))
+    el = pg.query_selector("a:has-text('Carros')")
+    if el:
+        r.clear(); el.click(); pg.wait_for_timeout(8000)
+        print("##### SATO carros ->", pg.url)
+        dump("sato-carros", r, 15, 4500)
+        print("SATO_TEXTO", red(pg.inner_text('body'))[:2000].replace("\n", " | "))
+        lk = pg.evaluate("() => [...new Set([...document.querySelectorAll('a[href]')].map(a => a.href))].filter(h=>/lote|leilao/.test(h)).slice(0,30)")
+        print("SATO_LOTE_LINKS", json.dumps(lk))
+        if lk:
+            r.clear(); pg.goto(lk[0], wait_until="domcontentloaded"); pg.wait_for_timeout(7000)
+            print("##### SATO lote/leilao ->", pg.url); dump("sato-det", r, 15, 4500)
+    pg.close()
+
+    # ---------- PALÁCIO
+    pg = ctx.new_page(); r = cap(pg)
+    pg.goto("https://www.palaciodosleiloes.com.br/site/", wait_until="domcontentloaded", timeout=60000); pg.wait_for_timeout(7000)
+    for m, s, u, p, ct, b in r:
+        if "carregar_leilao_em_andamento" in p or "listar_lote" in p:
+            print(f"##### PALACIO {p[:200]}"); print("BODY", red(re.sub(r'\s+',' ',b))[:6000])
+    links = pg.evaluate("() => [...new Set([...document.querySelectorAll('a[href]')].map(a => a.href+' :: '+(a.innerText||'').trim().slice(0,40)))].filter(x=>/leilao|lote/.test(x)).slice(0,60)")
+    print("PALACIO_LINKS", json.dumps(links, ensure_ascii=False))
+    pg.goto("https://www.palaciodosleiloes.com.br/site/index.php?leilao_pesquisa=9017", wait_until="domcontentloaded"); r.clear(); pg.wait_for_timeout(8000)
+    for m, s, u, p, ct, b in r:
+        if "listar_lote" in p:
+            print("##### PALACIO listar_lote POST:", p); print("BODY", red(re.sub(r'\s+',' ',b))[:7000])
+    lk = pg.evaluate("() => [...new Set([...document.querySelectorAll('a[href]')].map(a => a.href))].filter(h=>/lote/.test(h)).slice(0,10)")
+    print("PALACIO_LOTE_LINKS", json.dumps(lk))
+    pg.close()
+
+    # ---------- SOLD (uma oferta completa)
+    pg = ctx.new_page(); r = cap(pg)
+    pg.goto("https://www.sold.com.br/categorias/carros-motos?searchType=opened&pageNumber=1&pageSize=30", wait_until="domcontentloaded", timeout=60000); pg.wait_for_timeout(8000)
+    for m, s, u, p, ct, b in r:
+        if "offer-query" in u and "pageSize=30" in u:
+            print("##### SOLD URL", u)
+            try:
+                j = json.loads(b + "") if b.endswith("}") else None
+            except Exception: j = None
+    full = pg.evaluate("""async () => { const r = await fetch('https://offer-query.superbid.net/offers/?filter=product.productType.description:carros-motos;stores.id:[1161,1741]&locale=pt_BR&orderBy=endDate:asc&pageNumber=1&pageSize=2&portalId=[2,15]&requestOrigin=store&searchType=opened'); return await r.text(); }""")
+    print("SOLD_OFFER", red(full)[:9000])
+    pg.close()
+    br.close()
