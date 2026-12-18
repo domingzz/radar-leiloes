@@ -279,7 +279,7 @@ def coletar_freitas(ctx, db):
         if not passa_filtro(l):
             continue
         antigo = db.get(f"freitas|{l['id']}", {})
-        if antigo.get("_det"):
+        if antigo.get("_det") and len(antigo.get("fotos", [])) > 1:
             for k in ("local", "uf", "fotos", "descricao", "taxas", "condicao"):
                 l[k] = antigo.get(k) or l[k]
             l["_det"] = True
@@ -296,8 +296,10 @@ def coletar_freitas(ctx, db):
         l["local"] = d["patio"] or d["local"]
         mu = re.search(r"/([A-Z]{2})\b", l["local"].upper())
         l["uf"] = mu.group(1) if mu else ""
-        achadas = re.findall(r"(?:https?:)?//[^\"'\s<>]*?/LEILOES/\d+/FOTOS/[^\"'\s<>]+?\.(?:jpe?g|png)", html + " " + (htmls.get(fotos_url[l["id"]]) or ""), re.I)
-        achadas = list(dict.fromkeys(("https:" + f if f.startswith("//") else f) for f in achadas + d["fotos"]))
+        bruto = html + " " + (htmls.get(fotos_url[l["id"]]) or "")
+        achadas = re.findall(r"LEILOES/\d+/FOTOS/[^\"'\s<>()]+?\.(?:jpe?g|png)", bruto, re.I)
+        achadas = list(dict.fromkeys("https://cdn3.freitasleiloeiro.com.br/" + f for f in achadas))
+        achadas.sort(key=lambda u: ("FOTO_KM" in u.upper(), u))
         if achadas:
             l["fotos"] = [urllib.parse.urljoin("https://www.freitasleiloeiro.com.br/", f) for f in achadas][:20]
         if d["completa"]:
