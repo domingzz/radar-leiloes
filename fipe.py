@@ -59,41 +59,47 @@ class Fipe:
                 return x["codigo"]
         return None
 
-    def valor(self, marca, modelo, ano):
-        """Retorna (valor, descrição FIPE) ou (None, motivo). Usa cache por lote-modelo-ano."""
+    def valor(self, marca, modelo, ano, versao=""):
+        """Retorna (valor, descrição FIPE, tipo) — tipo 'exata' quando uma versão FIPE bate claramente
+        com modelo/versão/motor do lote, 'aproximada' quando é a mediana das versões mais parecidas."""
         if not (marca and modelo and ano):
-            return None, "dados insuficientes"
-        chave = f"{norm(marca)}|{norm(modelo)}|{ano}"
+            return None, "dados insuficientes", ""
+        chave = f"{norm(marca)}|{norm(modelo)}|{norm(versao)}|{ano}"
         if chave in self.cache["lotes"]:
             v = self.cache["lotes"][chave]
-            return (v[0], v[1]) if v else (None, "sem correspondência")
+            return (v[0], v[1], v[2] if len(v) > 2 else "aproximada") if v else (None, "sem correspondência", "")
         try:
             cm = self._marca(marca)
             if not cm:
                 self.cache["lotes"][chave] = None
-                return None, "marca não encontrada"
+                return None, "marca não encontrada", ""
             if str(cm) not in self.cache["modelos"]:
                 self.cache["modelos"][str(cm)] = self._get(f"{API}/marcas/{cm}/modelos")["modelos"]
             mods = self.cache["modelos"][str(cm)]
-            tk = tokens(modelo)
+            tk = tokens(f"{modelo} {versao}")
             if not tk:
                 self.cache["lotes"][chave] = None
-                return None, "modelo vazio"
+                return None, "modelo vazio", ""
             base = tk[0]
+            extras = set(tk[1:])
+            mot = re.search(r"\b([1-6]\.[0-9])\b", f"{norm(modelo)} {norm(versao)}")
+            mot = mot.group(1) if mot else ""
             cands = []
             for m in mods:
                 ft = tokens(m["nome"])
                 if not ft or ft[0] != base:
                     continue
-                score = sum(1 for t in tk[1:] if t in ft)
+                score = sum(1 for t in extras if t in ft) + (2 if mot and mot in ft else 0)
                 cands.append((score, -len(ft), m))
             if not cands:
                 self.cache["lotes"][chave] = None
-                return None, "modelo não encontrado"
+                return None, "modelo não encontrado", ""
             cands.sort(key=lambda c: (c[0], c[1]), reverse=True)
             melhor = cands[0][0]
+            empatados = [c for c in cands if c[0] == melhor]
+            exata = melhor >= 3 and len(empatados) == 1
             precos, nomes = [], []
-            for score, _, m in [c for c in cands if c[0] == melhor][:3]:
+            for score, _, m in empatados[:1 if exata else 3]:
                 ka = f"{cm}|{m['codigo']}"
                 if ka not in self.cache["anos"]:
                     self.cache["anos"][ka] = self._get(f"{API}/marcas/{cm}/modelos/{m['codigo']}/anos")
@@ -108,13 +114,14 @@ class Fipe:
                 nomes.append(m["nome"])
             if not precos:
                 self.cache["lotes"][chave] = None
-                return None, "ano não encontrado"
+                return None, "ano não encontrado", ""
             precos.sort()
             v = round(precos[len(precos) // 2])
-            desc = nomes[0] + (f" (+{len(nomes) - 1} versões)" if len(nomes) > 1 else "")
-            self.cache["lotes"][chave] = [v, desc]
-            return v, desc
+            tipo = "exata" if exata else "aproximada"
+            desc = nomes[0] if exata else f"{nomes[0]}" + (f" e mais {len(nomes) - 1} versão(ões) parecida(s)" if len(nomes) > 1 else "")
+            self.cache["lotes"][chave] = [v, desc, tipo]
+            return v, desc, tipo
         except RuntimeError as e:
-            return None, str(e)   # limite da rodada: tenta de novo na próxima, sem gravar no cache
+            return None, str(e), ""
         except Exception as e:
-            return None, f"erro FIPE: {e}"
+            return None, f"erro FIPE: {e}", ""

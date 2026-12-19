@@ -80,6 +80,13 @@ def condicao_padrao(txt):
     return "a_classificar"
 
 
+def cidade_uf(txt):
+    """'AV. JUSCELINO KUBITSCHEK, 1360 - STA BÁRBARA DOESTE / SP' -> 'Sta Bárbara Doeste/SP'."""
+    t = re.sub(r"\s+", " ", txt or "").strip()
+    m = re.search(r"(?:^|-|,)\s*([^,\-/]+?)\s*/\s*([A-Za-z]{2})\s*$", t)
+    return f"{m.group(1).strip().title()}/{m.group(2).upper()}" if m else t.title()
+
+
 def conserta_acento(s):
     try:
         return s.encode("latin-1").decode("utf-8")
@@ -201,6 +208,7 @@ def coletar_sodre(ctx):
 
 SODRE_VENDIDOS = []
 PARCIAIS = set()   # sites lidos só em parte nesta rodada: não encerrar lotes futuros que não apareceram
+COPART_MARTELOS = []   # lotes da Copart cujo valor do martelo foi lido nesta rodada
 
 
 def sodre_lotes(out):
@@ -336,7 +344,7 @@ def coletar_freitas(ctx, db):
         if not html or "Verificação de segurança" in html:
             continue
         d = page.evaluate(JS_FREITAS_DET, html)
-        l["local"] = d["patio"] or d["local"]
+        l["local"] = cidade_uf(d["patio"] or d["local"])
         mu = re.search(r"/([A-Z]{2})\b", l["local"].upper())
         l["uf"] = mu.group(1) if mu else ""
         if d["completa"]:
@@ -496,6 +504,59 @@ def coletar_copart(ctx, db):
         except Exception:
             pass
     print(f"[copart] galerias baixadas: {ok}/{len(urls)}")
+
+    # versão completa e detalhes (motor dá partida, tipo de perda) dos lotes no filtro que ainda não têm
+    det_url = "https://www.copart.com.br/public/data/lotdetails/solr/"
+    sem_versao = [l for l in lotes if passa_filtro(l) and not (db.get(f"copart|{l['id']}", {}).get("versao"))][:CFG.get("copart_detalhes_por_rodada", 250)]
+    # depois do pregão: valor do martelo de quem já passou pelo leilão (fica na página pública do lote)
+    corte = (AGORA - dt.timedelta(minutes=40)).strftime("%Y-%m-%d %H:%M")
+    pos = [r for r in db.values() if r["site"] == "copart" and not r.get("martelo") and r.get("data_leilao")
+           and r["data_leilao"] < corte and r.get("_martelo_tentativas", 0) < 4][:CFG.get("copart_martelos_por_rodada", 500)]
+    urls = list(dict.fromkeys([det_url + l["id"] for l in sem_versao] + [det_url + r["id"] for r in pos]))
+    resp = page.evaluate(JS_FETCH_MUITOS, [urls, 4]) if urls else {}
+
+    def detalhe(i):
+        try:
+            return json.loads(resp.get(det_url + i) or "{}")["data"]["lotDetails"]
+        except Exception:
+            return None
+    nv = 0
+    for l in sem_versao:
+        d = detalhe(l["id"])
+        if not d:
+            continue
+        if d.get("version"):
+            l["versao"], nv = d["version"], nv + 1
+        if not l.get("km") and num(d.get("orr")):
+            l["km"] = num(d["orr"])
+        extra = [x for x in (d.get("drvr"), f"Perda: {d['lt'].title()}" if d.get("lt") else "") if x]
+        if extra:
+            l["descricao"] = " · ".join([l.get("descricao") or ""] + extra).strip(" ·")
+    SIT = {"ON_APPROVAL": "Martelo batido, aguardando aprovação do comitente", "SOLD": "Vendido", "PAID": "Vendido e pago",
+           "NOT_SOLD": "Não vendido", "NO_SALE": "Não vendido", "NOT_ON_SALE": "Não foi a leilão"}
+    nm = 0
+    COPART_MARTELOS.clear()
+    for r in pos:
+        d = detalhe(r["id"])
+        r["_martelo_tentativas"] = r.get("_martelo_tentativas", 0) + 1
+        if not d:
+            continue
+        lss, cb = (d.get("lss") or "").upper(), num(d.get("currBid"))
+        sit = SIT.get(lss, lss.replace("_", " ").title() or "Situação não informada")
+        if cb:
+            r["martelo"] = {"valor": cb, "situacao": sit, "lss": lss, "visto": HOJE}
+            r["lance"], r["lance_tipo"] = cb, "Martelo"
+            r["status"], r["status_txt"] = "encerrado", f"{sit} · martelo {HOJE[8:10]}/{HOJE[5:7]}"
+            if d.get("version") and not r.get("versao"):
+                r["versao"] = d["version"]
+            COPART_MARTELOS.append(r)
+            nm += 1
+        elif lss == "NOT_ON_SALE":
+            r["status_txt"] = "Não foi a leilão nessa data (pode ser remarcado)"
+        elif lss:
+            r["martelo"] = {"valor": None, "situacao": sit + " (sem lance)", "lss": lss, "visto": HOJE}
+            r["status"], r["status_txt"] = "encerrado", sit + ", sem lance"
+    print(f"[copart] versões novas: {nv}/{len(sem_versao)} · martelos capturados: {nm}/{len(pos)} lotes que já passaram pelo pregão")
     page.close()
     return lotes
 
@@ -849,8 +910,11 @@ def main():
                 reg = db.get(chave, {"primeira_vez": HOJE, "historico_lance": []})
                 hist = reg.get("historico_lance", [])
                 antes = reg.get("status")
-                for k in ("fipe", "fipe_desc"):
-                    l.setdefault(k, reg.get(k))
+                for k in ("fipe", "fipe_desc", "fipe_tipo", "_fipe_versao_ok", "martelo", "_martelo_tentativas"):
+                    if reg.get(k) is not None:
+                        l.setdefault(k, reg.get(k))
+                if reg.get("versao") and not l.get("versao"):
+                    l["versao"] = reg["versao"]
                 reg.update(l)
                 reg["historico_lance"] = hist
                 reg["fora_filtro"] = not dentro      # continua sendo acompanhado mesmo acima do teto
@@ -859,7 +923,7 @@ def main():
                     hist.append([HOJE, l["lance"]])
                 reg["ultima_vez"] = HOJE
                 reg["favorito"] = favorito(l)
-                if l["status"] == "encerrado" and antes and antes != "encerrado" and l.get("lance") \
+                if l["status"] == "encerrado" and antes and antes != "encerrado" and l.get("lance") and l["site"] != "copart" \
                         and "nao vendido" not in norm(l.get("status_txt")):
                     vend.registrar(reg, l["lance"], "último lance visto", HOJE[:10])
                 db[chave] = reg
@@ -867,7 +931,9 @@ def main():
         browser.close()
 
     # vendidos confirmados pelo site (Sodré)
-    nv = sum(vend.registrar(l, l.get("lance"), "vendido (Sodré)", (l.get("data_leilao") or HOJE)[:10]) for l in SODRE_VENDIDOS)
+    nv = sum(vend.registrar(l, l.get("lance"), "vendido (Sodré)", (l.get("data_leilao") or HOJE)[:10], "alta", "Vendido") for l in SODRE_VENDIDOS)
+    nv += sum(vend.registrar(r, r["martelo"]["valor"], "martelo (página do lote)", (r.get("data_leilao") or HOJE)[:10], "alta",
+                             r["martelo"]["situacao"]) for r in COPART_MARTELOS)
     print(f"[mercado] {nv} vendidos novos registrados · {len(vend.lista)} no histórico")
 
     limite = (AGORA - dt.timedelta(days=CFG.get("dias_manter_encerrados", 5))).strftime("%Y-%m-%d %H:%M")
@@ -878,7 +944,7 @@ def main():
             r["status"] = "encerrado"
             r["status_txt"] = "Saiu da listagem do leiloeiro (encerrado)"
             # só vira preço de mercado se o lance estava sendo acompanhado até perto do fim
-            if r.get("lance") and not r.pop("_reavaliar", None):
+            if r.get("lance") and not r.pop("_reavaliar", None) and r["site"] != "copart":   # Copart: vale o martelo
                 vend.registrar(r, r["lance"], "último lance visto", HOJE[:10])
         if r.get("status") == "encerrado" and (r.get("ultima_vez") or "") < limite:
             del db[k]
@@ -896,20 +962,27 @@ def main():
 
 def enriquecer(db, vend):
     """FIPE (priorizando pequena/média monta e favoritos), comparáveis de mercado e calculadora."""
-    fipe = Fipe(CFG.get("fipe_chamadas_por_rodada", 300))
+    fipe = Fipe(CFG.get("fipe_chamadas_por_rodada", 600))
     prioridade = {"pequena_monta": 0, "media_monta": 0, "sinistro": 1, "a_classificar": 2, "sem_sinistro": 3}
-    fila = sorted((l for l in db.values() if l.get("status") != "encerrado" and not l.get("fipe")),
-                  key=lambda l: (not l.get("favorito"), prioridade.get(l.get("condicao"), 4), l.get("data_leilao") or "9"))
-    achou = 0
+    # primeiro quem não tem FIPE; depois quem tem só a antiga (sem tipo) ou aproximada e ganhou versão
+    fila = sorted((l for l in db.values() if l.get("status") != "encerrado" and not l.get("fora_filtro")
+                   and (not l.get("fipe") or not l.get("fipe_tipo") or (l.get("fipe_tipo") == "aproximada" and l.get("versao") and not l.get("_fipe_versao_ok")))),
+                  key=lambda l: (bool(l.get("fipe")), not l.get("favorito"), prioridade.get(l.get("condicao"), 4), l.get("data_leilao") or "9"))
+    achou = exatas = 0
     for l in fila:
         if fipe.restantes <= 0:
             break
-        v, desc = fipe.valor(l.get("marca"), l.get("modelo"), l.get("ano_mod"))
+        v, desc, tipo = fipe.valor(l.get("marca"), l.get("modelo"), l.get("ano_mod"), l.get("versao") or "")
+        if l.get("versao"):
+            l["_fipe_versao_ok"] = True
         if v:
-            l["fipe"], l["fipe_desc"] = v, desc
+            l["fipe"], l["fipe_desc"], l["fipe_tipo"] = v, desc, tipo
             achou += 1
+            exatas += tipo == "exata"
     fipe.salvar()
-    print(f"[fipe] {achou} valores novos · {sum(1 for l in db.values() if l.get('fipe'))} lotes com FIPE")
+    com = [l for l in db.values() if l.get("fipe") and l.get("status") != "encerrado"]
+    print(f"[fipe] {achou} consultados nesta rodada ({exatas} exatas) · {len(com)} lotes ativos com FIPE, "
+          f"{sum(1 for l in com if l.get('fipe_tipo') == 'exata')} exatas")
     for l in db.values():
         l["mercado"] = vend.comparaveis(l)
         l["calc"] = estimar(l, CFG)
@@ -918,8 +991,8 @@ def enriquecer(db, vend):
             continue
         m, base = l["mercado"], l.get("fipe") or l.get("valor_ref")
         prov, fonte = None, ""
-        if m:
-            prov, fonte = m["mediana"], f"mediana de {m['n']} vendidos parecidos"
+        if m and m.get("suficiente"):
+            prov, fonte = m["mediana"], f"mediana de {m['n']} fechamentos parecidos (mesma condição, ano próximo)"
         elif base:
             pct = CFG.get("lance_provavel_pct_fipe", {}).get(l.get("condicao"), 40)
             prov, fonte = base * pct / 100, f"{pct}% da FIPE (típico p/ {l.get('condicao', '').replace('_', ' ')})"
@@ -936,7 +1009,7 @@ def gerar_saidas(db, vend, bot_user=""):
     docs = ROOT / "docs"
     docs.mkdir(exist_ok=True)
     linhas = [{k: v for k, v in r.items() if not k.startswith("_")} for r in db.values() if not r.get("fora_filtro")]
-    meta = {"atualizado": HOJE, "bot": bot_user, "custos": CFG.get("custos", {}), "lotes": linhas}
+    meta = {"atualizado": HOJE, "bot": bot_user, "custos": CFG.get("custos", {}), "favoritos": CFG.get("favoritos", []), "lotes": linhas}
     (docs / "lotes.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     (docs / "mercado.json").write_text(json.dumps({"atualizado": HOJE, "resumo": vend.resumo_mercado(),
                                                    "recentes": sorted(vend.lista, key=lambda v: v["data"], reverse=True)[:400]},

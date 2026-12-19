@@ -102,7 +102,7 @@ lance_provavel_pct_fipe:
   a_classificar: 35
 
 # Consultas novas à FIPE por rodada (o resto fica em cache)
-fipe_chamadas_por_rodada: 300
+fipe_chamadas_por_rodada: 600
 
 # Sodré: quantas páginas (100 cada) de lotes vendidos ler pro histórico de mercado
 sodre_paginas_vendidos: 5
