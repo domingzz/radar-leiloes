@@ -507,7 +507,7 @@ def coletar_copart(ctx, db):
 
     # versão completa e detalhes (motor dá partida, tipo de perda) dos lotes no filtro que ainda não têm
     det_url = "https://www.copart.com.br/public/data/lotdetails/solr/"
-    sem_versao = [l for l in lotes if passa_filtro(l) and not (db.get(f"copart|{l['id']}", {}).get("versao"))][:CFG.get("copart_detalhes_por_rodada", 250)]
+    sem_versao = [l for l in lotes if passa_filtro(l) and len(db.get(f"copart|{l['id']}", {}).get("versao") or "") < 16][:CFG.get("copart_detalhes_por_rodada", 250)]
     # depois do pregão: valor do martelo de quem já passou pelo leilão (fica na página pública do lote)
     corte = (AGORA - dt.timedelta(minutes=40)).strftime("%Y-%m-%d %H:%M")
     pos = [r for r in db.values() if r["site"] == "copart" and not r.get("martelo") and r.get("data_leilao")
@@ -533,7 +533,8 @@ def coletar_copart(ctx, db):
         if extra:
             l["descricao"] = " · ".join([l.get("descricao") or ""] + extra).strip(" ·")
     SIT = {"ON_APPROVAL": "Martelo batido, aguardando aprovação do comitente", "SOLD": "Vendido", "PAID": "Vendido e pago",
-           "NOT_SOLD": "Não vendido", "NO_SALE": "Não vendido", "NOT_ON_SALE": "Não foi a leilão"}
+           "NOT_SOLD": "Não vendido", "NO_SALE": "Não vendido", "NOT_ON_SALE": "Não foi a leilão",
+           "UNKNOWN": "Martelo batido, situação final não informada"}
     nm = 0
     COPART_MARTELOS.clear()
     for r in pos:

@@ -93,28 +93,11 @@ custos:
     sinistro: 0.72
     a_classificar: 0.72
 
-# Lance final típico em % da FIPE (usado enquanto não há histórico de vendidos parecidos)
+# Lance final típico em % da FIPE, usado enquanto não há 3 fechamentos parecidos.
+# Calibrado com os primeiros 253 martelos da Copart (19/12/2026): sem sinistro 53%, pequena 43%, média 35%.
 lance_provavel_pct_fipe:
-  sem_sinistro: 65
-  pequena_monta: 48
+  sem_sinistro: 53
+  pequena_monta: 43
   media_monta: 35
   sinistro: 38
-  a_classificar: 35
-
-# Consultas novas à FIPE por rodada (o resto fica em cache)
-fipe_chamadas_por_rodada: 600
-
-# Sodré: quantas páginas (100 cada) de lotes vendidos ler pro histórico de mercado
-sodre_paginas_vendidos: 5
-
-# ===== ALERTAS (Telegram) =====
-alertas:
-  margem_minima_novidade: 5000   # lote novo de modelo favorito só gera aviso se a margem estimada passar disso
-
-# VIP Leilões: páginas por classificação em cada rodada (ordenado pelo leilão mais próximo) e pausa entre páginas.
-# A VIP limita requisições rápidas; se aparecer "429" no log, aumente a pausa.
-vip_paginas:
-  Seminovos: 6
-  Usados: 8
-  Sinistrados: 3
-vip_pausa_ms: 9000
+  a_classificar: 38
