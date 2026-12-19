@@ -19,7 +19,7 @@ with sync_playwright() as p:
                 d = json.loads(txt).get("data", {}).get("lotDetails", {})
                 if primeiro:
                     print("CAMPOS", json.dumps({k: v for k, v in d.items() if not isinstance(v, (list, dict))}, ensure_ascii=False)[:3000]); primeiro = False
-                sel = {k: d.get(k) for k in ("ln", "hb", "cbid", "bnp", "dynamicLotDetails", "lotStatus", "lsts", "ad", "lotNumberStr", "aan", "ifs", "bndc", "currentBid", "sold", "saleStatus", "lsrc", "eTime", "laneNumber", "itemNumber", "gr") if k in d}
+                sel = {k: d.get(k) for k in ("ln", "aan", "currBid", "hb", "bnp", "lss", "lotSoldFlag", "awardedHighBid", "saleStatus", "bidStatus", "ad", "la", "dtd", "mkn", "lm", "lcy") if k in d}
                 print("OBS", t, i, json.dumps(sel, ensure_ascii=False)[:600])
             except Exception as e:
                 print("OBS", t, i, "ERRO", txt[:150].replace("\n", " "))
