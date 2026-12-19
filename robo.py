@@ -967,7 +967,7 @@ def enriquecer(db, vend):
     prioridade = {"pequena_monta": 0, "media_monta": 0, "sinistro": 1, "a_classificar": 2, "sem_sinistro": 3}
     # primeiro quem não tem FIPE; depois quem tem só a antiga (sem tipo) ou aproximada e ganhou versão
     fila = sorted((l for l in db.values() if l.get("status") != "encerrado" and not l.get("fora_filtro")
-                   and (not l.get("fipe") or not l.get("fipe_tipo") or (l.get("fipe_tipo") == "aproximada" and l.get("versao") and not l.get("_fipe_versao_ok")))),
+                   and (not l.get("fipe") or not l.get("fipe_tipo") or (l.get("fipe_tipo") == "aproximada" and l.get("versao") and l.get("_fipe_versao_ok") != l.get("versao")))),
                   key=lambda l: (bool(l.get("fipe")), not l.get("favorito"), prioridade.get(l.get("condicao"), 4), l.get("data_leilao") or "9"))
     achou = exatas = 0
     for l in fila:
@@ -975,7 +975,7 @@ def enriquecer(db, vend):
             break
         v, desc, tipo = fipe.valor(l.get("marca"), l.get("modelo"), l.get("ano_mod"), l.get("versao") or "")
         if l.get("versao"):
-            l["_fipe_versao_ok"] = True
+            l["_fipe_versao_ok"] = l["versao"]   # guarda a versão usada; se mudar, consulta de novo
         if v:
             l["fipe"], l["fipe_desc"], l["fipe_tipo"] = v, desc, tipo
             achou += 1
