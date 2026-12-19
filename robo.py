@@ -375,6 +375,20 @@ def copart_img(u, tipo="vga"):
     return f"{base}?imageType={tipo}" if base and tipo else base
 
 
+def copart_data(v):
+    """A Copart informa a data do leilão em UTC (texto ou epoch em ms). Converte para horário de Brasília."""
+    if v in (None, "", 0):
+        return None
+    try:
+        if isinstance(v, (int, float)) or str(v).isdigit():
+            d = dt.datetime.fromtimestamp(int(v) / 1000, dt.timezone.utc)
+        else:
+            d = dt.datetime.strptime(str(v)[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S").replace(tzinfo=dt.timezone.utc)
+        return d.astimezone(BRT).strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        return parse_dt(v)
+
+
 def cond_copart(cls, perda):
     c, p = norm(cls), norm(perda)
     if any(k in c for k in ("pequena", "media", "grande", "irrecuper", "sucata")):
@@ -432,7 +446,7 @@ def coletar_copart(ctx, db):
             continue
         cls = x.get("damageClassification") or x.get("stt") or ""
         lance = num(x.get("hb")) or None
-        ad = parse_dt(x.get("ad"))
+        ad = copart_data(x.get("ad"))
         if ad and ad < HOJE[:16] and not x.get("upcoming"):
             status = "encerrado"
         elif ad:
