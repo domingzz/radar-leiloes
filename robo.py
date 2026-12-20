@@ -204,7 +204,7 @@ def coletar_sodre(ctx, db):
         lance = num(d.get("bid_actual"))
         lances = d.get("lot_bids") or []
         hora = (lances[0].get("date") or "")[:16] if lances else ""
-        sit = {"vendido": "Vendido", "condicional": "Condicional (depende do comitente)"}.get(stt, stt.capitalize())
+        sit = {"vendido": "Vendido", "condicional": "Condicional (depende do comitente)", "nao vendido": "Não vendido"}.get(stt, stt.capitalize())
         r["status"] = "encerrado"
         r["url"] = f"https://www.sodresantoro.com.br/leilao/{leilao_de(r)}/lotes-encerrados/{r['id']}"
         if lance and ("vendid" in stt and "nao" not in stt or "condicional" in stt):
