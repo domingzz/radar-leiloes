@@ -122,13 +122,13 @@ async ([url, opts, tipo]) => {
 }
 """
 JS_FETCH_MUITOS = r"""
-async ([urls, conc]) => {
+async ([urls, conc, cred]) => {
   const out = {}; let i = 0;
   async function worker() {
     while (i < urls.length) {
       const u = urls[i++];
       const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 25000);
-      try { const r = await fetch(u, {credentials: 'include', signal: ac.signal}); out[u] = await r.text(); }
+      try { const r = await fetch(u, {credentials: cred || 'include', signal: ac.signal}); out[u] = await r.text(); }
       catch (e) { out[u] = ''; } finally { clearTimeout(t); }
     }
   }
@@ -152,7 +152,7 @@ def hdr_util(h):
 
 
 # =================================================================== SODRÉ SANTORO
-def coletar_sodre(ctx):
+def coletar_sodre(ctx, db):
     page = ctx.new_page()
     cap = {}
 
@@ -179,36 +179,50 @@ def coletar_sodre(ctx):
         out += res
         if len(res) < size:
             break
-    # lotes já vendidos (histórico real de arremate), quando a busca aceitar
-    vend = []
-    try:
-        bv = {k: v for k, v in body.items() if k not in ("query", "sort")}
-        bv["query"] = {"bool": {"filter": [{"term": {"auction_status": "encerrado"}}],
-                                "must_not": [{"terms": {"lot_status_id": [6]}}]}}
-        bv["sort"] = [{"auction_date_init": {"order": "desc"}}]
-        for p in range(CFG.get("sodre_paginas_vendidos", 5)):
-            bv["from"], bv["size"] = p * size, size
-            j = fetch_json(page, "/api/search-lots", {"method": "POST", "headers": hdr, "body": json.dumps(bv)}, "sodre-vendidos")
-            res = j.get("results", [])
-            vend += res
-            if len(res) < size:
-                break
-    except Exception as e:
-        print(f"[sodre_santoro] histórico de vendidos indisponível: {e}")
+    # depois do pregão: resultado oficial de cada lote (vendido / condicional / não vendido e o lance vencedor),
+    # na mesma consulta pública que a página "lotes encerrados" usa
+    corte = (AGORA - dt.timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M")
+    pos = [r for r in db.values() if r["site"] == "sodre_santoro" and not r.get("martelo") and r.get("data_leilao")
+           and r["data_leilao"] < corte and r.get("_martelo_tentativas", 0) < 4][:CFG.get("sodre_resultados_por_rodada", 500)]
+    def leilao_de(r):
+        m = re.search(r"/leilao/(\d+)/", r.get("url") or "")
+        return m.group(1) if m else ""
+    urls = {f"https://prd-api.sodresantoro.com.br/api/v1/lots-finished/{r['id']}?auctionId={leilao_de(r)}": r for r in pos if leilao_de(r)}
+    resp = page.evaluate(JS_FETCH_MUITOS, [list(urls), 3, "omit"]) if urls else {}
     page.close()
-    import collections
-    print(f"[sodre_santoro] {len(out)} lotes brutos · {len(vend)} encerrados no histórico do site: "
-          f"{dict(collections.Counter(str(x.get('lot_status')) + '#' + str(x.get('lot_status_id')) for x in vend))}")
-    SODRE_VENDIDOS.clear()
-    for x in vend:
-        if "vendid" in norm(x.get("lot_status")) and "nao" not in norm(x.get("lot_status")):
-            SODRE_VENDIDOS.extend(sodre_lotes([x]))
+    nm = nr = 0
+    for u, r in urls.items():
+        r["_martelo_tentativas"] = r.get("_martelo_tentativas", 0) + 1
+        try:
+            d = json.loads(resp.get(u) or "{}").get("data") or {}
+        except Exception:
+            continue
+        stt = norm(d.get("lot_status"))
+        if not stt:
+            continue
+        nr += 1
+        lance = num(d.get("bid_actual"))
+        lances = d.get("lot_bids") or []
+        hora = (lances[0].get("date") or "")[:16] if lances else ""
+        sit = {"vendido": "Vendido", "condicional": "Condicional (depende do comitente)"}.get(stt, stt.capitalize())
+        r["status"] = "encerrado"
+        r["url"] = f"https://www.sodresantoro.com.br/leilao/{leilao_de(r)}/lotes-encerrados/{r['id']}"
+        if lance and ("vendid" in stt and "nao" not in stt or "condicional" in stt):
+            r["martelo"] = {"valor": lance, "situacao": sit, "lss": stt, "visto": HOJE, "hora": hora, "lances": len(lances)}
+            r["lance"], r["lance_tipo"] = lance, "Martelo"
+            r["status_txt"] = f"{sit} por {lance:,.0f}".replace(",", ".") + (f" às {hora[11:16]} de {hora[8:10]}/{hora[5:7]}" if hora else "")
+            COPART_MARTELOS.append(r)
+            nm += 1
+        else:
+            r["martelo"] = {"valor": None, "situacao": sit, "lss": stt, "visto": HOJE}
+            r["status_txt"] = sit + (f", maior lance {lance:,.0f}".replace(",", ".") if lance else ", sem lance")
+    print(f"[sodre_santoro] {len(out)} lotes brutos · resultados lidos: {nr}/{len(urls)} encerrados, {nm} vendidos ou condicionais com valor")
     return sodre_lotes(out)
 
 
 SODRE_VENDIDOS = []
 PARCIAIS = set()   # sites lidos só em parte nesta rodada: não encerrar lotes futuros que não apareceram
-COPART_MARTELOS = []   # lotes da Copart cujo valor do martelo foi lido nesta rodada
+COPART_MARTELOS = []   # lotes (Copart e Sodré) cujo resultado oficial foi lido nesta rodada
 
 
 def sodre_lotes(out):
@@ -536,7 +550,6 @@ def coletar_copart(ctx, db):
            "NOT_SOLD": "Não vendido", "NO_SALE": "Não vendido", "NOT_ON_SALE": "Não foi a leilão",
            "UNKNOWN": "Martelo batido, situação final não informada"}
     nm = 0
-    COPART_MARTELOS.clear()
     for r in pos:
         d = detalhe(r["id"])
         r["_martelo_tentativas"] = r.get("_martelo_tentativas", 0) + 1
@@ -880,10 +893,11 @@ def main():
     bot.processar(db)            # comandos recebidos desde a última rodada
 
     ok_sites, vistos, vistos_brutos, novos = set(), set(), set(), []
+    COPART_MARTELOS.clear()
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context(locale="pt-BR", user_agent=UA, viewport={"width": 1400, "height": 1000})
-        for nome, fn in (("sodre_santoro", lambda: coletar_sodre(ctx)),
+        for nome, fn in (("sodre_santoro", lambda: coletar_sodre(ctx, db)),
                          ("freitas", lambda: coletar_freitas(ctx, db)),
                          ("copart", lambda: coletar_copart(ctx, db)),
                          ("vip", lambda: coletar_vip(ctx, db)),
@@ -924,7 +938,7 @@ def main():
                     hist.append([HOJE, l["lance"]])
                 reg["ultima_vez"] = HOJE
                 reg["favorito"] = favorito(l)
-                if l["status"] == "encerrado" and antes and antes != "encerrado" and l.get("lance") and l["site"] != "copart" \
+                if l["status"] == "encerrado" and antes and antes != "encerrado" and l.get("lance") and l["site"] not in ("copart", "sodre_santoro") \
                         and "nao vendido" not in norm(l.get("status_txt")):
                     vend.registrar(reg, l["lance"], "último lance visto", HOJE[:10])
                 db[chave] = reg
@@ -933,7 +947,7 @@ def main():
 
     # vendidos confirmados pelo site (Sodré)
     nv = sum(vend.registrar(l, l.get("lance"), "vendido (Sodré)", (l.get("data_leilao") or HOJE)[:10], "alta", "Vendido") for l in SODRE_VENDIDOS)
-    nv += sum(vend.registrar(r, r["martelo"]["valor"], "martelo (página do lote)", (r.get("data_leilao") or HOJE)[:10], "alta",
+    nv += sum(vend.registrar(r, r["martelo"]["valor"], "resultado na página do lote", (r.get("data_leilao") or HOJE)[:10], "alta",
                              r["martelo"]["situacao"]) for r in COPART_MARTELOS)
     print(f"[mercado] {nv} vendidos novos registrados · {len(vend.lista)} no histórico")
 
@@ -945,7 +959,7 @@ def main():
             r["status"] = "encerrado"
             r["status_txt"] = "Saiu da listagem do leiloeiro (encerrado)"
             # só vira preço de mercado se o lance estava sendo acompanhado até perto do fim
-            if r.get("lance") and not r.pop("_reavaliar", None) and r["site"] != "copart":   # Copart: vale o martelo
+            if r.get("lance") and not r.pop("_reavaliar", None) and r["site"] not in ("copart", "sodre_santoro"):   # Copart e Sodré: vale o resultado oficial
                 vend.registrar(r, r["lance"], "último lance visto", HOJE[:10])
         if r.get("status") == "encerrado" and (r.get("ultima_vez") or "") < limite:
             del db[k]
@@ -984,6 +998,14 @@ def enriquecer(db, vend):
     com = [l for l in db.values() if l.get("fipe") and l.get("status") != "encerrado"]
     print(f"[fipe] {achou} consultados nesta rodada ({exatas} exatas) · {len(com)} lotes ativos com FIPE, "
           f"{sum(1 for l in com if l.get('fipe_tipo') == 'exata')} exatas")
+    # calibração por leiloeiro e condição: martelo/FIPE mediano, com pelo menos 10 fechamentos confiáveis
+    import statistics
+    grupos = {}
+    for v in vend.lista:
+        if v.get("confianca") == "alta" and v.get("fipe") and v.get("valor"):
+            grupos.setdefault((v["site"], v.get("condicao")), []).append(v["valor"] / v["fipe"])
+    calib = {k: (round(100 * statistics.median(x)), len(x)) for k, x in grupos.items() if len(x) >= CFG.get("calibracao_minimo", 10)}
+    print("[mercado] calibração por leiloeiro: " + ", ".join(f"{k[0]}/{k[1]} {v[0]}% (n={v[1]})" for k, v in sorted(calib.items())))
     for l in db.values():
         l["mercado"] = vend.comparaveis(l)
         l["calc"] = estimar(l, CFG)
@@ -995,8 +1017,14 @@ def enriquecer(db, vend):
         if m and m.get("suficiente"):
             prov, fonte = m["mediana"], f"mediana de {m['n']} fechamentos parecidos (mesma condição, ano próximo)"
         elif base:
-            pct = CFG.get("lance_provavel_pct_fipe", {}).get(l.get("condicao"), 40)
-            prov, fonte = base * pct / 100, f"{pct}% da FIPE (típico p/ {l.get('condicao', '').replace('_', ' ')})"
+            cal = calib.get((l["site"], l.get("condicao")))
+            if cal:
+                pct, n = cal
+                fonte = f"{pct}% da FIPE: mediana de {n} fechamentos {l.get('condicao', '').replace('_', ' ')} neste leiloeiro"
+            else:
+                pct = CFG.get("lance_provavel_pct_fipe", {}).get(l.get("condicao"), 40)
+                fonte = f"{pct}% da FIPE, padrão para {l.get('condicao', '').replace('_', ' ')}"
+            prov = base * pct / 100
         if prov:
             proj = dict(l)
             proj["lance"] = max(prov, l.get("lance") or 0)
