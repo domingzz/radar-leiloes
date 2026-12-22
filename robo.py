@@ -1482,7 +1482,10 @@ def enriquecer(db, vend):
             prov = base * pct / 100
         if prov:
             proj = dict(l)
-            proj["lance"] = max(prov, l.get("lance") or 0)
+            minimo = max(l.get("lance") or 0, l.get("lance_inicial") or 0)      # ninguém arremata abaixo do lance inicial
+            if minimo > prov:
+                fonte = "O lance atual ou inicial já passou da estimativa"
+            proj["lance"] = max(prov, minimo)
             c2 = estimar(proj, CFG)
             if c2 and c2.get("margem") is not None:
                 l["calc"].update(provavel_com_taxas=c2["com_taxas"], lance_provavel=round(proj["lance"]), lance_provavel_fonte=fonte,
