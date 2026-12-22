@@ -81,7 +81,6 @@ def salvar(d):
 
 def anota(d, lei, x):
     """Guarda o que a tela mostra. Devolve os segundos que faltam para o próximo encerramento."""
-    serv = dt.datetime.fromisoformat(x["servidor"]) if x["servidor"] else agora()
     faltam = []
     na_tela = set()
     for l in x["lotes"]:
