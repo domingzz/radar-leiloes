@@ -116,7 +116,9 @@ async ([url, opts, tipo]) => {
   const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 40000);
   try {
     const r = await fetch(url, {credentials: 'include', ...opts, signal: ac.signal});
-    const txt = await r.text();
+    const buf = await r.arrayBuffer();
+    let txt = new TextDecoder('utf-8').decode(buf);
+    if (txt.includes('\ufffd')) txt = new TextDecoder('windows-1252').decode(buf);   // site em latin-1 (Palácio)
     return {status: r.status, txt};
   } catch (e) { return {status: 0, txt: String(e)}; } finally { clearTimeout(t); }
 }
@@ -987,7 +989,8 @@ def coletar_palacio(ctx, db):
         if m and txt and txt.lower() != "aqui":
             ids.setdefault(m.group(1), txt)
     alvo = {k: v for k, v in ids.items() if re.search(r"ve[ií]culo|carro|autom|locadora|seminov|premium", v, re.I)
-            and not re.search(r"moto|materia|caminh|pesad|im[oó]ve|m[aá]quina|sucata", v, re.I)}
+            and not re.search(r"moto|materia|caminh|pesad|im[oó]ve|m[aá]quina", v, re.I)
+            and (not re.search(r"sucata", v, re.I) or re.search(r"sinistrad", v, re.I))}
     cap = {}
 
     def on_req(r):
@@ -1005,7 +1008,7 @@ def coletar_palacio(ctx, db):
             page.wait_for_timeout(1000)
         got = []
         if "body" in cap:
-            for pag in range(0, 20):
+            for pag in range(0, 40):
                 corpo = re.sub(r"paginacao=\d+", f"paginacao={pag}", cap["body"])
                 corpo = re.sub(r"total_paginas=\d+", "total_paginas=99", corpo)
                 r = page.evaluate(JS_FETCH, [cap["url"], {"method": "POST", "headers": {"content-type": "application/x-www-form-urlencoded; charset=UTF-8",
@@ -1015,7 +1018,7 @@ def coletar_palacio(ctx, db):
                 if not novos_pg:
                     break
                 got += novos_pg
-                page.wait_for_timeout(1200)
+                page.wait_for_timeout(2500)
         if not got:   # plano B: o que estiver renderizado na página
             try:
                 page.wait_for_selector("article.resultado-lote-card", timeout=15000)
@@ -1023,14 +1026,15 @@ def coletar_palacio(ctx, db):
             except Exception:
                 print(f"[palacio] leilão {lid} sem lotes visíveis")
         nome_leilao = (re.search(r"((?:Ve[ií]culos|Carros|Autom[oó]veis)[^|]*?)(?:\s+Leil[aã]o\s+\d|\s+\d+\s+ve[ií]culo|$)", txt, re.I) or [None, txt])[1].strip()
+        nome_leilao = re.sub(r"\s+e\s+sucatas?\b", "", nome_leilao, flags=re.I)      # a situação de cada lote diz se é sucata
         brutos += [dict(c, leilao_txt=nome_leilao) for c in got]
         page.wait_for_timeout(1000)
     # página do lote: todas as fotos, versão, ano, observações e itens do checklist (uma por vez, com pausa, e guardada)
-    lidos = 0
+    lidos, horas = 0, {}
     page.wait_for_timeout(60000)      # o site pede ritmo baixo: respira depois da listagem
     for c in brutos:
         velho = db.get(f"palacio|{c['lote_id']}", {}).get("_ext")
-        if not c["lote_id"] or velho or PESADOS.search(c["modelo"]) or MOTOS_MODELOS.search(c["modelo"]):
+        if not c["lote_id"] or (velho and "obs" in velho) or PESADOS.search(c["modelo"]) or MOTOS_MODELOS.search(c["modelo"]):
             continue
         if lidos >= CFG.get("palacio_detalhes_por_rodada", 15):
             break
@@ -1047,11 +1051,16 @@ def coletar_palacio(ctx, db):
             print("[palacio] página de lote não carregou os dados, paro os detalhes nesta rodada")
             break
         c["_ext"] = palacio_det(page, page.content())
-        if not lidos:
-            print("[palacio] amostra de horário: " + " ## ".join(re.findall(r".{0,60}\b\d{1,2}[:h]\d{2}\b.{0,30}", re.sub(r"\s+", " ", page.inner_text("body")))[:6])[:600])
+        corpo = re.sub(r"\s+", " ", page.inner_text("body"))
+        for h, num_lote in re.findall(r"Encerramento automático às (\d{2}:\d{2})(?::\d{2})? ?Lote (\d+)", corpo):
+            horas[(c["leilao"], num_lote)] = h
         lidos += 1 if c["_ext"] else 0
         page.wait_for_timeout(8000)
-    print(f"[palacio] páginas de lote lidas: {lidos}")
+    for c in brutos:
+        n = next((re.sub(r"\D", "", x) for x in c["ids"] if x.lower().startswith("lote")), "")
+        if (c["leilao"], n) in horas:
+            c["_ext"] = {**(c.get("_ext") or db.get(f"palacio|{c['lote_id']}", {}).get("_ext") or {}), "hora": horas[(c["leilao"], n)]}
+    print(f"[palacio] páginas de lote lidas: {lidos}, horários de encerramento: {len(horas)}")
     scratch.close()
     page.close()
     print(f"[palacio] {len(brutos)} lotes brutos em {len(alvo)} leilões de veículos")
@@ -1070,9 +1079,12 @@ def coletar_palacio(ctx, db):
         af, am = (int(anos.group(1)), int(anos.group(2))) if anos else (None, None)
         comb = next((s for s in c["specs"] if not re.search(r"\d{4}", s)), "")
         t = c["texto"]
-        ult = re.search(r"[ÚU]ltimo lance\s*R\$\s*([\d\.,]+)", t)
-        ini = re.search(r"Lance inicial\s*R\$\s*([\d\.,]+)", t, re.I)
-        nl = re.search(r"(\d+)\s*lances?", t)
+        nl = re.search(r"([\d\.]+)\s*lances?\b", t)
+        nl = int(num(nl.group(1)) or 0) if nl else 0
+        vl = re.search(r"(?:ltimo lance|Lance atual|Lance inicial)\s*R\$\s*([\d\.,]+)", t, re.I)
+        vl = num(vl.group(1)) if vl else None
+        # com lances dados, o valor do cartão é o lance atual, mesmo quando o site escreve "Lance inicial"
+        ult, ini = (vl, None) if nl or re.search(r"ltimo lance|Lance atual", t, re.I) else (None, vl)
         data = next((parse_dt(s) for s in c["dados"] if re.fullmatch(r"\d{2}/\d{2}/\d{2,4}", s)), None)
         local = next((s for s in c["dados"] if s and not re.search(r"\d|Leil[aã]o|visualiza", s)), "")
         lote_n = next((re.sub(r"\D", "", s) for s in c["ids"] if s.lower().startswith("lote")), "")
@@ -1083,8 +1095,8 @@ def coletar_palacio(ctx, db):
             titulo=f"{marca} {modelo}".strip(), marca=marca, modelo=modelo, ano_fab=af, ano_mod=am, combustivel=comb.title(),
             condicao=condicao_padrao(c["situacao"] + " " + c["leilao_txt"]) if re.search(r"monta|sinistr|batid|sucata", c["situacao"] + c["leilao_txt"], re.I) else "a_classificar",
             condicao_txt=f"{c['situacao']} · {c['leilao_txt']}".strip(" ·"),
-            lance=num(ult.group(1)) if ult else None, lance_tipo=f"Último lance ({nl.group(1)})" if ult and nl else "Sem lance",
-            lance_inicial=num(ini.group(1)) if ini else None,
+            lance=ult, lance_tipo=f"Último lance ({nl})" if ult and nl else "Último lance" if ult else "Sem lance",
+            lance_inicial=ini,
             status="ao_vivo" if ao_vivo else "aberto", status_txt=f"Leilão {c['leilao']} · lote {lote_n}",
             data_leilao=data, local=f"{local}/{PALACIO_UF[norm(local)]}" if norm(local) in PALACIO_UF else local, uf=PALACIO_UF.get(norm(local), ""), comitente=c["comitente"],
             leilao=c["leilao_txt"], fotos=[urllib.parse.urljoin(base, c["img"])] if c["img"] else [], descricao=modelo_txt,
@@ -1115,6 +1127,8 @@ def aplica_ext(l):
             l[k] = e[k]
     if len(e.get("fotos") or []) > len(l.get("fotos") or []):
         l["fotos"] = e["fotos"]
+    if e.get("hora") and (l.get("data_leilao") or "").endswith("00:00"):
+        l["data_leilao"] = l["data_leilao"][:10] + " " + e["hora"]
     m = re.search(r"([A-Z]{2})$", e.get("local_veiculo") or "")
     if m:
         l["uf_veiculo"] = m.group(1)
@@ -1261,6 +1275,9 @@ def main():
     for k in list(db):
         r = db[k]
         parcial_futuro = r["site"] in PARCIAIS and (r.get("data_leilao") or "9999") > HOJE
+        if r["site"] == "palacio" and k not in vistos_brutos and r.get("status") != "encerrado" and (r.get("data_leilao") or "")[:10] == HOJE[:10]:
+            r["status"], r["status_txt"], r["ultima_vez"] = "aguardando", "Leilão hoje, já saiu da lista do site", HOJE
+            continue
         if r["site"] in ok_sites and k not in vistos_brutos and r.get("status") != "encerrado" and not parcial_futuro:
             r["status"] = "encerrado"
             r["status_txt"] = "Saiu da listagem do leiloeiro (encerrado)"
