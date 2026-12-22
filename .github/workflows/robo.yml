@@ -4,7 +4,12 @@ on:
   schedule:
     # só reserva: quem mantém o ritmo é o job "proxima". Isto religa a corrente se ela parar.
     - cron: "47 9,13,17,21 * * *"   # 06:47, 10:47, 14:47 e 18:47 em São Paulo
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      espera:
+        description: "Segundos até a próxima rodada (vazio = ritmo normal)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -49,6 +54,8 @@ jobs:
       cancel-in-progress: true
     steps:
       - name: Esperar
+        env:
+          ESPERA_MANUAL: ${{ inputs.espera }}
         run: |
           export TZ=America/Sao_Paulo
           h=$(date +%-H); espera=1200
@@ -56,6 +63,7 @@ jobs:
             ate7=$(( $(date -d "$([ "$h" -ge 23 ] && echo tomorrow || echo today) 07:00" +%s) - $(date +%s) ))
             espera=$(( ate7 < 10800 ? ate7 : 10800 ))
           fi
+          if [[ "$ESPERA_MANUAL" =~ ^[0-9]+$ ]]; then espera=$ESPERA_MANUAL; fi
           echo "Próxima rodada em $((espera / 60)) min"
           sleep "$espera"
       - name: Disparar a próxima rodada
