@@ -152,5 +152,9 @@
 "passeio": 799.0,
 "intermediario": 1469.0
 },
-"https://g2services.copart.com.br/G2Member/GetDocs?guid=30ba1192-3890-4a63-bff1-62eae2fb8664": {}
+"https://g2services.copart.com.br/G2Member/GetDocs?guid=30ba1192-3890-4a63-bff1-62eae2fb8664": {},
+"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=142": {
+"passeio": 799.0,
+"intermediario": 1469.0
+}
 }
