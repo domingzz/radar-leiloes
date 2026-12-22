@@ -873,9 +873,9 @@ JS_VIP_DET = r"""
     if (k && v && !(k in campos)) campos[k] = v;
   }
   const h = [...d.querySelectorAll('.offer-section')].find(s => /^observa/i.test(tx(s.querySelector('h3'))));
-  // as fotos vêm com uma assinatura que vence em dias; o endereço sem ela é público
+  // o endereço precisa ir inteiro, com a assinatura (vale uns 7 dias): sem ela a foto não abre
   const fotos = [...new Set([...d.querySelectorAll('#carouselExampleIndicators .carousel-item img')]
-    .map(i => (i.getAttribute('src') || '').split(/%3F|\?/i)[0]).filter(u => /\.(jpe?g|png|webp)$/i.test(u)))];
+    .map(i => i.getAttribute('src') || '').filter(u => /^https:.*\.(jpe?g|png|webp)(%3F|\?|$)/i.test(u)))];
   let fim = '';
   try { fim = JSON.parse(d.querySelector('[data-app-dl-analytics]').getAttribute('value')).ecommerce.items[0].data_encerramento; } catch (e) {}
   return {campos, obs: tx(h?.querySelector('.offer-text')), fotos, fim,
@@ -892,7 +892,10 @@ def vip_condicao(proc, obs):
             return cond
     if "sinistr" in p or re.search(r"recuperad\w* (?:de )?sinistro|\bsinistrad", t):
         return "sinistro"
-    return "sem_sinistro" if re.search(r"financ|leasing|consorcio|retomad|frota|locadora|particular|judicial", p) else "a_classificar"
+    if "sucata" in p:
+        return "grande_monta"
+    # "Patrimônio (Conservado)": bem de empresa, sem menção a sinistro
+    return "sem_sinistro" if re.search(r"financ|leasing|consorcio|retomad|frota|locadora|particular|judicial|patrimonio \(conservad", p) else "a_classificar"
 
 
 def vip_ext(d):
@@ -900,12 +903,13 @@ def vip_ext(d):
     val = lambda k: "" if "informad" in norm(c.get(k)) else c.get(k, "")
     loc = re.search(r"([^,]+),\s*([A-Z]{2})\s*-\s*CEP", val("localizacao"))
     chave, func = norm(val("chave")), norm(val("funcionando na entrada"))
-    return {"v": 3, "origem": c.get("procedencia", ""), "obs": d["obs"][:900], "fotos": d["fotos"][:20],
+    danif = [k for k, v in d["campos"].items() if re.search(r"danificad|quebrad|faltando|ausente", norm(v))]
+    return {"v": 4, "avarias": ", ".join(danif).capitalize(), "origem": c.get("procedencia", ""), "obs": d["obs"][:900], "fotos": d["fotos"][:20],
             "condicao": vip_condicao(c.get("procedencia", ""), d["obs"]), "valor_ref": num(re.sub(r"[^\d,\.]", "", val("valor fipe"))),
             "km": num(re.sub(r"\D", "", val("km"))) or None, "cor": val("cor").capitalize(), "combustivel": val("combustivel").capitalize(),
             "cambio": val("cambio").capitalize(), "chave": False if chave == "nao" else True if chave == "sim" else None,
             "func": "Funcionando na entrada" if func == "sim" else "Não funcionando na entrada" if func == "nao" else "",
-            "comitente": val("comitente").title(), "local_veiculo": f"{loc.group(1).strip().title()}/{loc.group(2)}" if loc else ""}
+            "comitente": val("comitente").title(), "local_veiculo": re.sub(r"\b(D[aeo]s?|E)\b", lambda m: m.group(1).lower(), loc.group(1).strip().title()) + "/" + loc.group(2) if loc else ""}
 
 
 def vip_resultado(r, d):
@@ -935,7 +939,7 @@ def vip_detalhes(page, lotes, db):
     agora = AGORA.strftime("%Y-%m-%d %H:%M")
     passou = (AGORA - dt.timedelta(hours=3)).strftime("%Y-%m-%d %H:%M")
     vistos = {l["id"] for l in lotes}
-    lido = lambda x: (x.get("_ext") or {}).get("v") == 3
+    lido = lambda x: (x.get("_ext") or {}).get("v") == 4
     futuros = [l for l in lotes if passa_filtro(l) and not lido(db.get(f"vip|{l['id']}", {}))]
     futuros += [r for r in db.values() if r["site"] == "vip" and r["id"] not in vistos and r.get("status") != "encerrado" and not r.get("fora_filtro") and not lido(r)]
     futuros = sorted((l for l in futuros if (l.get("data_leilao") or "9") > agora), key=lambda l: l.get("data_leilao") or "9")
@@ -957,7 +961,10 @@ def vip_detalhes(page, lotes, db):
         d = page.evaluate(JS_VIP_DET, r["txt"])
         cont["lidas"] += 1
         if d["campos"]:
+            antigas = set((l.get("_ext") or {}).get("fotos") or [])
             e = l["_ext"] = vip_ext(d)
+            capa = [f for f in (l.get("fotos") or [])[:1] if f not in antigas and not f.endswith(".png")]
+            e["fotos"] = (capa + e["fotos"])[:20]          # a capa da listagem não vence
             for k, v in (("com procedência", e["origem"]), ("com observações", e["obs"]), ("com FIPE", e["valor_ref"])):
                 cont[k] += bool(v)
             cont["fotos"] += len(e["fotos"])
@@ -1235,13 +1242,15 @@ ALERTAS = [
 def aplica_ext(l):
     """Junta ao lote o que só a página de detalhe informa e revisa condição e alertas com esse texto."""
     e = l.get("_ext") or {}
-    for k in ("versao", "km", "combustivel", "func", "obs", "chave", "local_veiculo", "origem", "ano_mod", "ano_fab", "vaga", "cambio", "cor", "comitente", "valor_ref"):
+    for k in ("versao", "km", "combustivel", "func", "obs", "chave", "local_veiculo", "origem", "ano_mod", "ano_fab", "vaga", "cambio", "cor", "comitente", "valor_ref", "avarias"):
         if e.get(k) not in (None, ""):
             l[k] = e[k]
     if len(e.get("fotos") or []) > len(l.get("fotos") or []):
         l["fotos"] = e["fotos"]
     if e.get("hora") and (l.get("data_leilao") or "").endswith("00:00"):
         l["data_leilao"] = l["data_leilao"][:10] + " " + e["hora"]
+    if e.get("origem"):
+        l["condicao_txt"] = (l.get("condicao_txt") or "").replace(", procedência a confirmar no site", "")
     m = re.search(r"([A-Z]{2})$", e.get("local_veiculo") or "")
     if m:
         l["uf_veiculo"] = m.group(1)
@@ -1310,10 +1319,9 @@ def main():
     limpa_martelos(db, vend)
     for r in db.values():      # VIP: "Usados" e "Seminovos" não querem dizer sem sinistro
         e = r.get("_ext") or {}
-        if r["site"] == "vip" and "fotos" in e and e.get("v") != 3:      # primeira leitura pegou o campo errado: desfaz
-            r["fotos"] = [f for f in r["fotos"][:1] if not f.endswith(".png")]      # .png era o selo do leilão
-            for k in ("_ext", "origem", "obs"):
-                r.pop(k, None)
+        if r["site"] == "vip" and e.get("v") == 3:      # fotos sem assinatura não abrem: tira, e a página é lida de novo se o lote ainda estiver ativo
+            r["fotos"] = [f for f in r["fotos"] if f not in e["fotos"]]
+            e["fotos"], e["condicao"] = [], vip_condicao(e["origem"], e["obs"])
         if r["site"] == "vip" and r.get("condicao") == "sem_sinistro" and not r.get("_ext"):
             r["condicao"] = "a_classificar"
     for v in vend.lista:
