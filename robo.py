@@ -890,6 +890,8 @@ def vip_condicao(proc, obs):
         return "sinistro"
     if "sucata" in p:
         return "grande_monta"
+    if re.search(r"apreens|apreendid", p):      # "Apreensão Trânsito (Conservado)": pode voltar a rodar, mas ficou parado em pátio
+        return "apreendido"
     # "Patrimônio (Conservado)": bem de empresa, sem menção a sinistro
     return "sem_sinistro" if re.search(r"financ|leasing|consorcio|retomad|frota|locadora|particular|judicial|patrimonio \(conservad", p) else "a_classificar"
 
@@ -1323,11 +1325,15 @@ def main():
             e["fotos"], e["condicao"] = [], vip_condicao(e["origem"], e["obs"])
         if r["site"] == "vip" and re.match(r"Seminovos|Usados|Sinistrados", r.get("condicao_txt") or ""):      # rótulo antigo, não era do carro
             r["condicao_txt"] = "" if e.get("origem") else "Procedência a confirmar no site"
+        if r["site"] == "vip" and e.get("origem"):      # regra de classificação pode ter mudado
+            r["condicao"] = e["condicao"] = vip_condicao(e["origem"], e.get("obs") or "")
         if r["site"] == "vip" and r.get("condicao") != "a_classificar" and not r.get("_ext"):
             r["condicao"] = "a_classificar"
     for v in vend.lista:
         if v["site"] == "vip" and v.get("confianca") != "alta":
             v["condicao"] = "a_classificar"
+        elif v["site"] == "vip" and (db.get(f"vip|{v['id']}", {}).get("_ext") or {}).get("condicao"):
+            v["condicao"] = db[f"vip|{v['id']}"]["_ext"]["condicao"]
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context(locale="pt-BR", user_agent=UA, viewport={"width": 1400, "height": 1000})

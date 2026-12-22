@@ -103,7 +103,7 @@ select,input[type=search],input[type=number],input[type=text]{width:100%;padding
 .fatos b{color:var(--tx);font-weight:600}
 .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:auto}
 .tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:3px;border:1px solid currentColor;line-height:1.4}
-.c-sem_sinistro{color:var(--bom)}.c-pequena_monta{color:var(--placa)}.c-media_monta,.c-sinistro{color:var(--alerta)}.c-a_classificar{color:var(--mut)}
+.c-sem_sinistro{color:var(--bom)}.c-pequena_monta{color:var(--placa)}.c-media_monta,.c-sinistro,.c-apreendido{color:var(--alerta)}.c-a_classificar{color:var(--mut)}
 .st{font-size:13px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--placa-claro);color:var(--placa)}
 .st.ao_vivo{background:var(--ruim);color:#fff}.st.encerrado{background:var(--linha);color:var(--mut)}.st.aguardando{background:none;border:1px dashed var(--linha);color:var(--mut)}
 .meu{font-size:13px;font-weight:600;color:var(--faixa-esc)}
@@ -290,7 +290,7 @@ tr.abre li{display:flex;gap:12px;justify-content:space-between;padding:4px 0;bor
     <aside class="filtros" id="filtros" aria-label="Filtros">
       <h2>Filtros</h2>
       <div class="fg"><label for="st">Situação</label><select id="st"><option value="ativos">Abertos e aguardando</option><option value="aberto">Com lances abertos</option><option value="aguardando">Aguardando data</option><option value="encerrado">Só encerrados</option><option value="">Todos</option></select></div>
-      <div class="fg"><label for="cond">Condição</label><select id="cond"><option value="">Qualquer</option><option value="sem_sinistro">Sem sinistro</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro, monta não informada</option><option value="a_classificar">Ainda sem classificação</option></select></div>
+      <div class="fg"><label for="cond">Condição</label><select id="cond"><option value="">Qualquer</option><option value="sem_sinistro">Sem sinistro</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro, monta não informada</option><option value="apreendido">Apreendido</option><option value="a_classificar">Ainda sem classificação</option></select></div>
       <div class="fg"><span>Ano-modelo</span><div class="dupla"><input type="number" id="anoMin" placeholder="De" min="1990" max="2030" aria-label="Ano-modelo de"><input type="number" id="anoMax" placeholder="Até" min="1990" max="2030" aria-label="Ano-modelo até"></div></div>
       <div class="fg"><label for="max">Lance até (R$)</label><input type="number" id="max" step="1000" min="0"></div>
       <div class="fg"><label for="mmin">Margem provável a partir de (R$)</label><input type="number" id="mmin" step="1000"></div>
@@ -326,7 +326,7 @@ tr.abre li{display:flex;gap:12px;justify-content:space-between;padding:4px 0;bor
 <section id="s-mercado" class="pag" hidden>
   <h1>Mercado</h1>
   <p class="lead">Por quanto os carros fecharam. Na tabela por modelo entram só valores confiáveis: o martelo lido na página do lote depois do pregão ou a venda confirmada pelo leiloeiro. Toque numa linha pra ver os carros que formam a mediana.</p>
-  <div class="barra"><input type="search" id="mq" placeholder="Filtrar modelo, ex.: onix, fiorino" aria-label="Filtrar modelo"><select id="mg" aria-label="Condição"><option value="">Todas as condições</option><option value="sem_sinistro">Sem sinistro</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro</option><option value="a_classificar">Sem classificação</option></select></div>
+  <div class="barra"><input type="search" id="mq" placeholder="Filtrar modelo, ex.: onix, fiorino" aria-label="Filtrar modelo"><select id="mg" aria-label="Condição"><option value="">Todas as condições</option><option value="sem_sinistro">Sem sinistro</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro</option><option value="apreendido">Apreendido</option><option value="a_classificar">Sem classificação</option></select></div>
   <h2>Fechamento por modelo, ano e condição</h2>
   <div class="tw"><table><thead><tr><th>Modelo</th><th>Ano</th><th>Condição</th><th class="r">Carros</th><th class="r">Mediana</th><th class="r">Menor e maior</th><th class="r">Da FIPE</th></tr></thead><tbody id="mres"></tbody></table></div>
   <h2>Últimos fechamentos</h2>
@@ -380,7 +380,7 @@ const $=id=>document.getElementById(id);
 const SITES={sodre_santoro:'Sodré Santoro',freitas:'Freitas',copart:'Copart',vip:'VIP Leilões',sold:'Sold',palacio:'Palácio dos Leilões'};
 const COD={sodre_santoro:'sd',freitas:'fr',copart:'cp',vip:'vp',sold:'so',palacio:'pa'};
 const ST={aberto:'Lances abertos',ao_vivo:'Ao vivo agora',aguardando:'Aguardando data',encerrado:'Encerrado'};
-const COND={sem_sinistro:'Sem sinistro',pequena_monta:'Pequena monta',media_monta:'Média monta',sinistro:'Sinistro',a_classificar:'Sem classificação'};
+const COND={sem_sinistro:'Sem sinistro',pequena_monta:'Pequena monta',media_monta:'Média monta',sinistro:'Sinistro',apreendido:'Apreendido',a_classificar:'Sem classificação'};
 const brl=v=>v||v===0?Math.round(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}):'—';
 const mil=v=>v==null?'—':(Math.abs(v)>=1000?`${v<0?'−':''}R$ ${(Math.abs(v)/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})} mil`:brl(v));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -532,6 +532,7 @@ function abrir(i){
      <div class="g-esq">
        <section data-p="fotos"><div class="g-foto" id="g-foto"></div><div class="miniaturas" id="g-min"></div></section>
        <section data-p="ficha"><h3>Ficha</h3><div class="ficha">${ficha.map(([a,b])=>`<div><span>${a}</span>${esc(b)}</div>`).join('')}</div>
+         ${l.condicao==='apreendido'?'<p class="nota" style="margin-top:10px"><b>Carro apreendido pelo trânsito.</b> O leiloeiro não fala em sinistro, mas o carro costuma ficar muito tempo parado. Confira no edital quem paga débitos e multas, se há chave e se o motor foi testado.</p>':''}
          ${l.site==='vip'&&l.condicao==='a_classificar'?`<p class="nota" style="margin-top:10px;color:var(--ruim)"><b>Confira no site antes de dar lance:</b> na VIP, sinistro, monta e incêndio aparecem nos campos Procedência e Observações da página do lote. ${l.origem?`Lá consta: “${esc(l.origem)}”, e isso não diz a condição.`:'O Pátio ainda não leu a deste carro.'}</p>`:''}
          ${l.obs?`<p style="margin-top:10px"><b>Observações do leiloeiro:</b> ${esc(l.obs)}</p>`:''}
          <details class="det" style="margin-top:12px"><summary>Descrição, taxas e histórico</summary>
