@@ -940,11 +940,12 @@ def coletar_palacio(ctx, db):
         page.wait_for_timeout(1000)
     # página do lote: todas as fotos, versão, ano, observações e itens do checklist (uma por vez, com pausa, e guardada)
     lidos = 0
+    page.wait_for_timeout(60000)      # o site pede ritmo baixo: respira depois da listagem
     for c in brutos:
         velho = db.get(f"palacio|{c['lote_id']}", {}).get("_ext")
         if not c["lote_id"] or velho or PESADOS.search(c["modelo"]) or MOTOS_MODELOS.search(c["modelo"]):
             continue
-        if lidos >= CFG.get("palacio_detalhes_por_rodada", 30):
+        if lidos >= CFG.get("palacio_detalhes_por_rodada", 15):
             break
         n = next((re.sub(r"\D", "", x) for x in c["ids"] if x.lower().startswith("lote")), "")
         if not n:
@@ -960,7 +961,7 @@ def coletar_palacio(ctx, db):
             break
         c["_ext"] = palacio_det(page, page.content())
         lidos += 1 if c["_ext"] else 0
-        page.wait_for_timeout(3000)
+        page.wait_for_timeout(8000)
     print(f"[palacio] páginas de lote lidas: {lidos}")
     scratch.close()
     page.close()
