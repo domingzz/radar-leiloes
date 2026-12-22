@@ -124,5 +124,17 @@
 "passeio": 799.0,
 "intermediario": 1469.0,
 "doc": 80.0
+},
+"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=2589": {},
+"https://g2services.copart.com.br/G2Member/GetDocs?guid=ed860df2-c4e9-4229-97a5-ff6ed85035dd": {},
+"https://g2services.copart.com.br/G2Member/GetDocs?guid=11bf8670-3b8c-4689-9ec4-6878f187da78": {},
+"https://g2services.copart.com.br/G2Member/GetDocs?guid=333e58bf-89c2-47ac-8001-edb6ce18517a": {},
+"https://g2services.copart.com.br/G2Member/GetDocs?guid=e99e8698-3778-4f6d-ac3d-24ff71e5abeb": {},
+"https://g2services.copart.com.br/G2Member/GetDocs?guid=f38ae659-3f65-49f7-b645-75991fa7158b": {},
+"https://g2services.copart.com.br/G2Member/GetDocs?guid=f4954a8c-f912-4c68-8472-7b33d9b3cc4c": {},
+"https://g2services.copart.com.br/G2Member/GetDocs?guid=790d4019-111a-4e11-abb8-190bfbb45e17": {
+"passeio": 590.0,
+"intermediario": 1141.0,
+"doc": 50.0
 }
 }
