@@ -1110,7 +1110,7 @@ def palacio_resultados(db):
         if v.get("valor") and v.get("folga_s", 999) <= 60:
             r["martelo"] = {"valor": v["valor"], "situacao": "Encerrado (site não informa se a venda foi aprovada)", "lss": "final", "visto": HOJE, "hora": fim}
             r["lance"], r["lance_tipo"] = v["valor"], "Martelo"
-            r["status_txt"] = f"Encerrado, maior lance {v['valor']:,.0f}".replace(",", ".") + f" às {fim[11:16]} de {fim[8:10]}/{fim[5:7]}"
+            r["status_txt"] = "Encerrado, maior lance " + f"{v['valor']:,.0f}".replace(",", ".") + f" às {fim[11:16]} de {fim[8:10]}/{fim[5:7]}"
             COPART_MARTELOS.append(r)
             nm += 1
         elif not v.get("valor"):
