@@ -64,5 +64,27 @@
 "intermediario": 1469.0,
 "doc": 50.0
 },
-"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=1805": {}
+"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=1805": {},
+"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=2568": {
+"passeio": 799.0,
+"intermediario": 1469.0,
+"doc": 50.0
+},
+"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=1109": {
+"passeio": 799.0,
+"intermediario": 1469.0
+},
+"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=2537": {
+"passeio": 799.0,
+"intermediario": 1469.0
+},
+"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=2591": {},
+"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=1025": {},
+"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=2592": {},
+"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=2585": {
+"passeio": 799.0,
+"intermediario": 1469.0
+},
+"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=2594": {},
+"https://erp.copart.com.br/DocsSite/CondicoesEspecificas.aspx?idc=587": {}
 }
