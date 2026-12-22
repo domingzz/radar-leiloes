@@ -358,7 +358,7 @@ def freitas_resultados(page, db, abertos):
             sits[r["id"]] = json.loads(r_st.get(u_st[r["id"]]) or "{}")["message"]["nome"]
         except Exception:
             pass
-    final = lambda st: re.search(r"vendid|condicional|sem lance|retirad|cancelad|encerrad|repasse", st)
+    final = lambda st: re.search(r"vendid|condicional|baixa oferta|sem licitante|sem lance|retirad|cancelad|encerrad|repasse", st)
     r_mx = page.evaluate(JS_FETCH_MUITOS, [[u_mx[i] for i, n in sits.items() if final(norm(n))], 2]) if sits else {}
     nm, cont = 0, {}
     for r in pos:
@@ -375,7 +375,8 @@ def freitas_resultados(page, db, abertos):
         d = {"maior": float(mv.group(1)) if mv else 0, "quando": mq.group(1) if mq else "", "sit": sits[r["id"]]}
         lance, q = d["maior"], re.match(r"(\d\d)/(\d\d)/(\d{4}) (\d\d:\d\d(?::\d\d)?)", d["quando"] or "")
         hora = f"{q.group(3)}-{q.group(2)}-{q.group(1)} {q.group(4)}" if q else ""
-        sit = {"vendido": "Vendido", "condicional": "Condicional (depende do comitente)", "nao vendido": "Não vendido"}.get(st, d["sit"].capitalize())
+        sit = {"vendido": "Vendido", "condicional": "Condicional (depende do comitente)", "nao vendido": "Não vendido",
+               "baixa oferta": "Não vendido (oferta baixa)", "sem licitantes": "Não vendido (sem lances)"}.get(st, d["sit"].capitalize())
         r["status"] = "encerrado"
         if lance and st in ("vendido", "condicional"):
             r["martelo"] = {"valor": lance, "situacao": sit, "lss": st, "visto": HOJE, "hora": hora}
@@ -387,7 +388,7 @@ def freitas_resultados(page, db, abertos):
             r["status_txt"] = f"{sit}, valor não informado"
         else:
             r["martelo"] = {"valor": None, "situacao": sit, "lss": st, "visto": HOJE, "hora": hora}
-            r["status_txt"] = sit + (f", maior lance {lance:,.0f}".replace(",", ".") if lance else ", sem lance")
+            r["status_txt"] = sit + (f", maior lance {lance:,.0f}".replace(",", ".") if lance else "")
     print(f"[freitas] resultados: {cont}, {nm} com valor")
 
 
@@ -1043,6 +1044,8 @@ def coletar_palacio(ctx, db):
             print("[palacio] página de lote não carregou os dados, paro os detalhes nesta rodada")
             break
         c["_ext"] = palacio_det(page, page.content())
+        if not lidos:
+            print("[palacio] amostra de horário: " + " ## ".join(re.findall(r".{0,60}\b\d{1,2}[:h]\d{2}\b.{0,30}", re.sub(r"\s+", " ", page.inner_text("body")))[:6])[:600])
         lidos += 1 if c["_ext"] else 0
         page.wait_for_timeout(8000)
     print(f"[palacio] páginas de lote lidas: {lidos}")
