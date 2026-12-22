@@ -778,8 +778,12 @@ def coletar_vip(ctx, db):
     scratch = ctx.new_page()
     brutos, vistos = [], set()
     classes = [("Seminovos", "sem_sinistro"), ("Usados", "sem_sinistro"), ("Sinistrados", "sinistro")]
-    k = int(AGORA.timestamp() // 3600 // 3) % len(classes)
-    classes = classes[k:] + classes[:k]          # reveza qual classificação vem primeiro a cada rodada
+    # uma classificação por rodada, em rodízio: cabe no ritmo que o site aceita e sobra espaço para as páginas de lote
+    est = json.loads(ESTADO_PATH.read_text()) if ESTADO_PATH.exists() else {}
+    k = est.get("vip_classe", 0) % len(classes)
+    est["vip_classe"] = k + 1
+    ESTADO_PATH.write_text(json.dumps(est))
+    todas, classes = len(classes), classes[k:k + 1]
     feitas = 0
     for cls, cond in classes:
         cap.clear()
@@ -793,7 +797,7 @@ def coletar_vip(ctx, db):
             continue
         hdr = {k: v for k, v in cap["headers"].items() if k.lower() in ("content-type", "x-requested-with", "requestverificationtoken")}
         corpo = re.sub(r"Filtro\.ValorAte=[^&]*", f"Filtro.ValorAte={int(CFG.get('lance_max', 40000))}", cap["body"])
-        limite = CFG.get("vip_paginas", {}).get(cls, 10)
+        limite = CFG.get("vip_paginas", 8)
         bloqueado = False
         for pnum in range(1, limite + 1):
             r = page.evaluate(JS_FETCH, [f"/pesquisa?SortOrder=DataInicio&pageNumber={pnum}&handler=pesquisar",
@@ -813,15 +817,13 @@ def coletar_vip(ctx, db):
             for c in novos_pg:
                 vistos.add(c["href"])
                 brutos.append((cls, cond, c))
-            page.wait_for_timeout(CFG.get("vip_pausa_ms", 4000))
+            page.wait_for_timeout(CFG.get("vip_pausa_ms", 9000))
         if bloqueado:
             break
         feitas += 1
-        page.wait_for_timeout(CFG.get("vip_pausa_ms", 4000))
-    if feitas < len(classes):
+    if feitas < todas:
         PARCIAIS.add("vip")
     scratch.close()
-    page.close()
     print(f"[vip] {len(brutos)} lotes brutos")
 
     lotes = []
@@ -847,7 +849,7 @@ def coletar_vip(ctx, db):
         lotes.append(lote_base(
             site="vip", id=lid.group(1) if lid else c["href"], url=c["href"], titulo=f"{marca} {modelo}".strip(),
             marca=marca, modelo=modelo, ano_fab=af, ano_mod=am, km=km,
-            # a situação real fica no campo "Procedência" da página do lote, que o robô não lê: nunca afirmar "sem sinistro"
+            # a situação real fica no campo "Procedência" da página do lote: até ela ser lida, nunca afirmar "sem sinistro"
             condicao="a_classificar" if cls != "Sinistrados" else condicao_padrao(tit + " " + procedencia + " sinistro"),
             condicao_txt=f"{cls}, procedência a confirmar no site",
             lance=atual if nl > 0 else None, lance_tipo=f"Lance atual ({nl})" if nl else "Sem lance",
@@ -855,7 +857,76 @@ def coletar_vip(ctx, db):
             status=status, status_txt=c["situacao"], data_leilao=data, local=uf, uf=uf,
             fotos=[c["img"]] if c["img"] else [], descricao=tit,
         ))
+    if not bloqueado:
+        vip_detalhes(page, lotes, db)
+    page.close()
     return lotes
+
+
+JS_VIP_DET = r"""
+([html, capa, lote]) => {
+  const d = html ? new DOMParser().parseFromString(html, 'text/html') : document;
+  d.querySelectorAll('script,style,.card-anuncio').forEach(e => { if (html) e.remove(); });
+  const tx = e => (e?.textContent || '').replace(/\s+/g, ' ').trim();
+  const campo = re => {
+    for (const e of d.querySelectorAll('body *')) {
+      const t = tx(e);
+      if (t.length > 1500 || !re.test(t)) continue;
+      if ([...e.children].some(c => re.test(tx(c)))) continue;          // desce até o elemento que tem o rótulo
+      const resto = t.replace(re, '').replace(/^[\s:\-]+/, '');
+      if (resto) return resto;
+      for (let n = e, i = 0; n && i < 3; n = n.parentElement, i++) {     // valor no irmão seguinte ou no bloco de cima
+        const s = tx(n.nextElementSibling);
+        if (s) return s;
+        const pai = tx(n.parentElement);                                 // valor solto, sem elemento próprio
+        if (re.test(pai) && pai.replace(re, '').replace(/^[\s:\-]+/, '')) return pai.replace(re, '').replace(/^[\s:\-]+/, '');
+      }
+    }
+    return '';
+  };
+  const dir = (capa || '').split('?')[0].replace(/[^\/]*$/, '');
+  const urls = [...d.querySelectorAll('img, a, source, [data-src], [data-bg]')]
+    .filter(e => { const a = e.closest('a[href*="/evento/anuncio/"]'); return !a || a.getAttribute('href').endsWith(lote); }).flatMap(e =>
+      ['src', 'data-src', 'data-lazy', 'data-original', 'href', 'data-bg'].map(a => e.getAttribute(a) || ''))
+    .filter(u => /\.(jpe?g|png|webp)(\?|$)/i.test(u)).map(u => new URL(u, 'https://www.vipleiloes.com.br/').href);
+  const fotos = [...new Set(urls)].filter(u => dir && u.startsWith(dir));
+  return {proc: campo(/^\s*Proced[eê]ncia\s*:?/i).slice(0, 160), obs: campo(/^\s*Observa[cç][oõ](es|ao)\s*:?/i).slice(0, 900), fotos, imagens: urls.length};
+}
+"""
+
+
+def vip_condicao(proc, obs):
+    p, t = norm(proc), norm(proc + " / " + obs)
+    for cond, rx in (("grande_monta", r"grande monta|irrecuper"), ("media_monta", r"media monta"), ("pequena_monta", r"pequena monta")):
+        if re.search(rx, t):
+            return cond
+    if "sinistr" in p or re.search(r"recuperad\w* (?:de )?sinistro", t):
+        return "sinistro"
+    return "sem_sinistro" if re.search(r"financ|retomad|frota|locadora|particular|judicial", p) else "a_classificar"
+
+
+def vip_detalhes(page, lotes, db):
+    """Página do lote: procedência (a condição real), observações e fotos. Uma por vez, com pausa, e para se o site pedir."""
+    vistos = {l["id"] for l in lotes}
+    fila = [l for l in lotes if passa_filtro(l) and not db.get(f"vip|{l['id']}", {}).get("_ext")]
+    fila += [r for r in db.values() if r["site"] == "vip" and r["id"] not in vistos and r.get("status") != "encerrado" and not r.get("fora_filtro") and not r.get("_ext")]
+    agora = AGORA.strftime("%Y-%m-%d %H:%M")
+    fila = sorted((l for l in fila if (l.get("data_leilao") or "9") > agora), key=lambda l: l.get("data_leilao") or "9")
+    lidos = com_proc = com_obs = nf = img = 0
+    for l in fila[:CFG.get("vip_detalhes_por_rodada", 15)]:
+        page.wait_for_timeout(CFG.get("vip_pausa_detalhe_ms", 12000))
+        r = page.evaluate(JS_FETCH, [l["url"], {}, "html"])
+        if r["status"] != 200:
+            print(f"[vip] página de lote respondeu {r['status']}, paro os detalhes nesta rodada")
+            break
+        d = page.evaluate(JS_VIP_DET, [r["txt"], (l.get("fotos") or [""])[0], "-" + l["id"]])
+        lidos, com_proc, com_obs, nf, img = lidos + 1, com_proc + bool(d["proc"]), com_obs + bool(d["obs"]), nf + len(d["fotos"]), img + d["imagens"]
+        if d["proc"]:
+            l["_ext"] = {"origem": d["proc"], "obs": d["obs"], "fotos": d["fotos"][:20], "condicao": vip_condicao(d["proc"], d["obs"])}
+        elif lidos >= 3 and not com_proc:
+            print("[vip] não achei o campo Procedência em 3 páginas, paro para não gastar consultas")
+            break
+    print(f"[vip] páginas de lote: {lidos} lidas de {len(fila)} na fila, {com_proc} com procedência, {com_obs} com observações, {nf} fotos ({img} imagens na página)")
 
 
 # =================================================================== SOLD
