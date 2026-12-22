@@ -162,6 +162,9 @@ def limpa_martelos(db, vend):
     """Desfaz 'martelos' da Copart lidos com o pregão em andamento (eram pré-lances)."""
     ruins = set()
     for r in db.values():
+        if r["site"] == "freitas" and "repasse" in ((r.get("martelo") or {}).get("lss") or ""):     # ainda será oferecido de novo
+            for k in ("martelo", "_martelo_tentativas", "_martelo_prox"):
+                r.pop(k, None)
         m = r.get("martelo") or {}
         d = r.get("data_leilao") or ""
         if r["site"] != "copart" or m.get("lss") not in ("", "UNKNOWN") or not d or not m.get("visto") or m["visto"] < d:
@@ -358,7 +361,7 @@ def freitas_resultados(page, db, abertos):
             sits[r["id"]] = json.loads(r_st.get(u_st[r["id"]]) or "{}")["message"]["nome"]
         except Exception:
             pass
-    final = lambda st: re.search(r"vendid|condicional|baixa oferta|sem licitante|sem lance|retirad|cancelad|encerrad|repasse", st)
+    final = lambda st: re.search(r"vendid|condicional|baixa oferta|sem licitante|sem lance|retirad|cancelad|encerrad", st)
     r_mx = page.evaluate(JS_FETCH_MUITOS, [[u_mx[i] for i, n in sits.items() if final(norm(n))], 2]) if sits else {}
     nm, cont = 0, {}
     for r in pos:
