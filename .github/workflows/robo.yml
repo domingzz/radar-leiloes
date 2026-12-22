@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   rodar:
@@ -39,6 +40,12 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Atualiza lotes $(date -u +%F_%H%M)"
           for i in 1 2 3; do git pull --rebase -X theirs -q && git push && break; sleep 5; done
+      - name: Acompanhar o pregão do Palácio, se houver hoje
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if python pregao.py --precisa; then gh workflow run pregao.yml --repo "$GITHUB_REPOSITORY" --ref main; fi
 
   # espera e dispara a próxima rodada: ~30 min de dia, até 3 h de madrugada.
   # Para parar tudo: aba Actions > Robo de leiloes > "..." > Disable workflow.

@@ -1006,6 +1006,7 @@ def coletar_sold(ctx, db):
         if not got or p * size >= j.get("total", 0):
             break
         page.wait_for_timeout(500)
+    sold_resultados(page, db)
     page.close()
     print(f"[sold] {len(ofertas)} lotes brutos")
 
@@ -1049,6 +1050,73 @@ def coletar_sold(ctx, db):
         if pct:
             lotes[-1]["_ext"] = {"taxas": {"pct": pct, "itens": [["Débitos em aberto", deb]] if deb else [], "origem": "site"}}
     return lotes
+
+
+def sold_resultados(page, db):
+    """Depois do fim, a Sold mostra o maior lance. Nem sempre diz se a venda foi aprovada, e aí o painel também não afirma."""
+    agora = AGORA.strftime("%Y-%m-%d %H:%M")
+    pos = [r for r in db.values() if r["site"] == "sold" and not r.get("martelo") and r.get("data_leilao") and r["data_leilao"] < agora and pode_tentar(r)][:40]
+    nm = 0
+    for r in pos:
+        x = page.evaluate(JS_FETCH, [f"https://offer-query.superbid.net/offers/?filter=id:{r['id']}&locale=pt_BR&pageNumber=1&pageSize=1"
+                                     "&portalId=[2,15]&requestOrigin=store&searchType=closed", {"credentials": "omit"}, "json"])
+        if x["status"] in (403, 429):
+            print(f"[sold] resultado respondeu {x['status']}, paro nesta rodada")
+            break
+        anota_tentativa(r)
+        try:
+            o = json.loads(x["txt"], strict=False)["offers"][0]
+        except Exception:
+            continue
+        fim, n = parse_dt(o.get("endDate")) or "", o.get("totalBids") or 0
+        if fim > agora:            # prorrogado
+            r["data_leilao"] = fim
+            continue
+        v = num((o.get("offerDetail") or {}).get("currentMaxBid")) or num(o.get("price"))
+        r["status"] = "encerrado"
+        if n and v:
+            sit = "Vendido" if (o.get("offerStatus") or {}).get("sold") else "Encerrado (site não informa se a venda foi aprovada)"
+            r["martelo"] = {"valor": v, "situacao": sit, "lss": str(o.get("statusId")), "visto": HOJE, "hora": fim, "lances": n}
+            r["lance"], r["lance_tipo"] = v, "Martelo"
+            r["status_txt"] = ("Vendido por " if sit == "Vendido" else "Encerrado, maior lance ") + f"{v:,.0f}".replace(",", ".") + f" às {fim[11:16]} de {fim[8:10]}/{fim[5:7]}"
+            COPART_MARTELOS.append(r)
+            nm += 1
+        else:
+            r["martelo"] = {"valor": None, "situacao": "Não vendido (sem lances)", "lss": str(o.get("statusId")), "visto": HOJE, "hora": fim}
+            r["lance"], r["status_txt"] = None, "Não vendido (sem lances)"
+        page.wait_for_timeout(1200)
+    print(f"[sold] resultados: {len(pos)} consultados, {nm} com valor")
+
+
+def palacio_resultados(db):
+    """Usa o que o pregao.py anotou assistindo ao leilão: último lance e horário de encerramento de cada lote."""
+    try:
+        visto = json.loads((DB_PATH.parent / "pregao_palacio.json").read_text(encoding="utf-8"))["lotes"]
+    except Exception:
+        return
+    nm = 0
+    for i, v in visto.items():
+        r = db.get(f"palacio|{i}")
+        if not r or r.get("martelo") or not v.get("fim") or (r.get("data_leilao") or "")[:10] != v["fim"][:10]:
+            continue
+        fim = v["fim"][:19].replace("T", " ")
+        r["data_leilao"] = fim[:16]
+        r["_ext"] = {**(r.get("_ext") or {}), "hora": fim[11:16]}
+        if not v.get("final"):
+            if v.get("valor") and v["valor"] > (r.get("lance") or 0):
+                r["lance"], r["lance_tipo"] = v["valor"], "Lance atual"
+            continue
+        r["status"] = "encerrado"
+        if v.get("valor") and v.get("folga_s", 999) <= 60:
+            r["martelo"] = {"valor": v["valor"], "situacao": "Encerrado (site não informa se a venda foi aprovada)", "lss": "final", "visto": HOJE, "hora": fim}
+            r["lance"], r["lance_tipo"] = v["valor"], "Martelo"
+            r["status_txt"] = f"Encerrado, maior lance {v['valor']:,.0f}".replace(",", ".") + f" às {fim[11:16]} de {fim[8:10]}/{fim[5:7]}"
+            COPART_MARTELOS.append(r)
+            nm += 1
+        elif not v.get("valor"):
+            r["martelo"] = {"valor": None, "situacao": "Não vendido (sem lances)", "lss": "final", "visto": HOJE, "hora": fim}
+            r["status_txt"] = "Não vendido (sem lances)"
+    print(f"[palacio] pregão acompanhado: {len(visto)} lotes anotados, {nm} valores finais novos")
 
 
 # =================================================================== PALÁCIO DOS LEILÕES
@@ -1173,7 +1241,7 @@ def coletar_palacio(ctx, db):
             break
         c["_ext"] = palacio_det(page, page.content())
         corpo = re.sub(r"\s+", " ", page.inner_text("body"))
-        for h, num_lote in re.findall(r"Encerramento automático às (\d{2}:\d{2})(?::\d{2})? ?Lote (\d+)", corpo):
+        for h, num_lote in re.findall(r"Encerramento automático às (\d{2}:\d{2})(?::\d{2})? ?(?:Seq\. ?\d+ ?)?Lote (\d+)", corpo):
             horas[(c["leilao"], num_lote)] = h
         lidos += 1 if c["_ext"] else 0
         page.wait_for_timeout(8000)
@@ -1393,12 +1461,14 @@ def main():
                     hist.append([HOJE, l["lance"]])
                 reg["ultima_vez"] = HOJE
                 reg["favorito"] = favorito(l)
-                if l["status"] == "encerrado" and antes and antes != "encerrado" and l.get("lance") and l["site"] not in ("copart", "sodre_santoro", "freitas", "vip") \
+                if l["status"] == "encerrado" and antes and antes != "encerrado" and l.get("lance") and l["site"] not in ("copart", "sodre_santoro", "freitas", "vip", "sold") \
                         and "nao vendido" not in norm(l.get("status_txt")):
                     vend.registrar(reg, l["lance"], "último lance visto", HOJE[:10])
                 db[chave] = reg
             print(f"[{nome}] {n} lotes no filtro")
         browser.close()
+
+    palacio_resultados(db)
 
     # vendidos confirmados pelo site (Sodré)
     nv = sum(vend.registrar(l, l.get("lance"), "vendido (Sodré)", (l.get("data_leilao") or HOJE)[:10], "alta", "Vendido") for l in SODRE_VENDIDOS)
@@ -1417,7 +1487,7 @@ def main():
             r["status"] = "encerrado"
             r["status_txt"] = "Saiu da listagem do leiloeiro (encerrado)"
             # só vira preço de mercado se o lance estava sendo acompanhado até perto do fim
-            if r.get("lance") and not r.pop("_reavaliar", None) and r["site"] not in ("copart", "sodre_santoro", "freitas", "vip"):   # esses três: vale o resultado oficial
+            if r.get("lance") and not r.pop("_reavaliar", None) and r["site"] not in ("copart", "sodre_santoro", "freitas", "vip", "sold"):   # esses três: vale o resultado oficial
                 vend.registrar(r, r["lance"], "último lance visto", HOJE[:10])
         if r.get("status") == "encerrado" and (r.get("ultima_vez") or "") < limite:
             del db[k]
