@@ -529,7 +529,7 @@ function abrir(i){
      <div class="g-esq">
        <section data-p="fotos"><div class="g-foto" id="g-foto"></div><div class="miniaturas" id="g-min"></div></section>
        <section data-p="ficha"><h3>Ficha</h3><div class="ficha">${ficha.map(([a,b])=>`<div><span>${a}</span>${esc(b)}</div>`).join('')}</div>
-         ${l.site==='vip'&&!l.origem?'<p class="nota" style="margin-top:10px;color:var(--ruim)"><b>Confira no site antes de dar lance:</b> na VIP, sinistro, monta e incêndio aparecem só nos campos Procedência e Observações da página do lote, que o Pátio ainda não leu.</p>':''}
+         ${l.site==='vip'&&l.condicao==='a_classificar'?'<p class="nota" style="margin-top:10px;color:var(--ruim)"><b>Confira no site antes de dar lance:</b> na VIP, sinistro, monta e incêndio aparecem só nos campos Procedência e Observações da página do lote, que o Pátio ainda não leu.</p>':''}
          ${l.obs?`<p style="margin-top:10px"><b>Observações do leiloeiro:</b> ${esc(l.obs)}</p>`:''}
          <details class="det" style="margin-top:12px"><summary>Descrição, taxas e histórico</summary>
          ${l.descricao?`<p>${esc(l.descricao)}</p>`:''}${l.taxas?`<p><b>Taxas e condições:</b> ${esc(l.taxas)}</p>`:''}

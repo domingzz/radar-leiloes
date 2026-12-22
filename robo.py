@@ -913,6 +913,7 @@ def vip_detalhes(page, lotes, db):
     agora = AGORA.strftime("%Y-%m-%d %H:%M")
     fila = sorted((l for l in fila if (l.get("data_leilao") or "9") > agora), key=lambda l: l.get("data_leilao") or "9")
     lidos = com_proc = com_obs = nf = img = 0
+    procs, lidos_l = [], []
     for l in fila[:CFG.get("vip_detalhes_por_rodada", 15)]:
         page.wait_for_timeout(CFG.get("vip_pausa_detalhe_ms", 12000))
         r = page.evaluate(JS_FETCH, [l["url"], {}, "html"])
@@ -921,8 +922,16 @@ def vip_detalhes(page, lotes, db):
             break
         d = page.evaluate(JS_VIP_DET, [r["txt"], (l.get("fotos") or [""])[0], "-" + l["id"]])
         lidos, com_proc, com_obs, nf, img = lidos + 1, com_proc + bool(d["proc"]), com_obs + bool(d["obs"]), nf + len(d["fotos"]), img + d["imagens"]
+        procs.append((norm(d["proc"]), vip_condicao(d["proc"], d["obs"])))
+        # trava: textos iguais e que não dizem a condição são sinal de que o campo lido é o errado
+        if lidos >= 3 and len({p for p, _ in procs}) == 1 and procs[0][1] == "a_classificar" and com_proc:
+            for x in lidos_l:
+                x.pop("_ext", None)
+            print("[vip] procedência suspeita (mesmo texto sem condição em todos), nada foi gravado")
+            break
+        lidos_l.append(l)
         if d["proc"]:
-            l["_ext"] = {"origem": d["proc"], "obs": d["obs"], "fotos": d["fotos"][:20], "condicao": vip_condicao(d["proc"], d["obs"])}
+            l["_ext"] = {"v": 2, "origem": d["proc"], "obs": d["obs"], "fotos": d["fotos"][:20], "condicao": vip_condicao(d["proc"], d["obs"])}
         elif lidos >= 3 and not com_proc:
             print("[vip] não achei o campo Procedência em 3 páginas, paro para não gastar consultas")
             break
@@ -1266,7 +1275,12 @@ def main():
     COPART_MARTELOS.clear()
     limpa_martelos(db, vend)
     for r in db.values():      # VIP: "Usados" e "Seminovos" não querem dizer sem sinistro
-        if r["site"] == "vip" and r.get("condicao") == "sem_sinistro":
+        e = r.get("_ext") or {}
+        if r["site"] == "vip" and "fotos" in e and e.get("v") != 2:      # primeira leitura pegou o campo errado: desfaz
+            r["fotos"] = r["fotos"][:1]
+            for k in ("_ext", "origem", "obs"):
+                r.pop(k, None)
+        if r["site"] == "vip" and r.get("condicao") == "sem_sinistro" and not r.get("_ext"):
             r["condicao"] = "a_classificar"
     for v in vend.lista:
         if v["site"] == "vip" and v.get("condicao") == "sem_sinistro":
