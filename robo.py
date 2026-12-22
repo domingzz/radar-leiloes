@@ -864,33 +864,23 @@ def coletar_vip(ctx, db):
 
 
 JS_VIP_DET = r"""
-([html, capa, lote]) => {
-  const d = html ? new DOMParser().parseFromString(html, 'text/html') : document;
-  d.querySelectorAll('script,style,.card-anuncio').forEach(e => { if (html) e.remove(); });
+(html) => {
+  const d = new DOMParser().parseFromString(html, 'text/html');
   const tx = e => (e?.textContent || '').replace(/\s+/g, ' ').trim();
-  const campo = re => {
-    for (const e of d.querySelectorAll('body *')) {
-      const t = tx(e);
-      if (t.length > 1500 || !re.test(t)) continue;
-      if ([...e.children].some(c => re.test(tx(c)))) continue;          // desce até o elemento que tem o rótulo
-      const resto = t.replace(re, '').replace(/^[\s:\-]+/, '');
-      if (resto) return resto;
-      for (let n = e, i = 0; n && i < 3; n = n.parentElement, i++) {     // valor no irmão seguinte ou no bloco de cima
-        const s = tx(n.nextElementSibling);
-        if (s) return s;
-        const pai = tx(n.parentElement);                                 // valor solto, sem elemento próprio
-        if (re.test(pai) && pai.replace(re, '').replace(/^[\s:\-]+/, '')) return pai.replace(re, '').replace(/^[\s:\-]+/, '');
-      }
-    }
-    return '';
-  };
-  const dir = (capa || '').split('?')[0].replace(/[^\/]*$/, '');
-  const urls = [...d.querySelectorAll('img, a, source, [data-src], [data-bg]')]
-    .filter(e => { const a = e.closest('a[href*="/evento/anuncio/"]'); return !a || a.getAttribute('href').endsWith(lote); }).flatMap(e =>
-      ['src', 'data-src', 'data-lazy', 'data-original', 'href', 'data-bg'].map(a => e.getAttribute(a) || ''))
-    .filter(u => /\.(jpe?g|png|webp)(\?|$)/i.test(u)).map(u => new URL(u, 'https://www.vipleiloes.com.br/').href);
-  const fotos = [...new Set(urls)].filter(u => dir && u.startsWith(dir));
-  return {proc: campo(/^\s*Proced[eê]ncia\s*:?/i).slice(0, 160), obs: campo(/^\s*Observa[cç][oõ](es|ao)\s*:?/i).slice(0, 900), fotos, imagens: urls.length};
+  const campos = {};
+  for (const tr of [...d.querySelectorAll('#detalhesLote tr'), ...d.querySelectorAll('.detan-list tr')]) {
+    const k = tx(tr.querySelector('th')), v = tx(tr.querySelector('td'));
+    if (k && v && !(k in campos)) campos[k] = v;
+  }
+  const h = [...d.querySelectorAll('.offer-section')].find(s => /^observa/i.test(tx(s.querySelector('h3'))));
+  // as fotos vêm com uma assinatura que vence em dias; o endereço sem ela é público
+  const fotos = [...new Set([...d.querySelectorAll('#carouselExampleIndicators .carousel-item img')]
+    .map(i => (i.getAttribute('src') || '').split(/%3F|\?/i)[0]).filter(u => /\.(jpe?g|png|webp)$/i.test(u)))];
+  let fim = '';
+  try { fim = JSON.parse(d.querySelector('[data-app-dl-analytics]').getAttribute('value')).ecommerce.items[0].data_encerramento; } catch (e) {}
+  return {campos, obs: tx(h?.querySelector('.offer-text')), fotos, fim,
+          situacao: tx(d.querySelector('.detan-situation [data-bind-situacaoNome]') || d.querySelector('.situacao')),
+          valor: tx(d.querySelector('[data-bind-valorAtual]')), lances: tx(d.querySelector('[data-bind-ofertaAtualQuantidade]'))};
 }
 """
 
@@ -900,42 +890,84 @@ def vip_condicao(proc, obs):
     for cond, rx in (("grande_monta", r"grande monta|irrecuper"), ("media_monta", r"media monta"), ("pequena_monta", r"pequena monta")):
         if re.search(rx, t):
             return cond
-    if "sinistr" in p or re.search(r"recuperad\w* (?:de )?sinistro", t):
+    if "sinistr" in p or re.search(r"recuperad\w* (?:de )?sinistro|\bsinistrad", t):
         return "sinistro"
-    return "sem_sinistro" if re.search(r"financ|retomad|frota|locadora|particular|judicial", p) else "a_classificar"
+    return "sem_sinistro" if re.search(r"financ|leasing|consorcio|retomad|frota|locadora|particular|judicial", p) else "a_classificar"
+
+
+def vip_ext(d):
+    c = {norm(k): v for k, v in d["campos"].items()}
+    val = lambda k: "" if "informad" in norm(c.get(k)) else c.get(k, "")
+    loc = re.search(r"([^,]+),\s*([A-Z]{2})\s*-\s*CEP", val("localizacao"))
+    chave, func = norm(val("chave")), norm(val("funcionando na entrada"))
+    return {"v": 3, "origem": c.get("procedencia", ""), "obs": d["obs"][:900], "fotos": d["fotos"][:20],
+            "condicao": vip_condicao(c.get("procedencia", ""), d["obs"]), "valor_ref": num(re.sub(r"[^\d,\.]", "", val("valor fipe"))),
+            "km": num(re.sub(r"\D", "", val("km"))) or None, "cor": val("cor").capitalize(), "combustivel": val("combustivel").capitalize(),
+            "cambio": val("cambio").capitalize(), "chave": False if chave == "nao" else True if chave == "sim" else None,
+            "func": "Funcionando na entrada" if func == "sim" else "Não funcionando na entrada" if func == "nao" else "",
+            "comitente": val("comitente").title(), "local_veiculo": f"{loc.group(1).strip().title()}/{loc.group(2)}" if loc else ""}
+
+
+def vip_resultado(r, d):
+    """Depois do pregão a página mostra a situação e o último lance. Devolve True quando já é resultado final."""
+    st = norm(d["situacao"])
+    sem_venda = re.search(r"nao vendid|sem (?:lance|oferta|licitante)|retirad|cancelad|suspens", st)
+    if not sem_venda and not re.search(r"vendid|condicional", st):
+        return False
+    lance, nl = num(re.sub(r"[^\d,\.]", "", d["valor"])), int(num(re.sub(r"\D", "", d["lances"])) or 0)
+    q = re.match(r"(\d\d)/(\d\d)/(\d{4}) (\d\d):(\d\d)", d["fim"] or "")      # vem em UTC
+    hora = (dt.datetime(int(q.group(3)), int(q.group(2)), int(q.group(1)), int(q.group(4)), int(q.group(5))) - dt.timedelta(hours=3)).strftime("%Y-%m-%d %H:%M") if q else ""
+    sit = d["situacao"].capitalize() if sem_venda else "Condicional (depende do comitente)" if "condicional" in st else "Vendido"
+    r["status"] = "encerrado"
+    if lance and nl and not sem_venda:
+        r["martelo"] = {"valor": lance, "situacao": sit, "lss": st, "visto": HOJE, "hora": hora, "lances": nl}
+        r["lance"], r["lance_tipo"] = lance, "Martelo"
+        r["status_txt"] = f"{sit} por {lance:,.0f}".replace(",", ".") + (f" às {hora[11:16]} de {hora[8:10]}/{hora[5:7]}" if hora else "")
+        COPART_MARTELOS.append(r)
+    else:
+        r["martelo"] = {"valor": None, "situacao": sit, "lss": st, "visto": HOJE, "hora": hora}
+        r["status_txt"] = sit
+    return True
 
 
 def vip_detalhes(page, lotes, db):
-    """Página do lote: procedência (a condição real), observações e fotos. Uma por vez, com pausa, e para se o site pedir."""
-    vistos = {l["id"] for l in lotes}
-    fila = [l for l in lotes if passa_filtro(l) and not db.get(f"vip|{l['id']}", {}).get("_ext")]
-    fila += [r for r in db.values() if r["site"] == "vip" and r["id"] not in vistos and r.get("status") != "encerrado" and not r.get("fora_filtro") and not r.get("_ext")]
+    """Página do lote, uma por vez, com pausa, e para se o site pedir. Primeiro quem ainda vai a leilão, depois o resultado de quem já foi."""
     agora = AGORA.strftime("%Y-%m-%d %H:%M")
-    fila = sorted((l for l in fila if (l.get("data_leilao") or "9") > agora), key=lambda l: l.get("data_leilao") or "9")
-    lidos = com_proc = com_obs = nf = img = 0
-    procs, lidos_l = [], []
-    for l in fila[:CFG.get("vip_detalhes_por_rodada", 15)]:
+    passou = (AGORA - dt.timedelta(hours=3)).strftime("%Y-%m-%d %H:%M")
+    vistos = {l["id"] for l in lotes}
+    lido = lambda x: (x.get("_ext") or {}).get("v") == 3
+    futuros = [l for l in lotes if passa_filtro(l) and not lido(db.get(f"vip|{l['id']}", {}))]
+    futuros += [r for r in db.values() if r["site"] == "vip" and r["id"] not in vistos and r.get("status") != "encerrado" and not r.get("fora_filtro") and not lido(r)]
+    futuros = sorted((l for l in futuros if (l.get("data_leilao") or "9") > agora), key=lambda l: l.get("data_leilao") or "9")
+    feitos = sorted((r for r in db.values() if r["site"] == "vip" and not r.get("martelo") and not r.get("fora_filtro") and r.get("data_leilao")
+                     and r["data_leilao"] < passou and pode_tentar(r)), key=lambda r: r["data_leilao"], reverse=True)
+    nd, nr = CFG.get("vip_detalhes_por_rodada", 15), CFG.get("vip_resultados_por_rodada", 10)
+    fila = [(l, False) for l in futuros[:nd]] + [(r, True) for r in feitos[:nr + max(0, nd - len(futuros))]]
+    cont = {"lidas": 0, "com procedência": 0, "com observações": 0, "com FIPE": 0, "fotos": 0, "resultados": 0, "com valor final": 0}
+    for l, pos in fila:
         page.wait_for_timeout(CFG.get("vip_pausa_detalhe_ms", 12000))
         r = page.evaluate(JS_FETCH, [l["url"], {}, "html"])
-        if r["status"] != 200:
+        if r["status"] in (403, 429, 503):
             print(f"[vip] página de lote respondeu {r['status']}, paro os detalhes nesta rodada")
             break
-        d = page.evaluate(JS_VIP_DET, [r["txt"], (l.get("fotos") or [""])[0], "-" + l["id"]])
-        lidos, com_proc, com_obs, nf, img = lidos + 1, com_proc + bool(d["proc"]), com_obs + bool(d["obs"]), nf + len(d["fotos"]), img + d["imagens"]
-        procs.append((norm(d["proc"]), vip_condicao(d["proc"], d["obs"])))
-        # trava: textos iguais e que não dizem a condição são sinal de que o campo lido é o errado
-        if lidos >= 3 and len({p for p, _ in procs}) == 1 and procs[0][1] == "a_classificar" and com_proc:
-            for x in lidos_l:
-                x.pop("_ext", None)
-            print("[vip] procedência suspeita (mesmo texto sem condição em todos), nada foi gravado")
+        if pos:
+            anota_tentativa(l)
+        if r["status"] != 200:
+            continue
+        d = page.evaluate(JS_VIP_DET, r["txt"])
+        cont["lidas"] += 1
+        if d["campos"]:
+            e = l["_ext"] = vip_ext(d)
+            for k, v in (("com procedência", e["origem"]), ("com observações", e["obs"]), ("com FIPE", e["valor_ref"])):
+                cont[k] += bool(v)
+            cont["fotos"] += len(e["fotos"])
+        if pos and vip_resultado(l, d):
+            cont["resultados"] += 1
+            cont["com valor final"] += bool(l["martelo"]["valor"])
+        if cont["lidas"] == 3 and not cont["com procedência"]:
+            print("[vip] a página do lote mudou de formato (sem Procedência em 3 lotes), paro para não gastar consultas")
             break
-        lidos_l.append(l)
-        if d["proc"]:
-            l["_ext"] = {"v": 2, "origem": d["proc"], "obs": d["obs"], "fotos": d["fotos"][:20], "condicao": vip_condicao(d["proc"], d["obs"])}
-        elif lidos >= 3 and not com_proc:
-            print("[vip] não achei o campo Procedência em 3 páginas, paro para não gastar consultas")
-            break
-    print(f"[vip] páginas de lote: {lidos} lidas de {len(fila)} na fila, {com_proc} com procedência, {com_obs} com observações, {nf} fotos ({img} imagens na página)")
+    print(f"[vip] páginas de lote: {cont} · na fila: {len(futuros)} a ler, {len(feitos)} aguardando resultado")
 
 
 # =================================================================== SOLD
@@ -1203,7 +1235,7 @@ ALERTAS = [
 def aplica_ext(l):
     """Junta ao lote o que só a página de detalhe informa e revisa condição e alertas com esse texto."""
     e = l.get("_ext") or {}
-    for k in ("versao", "km", "combustivel", "func", "obs", "chave", "local_veiculo", "origem", "ano_mod", "ano_fab", "vaga", "cambio"):
+    for k in ("versao", "km", "combustivel", "func", "obs", "chave", "local_veiculo", "origem", "ano_mod", "ano_fab", "vaga", "cambio", "cor", "comitente", "valor_ref"):
         if e.get(k) not in (None, ""):
             l[k] = e[k]
     if len(e.get("fotos") or []) > len(l.get("fotos") or []):
@@ -1213,6 +1245,8 @@ def aplica_ext(l):
     m = re.search(r"([A-Z]{2})$", e.get("local_veiculo") or "")
     if m:
         l["uf_veiculo"] = m.group(1)
+        if re.fullmatch(r"[A-Z]{2}", l.get("local") or ""):      # VIP: a listagem só diz o estado
+            l["local"] = e["local_veiculo"]
     t = norm(" / ".join(str(l.get(k) or "") for k in ("condicao_txt", "descricao", "obs", "dano", "tipo_perda", "origem")))
     if l.get("condicao") in ("sem_sinistro", "a_classificar"):
         for cond, rx in (("grande_monta", r"\bgrande monta"), ("media_monta", r"\bmedia monta"), ("pequena_monta", r"\bpequena monta"),
@@ -1276,8 +1310,8 @@ def main():
     limpa_martelos(db, vend)
     for r in db.values():      # VIP: "Usados" e "Seminovos" não querem dizer sem sinistro
         e = r.get("_ext") or {}
-        if r["site"] == "vip" and "fotos" in e and e.get("v") != 2:      # primeira leitura pegou o campo errado: desfaz
-            r["fotos"] = r["fotos"][:1]
+        if r["site"] == "vip" and "fotos" in e and e.get("v") != 3:      # primeira leitura pegou o campo errado: desfaz
+            r["fotos"] = [f for f in r["fotos"][:1] if not f.endswith(".png")]      # .png era o selo do leilão
             for k in ("_ext", "origem", "obs"):
                 r.pop(k, None)
         if r["site"] == "vip" and r.get("condicao") == "sem_sinistro" and not r.get("_ext"):
@@ -1344,7 +1378,7 @@ def main():
                     hist.append([HOJE, l["lance"]])
                 reg["ultima_vez"] = HOJE
                 reg["favorito"] = favorito(l)
-                if l["status"] == "encerrado" and antes and antes != "encerrado" and l.get("lance") and l["site"] not in ("copart", "sodre_santoro", "freitas") \
+                if l["status"] == "encerrado" and antes and antes != "encerrado" and l.get("lance") and l["site"] not in ("copart", "sodre_santoro", "freitas", "vip") \
                         and "nao vendido" not in norm(l.get("status_txt")):
                     vend.registrar(reg, l["lance"], "último lance visto", HOJE[:10])
                 db[chave] = reg
@@ -1368,7 +1402,7 @@ def main():
             r["status"] = "encerrado"
             r["status_txt"] = "Saiu da listagem do leiloeiro (encerrado)"
             # só vira preço de mercado se o lance estava sendo acompanhado até perto do fim
-            if r.get("lance") and not r.pop("_reavaliar", None) and r["site"] not in ("copart", "sodre_santoro", "freitas"):   # esses três: vale o resultado oficial
+            if r.get("lance") and not r.pop("_reavaliar", None) and r["site"] not in ("copart", "sodre_santoro", "freitas", "vip"):   # esses três: vale o resultado oficial
                 vend.registrar(r, r["lance"], "último lance visto", HOJE[:10])
         if r.get("status") == "encerrado" and (r.get("ultima_vez") or "") < limite:
             del db[k]
@@ -1390,7 +1424,7 @@ def enriquecer(db, vend):
     for l in db.values():
         if l.get("valor_ref"):
             l["fipe"], l["fipe_tipo"] = round(l["valor_ref"]), "leiloeiro"
-            l["fipe_desc"] = ("Calculada pela porcentagem da FIPE que o leiloeiro mostra no anúncio" if l["site"] == "vip"
+            l["fipe_desc"] = ("Calculada pela porcentagem da FIPE que o leiloeiro mostra no anúncio" if l["site"] == "vip" and not (l.get("_ext") or {}).get("valor_ref")
                               else "Informada pelo leiloeiro no lote")
     for v in vend.lista:
         r = db.get(f"{v['site']}|{v['id']}")
