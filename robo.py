@@ -152,6 +152,36 @@ def hdr_util(h):
 
 
 # =================================================================== SODRÉ SANTORO
+ESPERAS_H = [0.4, 1, 2, 4, 8, 12, 24]   # espera crescente entre tentativas de ler o resultado de um lote
+
+
+def pode_tentar(r):
+    return r.get("_martelo_tentativas", 0) <= len(ESPERAS_H) and (r.get("_martelo_prox") or "") <= HOJE
+
+
+def anota_tentativa(r):
+    n = r.get("_martelo_tentativas", 0)
+    r["_martelo_tentativas"] = n + 1
+    r["_martelo_prox"] = (AGORA + dt.timedelta(hours=ESPERAS_H[min(n, len(ESPERAS_H) - 1)])).strftime("%Y-%m-%d %H:%M")
+
+
+ESTADO_PATH = Path(__file__).parent / "data" / "estado.json"
+
+
+def na_hora(site):
+    """Alguns sites pedem ritmo menor que o do robô: respeita o intervalo mínimo entre leituras."""
+    horas = CFG.get("intervalo_minimo_horas", {}).get(site, 0)
+    if not horas:
+        return True
+    est = json.loads(ESTADO_PATH.read_text()) if ESTADO_PATH.exists() else {}
+    if (est.get(site) or "") > (AGORA - dt.timedelta(hours=horas)).strftime("%Y-%m-%d %H:%M"):
+        print(f"[{site}] lido às {est[site][11:]}, próxima leitura após {horas}h de intervalo")
+        return False
+    est[site] = HOJE
+    ESTADO_PATH.write_text(json.dumps(est))
+    return True
+
+
 def coletar_sodre(ctx, db):
     page = ctx.new_page()
     cap = {}
@@ -183,7 +213,7 @@ def coletar_sodre(ctx, db):
     # na mesma consulta pública que a página "lotes encerrados" usa
     corte = (AGORA - dt.timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M")
     pos = [r for r in db.values() if r["site"] == "sodre_santoro" and not r.get("martelo") and r.get("data_leilao")
-           and r["data_leilao"] < corte and r.get("_martelo_tentativas", 0) < 4][:CFG.get("sodre_resultados_por_rodada", 500)]
+           and r["data_leilao"] < corte and pode_tentar(r)][:CFG.get("sodre_resultados_por_rodada", 500)]
     def leilao_de(r):
         m = re.search(r"/leilao/(\d+)/", r.get("url") or "")
         return m.group(1) if m else ""
@@ -192,7 +222,7 @@ def coletar_sodre(ctx, db):
     page.close()
     nm = nr = 0
     for u, r in urls.items():
-        r["_martelo_tentativas"] = r.get("_martelo_tentativas", 0) + 1
+        anota_tentativa(r)
         try:
             d = json.loads(resp.get(u) or "{}").get("data") or {}
         except Exception:
@@ -525,7 +555,7 @@ def coletar_copart(ctx, db):
     # depois do pregão: valor do martelo de quem já passou pelo leilão (fica na página pública do lote)
     corte = (AGORA - dt.timedelta(minutes=40)).strftime("%Y-%m-%d %H:%M")
     pos = [r for r in db.values() if r["site"] == "copart" and not r.get("martelo") and r.get("data_leilao")
-           and r["data_leilao"] < corte and r.get("_martelo_tentativas", 0) < 4][:CFG.get("copart_martelos_por_rodada", 500)]
+           and r["data_leilao"] < corte and pode_tentar(r)][:CFG.get("copart_martelos_por_rodada", 500)]
     urls = list(dict.fromkeys([det_url + l["id"] for l in sem_versao] + [det_url + r["id"] for r in pos]))
     resp = page.evaluate(JS_FETCH_MUITOS, [urls, 4]) if urls else {}
 
@@ -552,7 +582,7 @@ def coletar_copart(ctx, db):
     nm = 0
     for r in pos:
         d = detalhe(r["id"])
-        r["_martelo_tentativas"] = r.get("_martelo_tentativas", 0) + 1
+        anota_tentativa(r)
         if not d:
             continue
         lss, cb = (d.get("lss") or "").upper(), num(d.get("currBid"))
@@ -600,7 +630,7 @@ def coletar_vip(ctx, db):
     scratch = ctx.new_page()
     brutos, vistos = [], set()
     classes = [("Seminovos", "sem_sinistro"), ("Usados", "sem_sinistro"), ("Sinistrados", "sinistro")]
-    k = AGORA.hour % len(classes)
+    k = int(AGORA.timestamp() // 3600 // 3) % len(classes)
     classes = classes[k:] + classes[:k]          # reveza qual classificação vem primeiro a cada rodada
     feitas = 0
     for cls, cond in classes:
@@ -903,6 +933,8 @@ def main():
                          ("vip", lambda: coletar_vip(ctx, db)),
                          ("sold", lambda: coletar_sold(ctx, db)),
                          ("palacio", lambda: coletar_palacio(ctx, db))):
+            if not na_hora(nome):
+                continue
             try:
                 lotes = fn()
             except Exception:

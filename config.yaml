@@ -101,3 +101,7 @@ lance_provavel_pct_fipe:
   media_monta: 35
   sinistro: 38
   a_classificar: 38
+
+# ritmo mínimo por site, em horas (a VIP responde 429 quando é consultada demais)
+intervalo_minimo_horas:
+  vip: 2.8
