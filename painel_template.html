@@ -398,6 +398,9 @@ const patio=l=>{const s=(l.local||'').trim();return s&&!/^[A-Z]{2}$/.test(s)?s:'
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const ehMeu=l=>(MODELOS||[]).some(m=>new RegExp('\\b'+reEsc(norm(m))+'\\b').test(norm(l.titulo+' '+(l.modelo||''))));
 
+const jaPassou=l=>l.data_leilao&&!l.data_leilao.endsWith('00:00')&&new Date(l.data_leilao.replace(' ','T')+':00-03:00')<new Date();
+const sit=l=>l.status==='aguardando'&&l.data_leilao?(jaPassou(l)?'Em pregão, sem resultado':'Aguardando leilão'):ST[l.status]||l.status;
+const fimTxt=l=>/^Saiu da listagem/.test(l.status_txt||'')?'Encerrado, valor final ainda não lido':l.status_txt||'Encerrado';
 function quando(s){
   if(!s)return{txt:'Sem data marcada',rel:''};
   const d=new Date(s.replace(' ','T')+':00-03:00'),h=(d-new Date())/36e5,semHora=s.endsWith('00:00');
@@ -428,8 +431,8 @@ function linha(l,i){
       <div class="leil"><b>${SITES[l.site]||l.site}</b>${l.local||l.uf?`<span>${esc(l.local||l.uf)}</span>`:''}${longe(l)?`<span>carro em ${esc(longe(l))}</span>`:''}</div>
       <h3 class="tit">${esc(l.titulo)}</h3>${l.versao?`<div class="ver">${esc(l.versao)}</div>`:''}
       <div class="fatos">${fatos}</div>
-      <div class="quando">${off?esc(l.status_txt||'Encerrado'):`<b>${esc(w.txt)}</b> ${w.rel?`<span style="color:var(--mut)">${w.rel}</span>`:''}`}</div>
-      <div class="tags"><span class="st ${l.status}">${ST[l.status]||l.status}</span><span class="tag c-${l.condicao}">${COND[l.condicao]||esc(l.condicao)}</span>${alertas(l)}${ehMeu(l)?'<span class="meu">Seu modelo</span>':''}</div>
+      <div class="quando">${off?esc(fimTxt(l)):`<b>${esc(w.txt)}</b> ${w.rel?`<span style="color:var(--mut)">${w.rel}</span>`:''}`}</div>
+      <div class="tags"><span class="st ${l.status}">${sit(l)}</span><span class="tag c-${l.condicao}">${COND[l.condicao]||esc(l.condicao)}</span>${alertas(l)}${ehMeu(l)?'<span class="meu">Seu modelo</span>':''}</div>
     </div>
     <div class="valores">
       <div><div class="lab">${labLance(l)}</div><div class="lance num">${v?brl(v):'A definir'}</div></div>
@@ -511,7 +514,7 @@ function abrir(i){
   $('gaveta').innerHTML=`
    <div class="g-cab">
      <div class="g-l1"><div><h2>${esc(l.titulo)} ${anoTxt(l)}</h2>${l.versao?`<div class="ver" style="margin-top:4px">${esc(l.versao)}</div>`:''}</div><button class="x" id="g-x" aria-label="Fechar">×</button></div>
-     <div class="tags" style="margin:0"><span class="st ${l.status}">${ST[l.status]}</span><span class="leil"><b>${SITES[l.site]}</b></span><span class="tag c-${l.condicao}">${COND[l.condicao]||''}</span>${alertas(l)}<span class="site">Lote ${esc(l.id)}</span><span class="site">${off?esc(l.status_txt||''):`${esc(w.txt)} ${w.rel}`}</span></div>
+     <div class="tags" style="margin:0"><span class="st ${l.status}">${sit(l)}</span><span class="leil"><b>${SITES[l.site]}</b></span><span class="tag c-${l.condicao}">${COND[l.condicao]||''}</span>${alertas(l)}<span class="site">Lote ${esc(l.id)}</span><span class="site">${off?esc(l.status_txt||''):`${esc(w.txt)} ${w.rel}`}</span></div>
      <div class="g-l2">
        <div><div class="nota">${labLance(l)}</div><div class="big num">${brl(valor(l))}</div></div>
        ${off&&l.lance_tipo==='Martelo'&&c.com_taxas?`<div><div class="nota">Com taxas do leilão${c.taxas_origem==='site'?'':' (estimadas)'}</div><div class="big num" style="color:var(--mut)">${brl(c.com_taxas)}</div></div>`:''}
@@ -644,6 +647,9 @@ document.addEventListener('keydown',e=>{
 });
 ['mq','mg'].forEach(k=>$(k).addEventListener('input',renderMercado));
 
+let VERSAO='';
+const verNovo=()=>fetch('versao.json?'+Date.now()).then(r=>r.json()).then(v=>{const k=v.atualizado+v.painel;if(!VERSAO)VERSAO=k;else if(k!==VERSAO&&!$('novo')){const b=document.createElement('button');b.id='novo';b.textContent='Há dados novos. Recarregar';b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99;background:var(--placa);color:#fff;border:0;border-radius:4px;padding:12px 20px;font:600 16px var(--disp);cursor:pointer';b.onclick=()=>location.reload();document.body.appendChild(b)}}).catch(()=>{});
+verNovo();setInterval(verNovo,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verNovo()});
 fetch('lotes.json?'+Date.now()).then(r=>r.json()).then(j=>{
   META=j;D=j.lotes||[];
   if(MODELOS===null)MODELOS=(j.favoritos||[]).slice();

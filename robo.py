@@ -1495,6 +1495,9 @@ def gerar_saidas(db, vend, bot_user=""):
     linhas = [{k: v for k, v in r.items() if not k.startswith("_")} for r in db.values() if not r.get("fora_filtro")]
     meta = {"atualizado": HOJE, "bot": bot_user, "custos": CFG.get("custos", {}), "favoritos": CFG.get("favoritos", []), "lotes": linhas}
     (docs / "lotes.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    import zlib
+    painel = zlib.crc32((ROOT / "painel_template.html").read_bytes())
+    (docs / "versao.json").write_text(json.dumps({"atualizado": HOJE, "painel": painel}))      # o painel aberto usa isto para avisar que há dados novos
     (docs / "mercado.json").write_text(json.dumps({"atualizado": HOJE, "resumo": vend.resumo_mercado(),
                                                    "recentes": sorted(vend.lista, key=lambda v: v["data"], reverse=True)[:400]},
                                                   ensure_ascii=False), encoding="utf-8")
