@@ -30,7 +30,7 @@ def estimar(l, cfg):
     c = cfg.get("custos", {})
     lance = l.get("lance") or l.get("lance_inicial")
     cond = l.get("condicao") or "a_classificar"
-    base_valor = l.get("fipe") or l.get("valor_ref")
+    base_valor = l.get("valor_ref") or l.get("fipe")
     out = {}
     if not lance:
         return None

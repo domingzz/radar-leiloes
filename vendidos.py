@@ -57,7 +57,7 @@ class Vendidos:
             "site": l["site"], "id": l["id"], "titulo": l.get("titulo"), "versao": l.get("versao"), "marca": l.get("marca"),
             "modelo": l.get("modelo"), "base": modelo_base(l), "motor": motor(l), "ano": l.get("ano_mod") or l.get("ano_fab"),
             "km": l.get("km"), "condicao": l.get("condicao"), "dano": l.get("dano"), "uf": l.get("uf"), "valor": valor,
-            "fipe": l.get("fipe") or l.get("valor_ref"), "fonte": fonte, "confianca": confianca, "situacao": situacao,
+            "fipe": l.get("valor_ref") or l.get("fipe"), "fonte": fonte, "confianca": confianca, "situacao": situacao,
             "data": data, "url": l.get("url"),
         })
         return True

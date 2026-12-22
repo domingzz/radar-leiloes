@@ -1009,6 +1009,16 @@ def main():
 
 def enriquecer(db, vend):
     """FIPE (priorizando pequena/média monta e favoritos), comparáveis de mercado e calculadora."""
+    # a FIPE informada pelo leiloeiro sempre vale mais que a nossa; a consulta à tabela é só para quem não informa
+    for l in db.values():
+        if l.get("valor_ref"):
+            l["fipe"], l["fipe_tipo"] = round(l["valor_ref"]), "leiloeiro"
+            l["fipe_desc"] = ("Calculada pela porcentagem da FIPE que o leiloeiro mostra no anúncio" if l["site"] == "vip"
+                              else "Informada pelo leiloeiro no lote")
+    for v in vend.lista:
+        r = db.get(f"{v['site']}|{v['id']}")
+        if r and r.get("valor_ref"):
+            v["fipe"] = round(r["valor_ref"])
     fipe = Fipe(CFG.get("fipe_chamadas_por_rodada", 600))
     prioridade = {"pequena_monta": 0, "media_monta": 0, "sinistro": 1, "a_classificar": 2, "sem_sinistro": 3}
     # primeiro quem não tem FIPE; depois quem tem só a antiga (sem tipo) ou aproximada e ganhou versão
@@ -1029,7 +1039,7 @@ def enriquecer(db, vend):
     fipe.salvar()
     com = [l for l in db.values() if l.get("fipe") and l.get("status") != "encerrado"]
     print(f"[fipe] {achou} consultados nesta rodada ({exatas} exatas) · {len(com)} lotes ativos com FIPE, "
-          f"{sum(1 for l in com if l.get('fipe_tipo') == 'exata')} exatas")
+          f"{sum(1 for l in com if l.get('fipe_tipo') == 'leiloeiro')} do leiloeiro, {sum(1 for l in com if l.get('fipe_tipo') == 'exata')} exatas")
     # calibração por leiloeiro e condição: martelo/FIPE mediano, com pelo menos 10 fechamentos confiáveis
     import statistics
     grupos = {}
@@ -1044,7 +1054,7 @@ def enriquecer(db, vend):
         # projeção do lance final: mediana de vendidos parecidos; sem histórico, % típico da FIPE pela condição
         if l.get("status") == "encerrado" or not l["calc"]:
             continue
-        m, base = l["mercado"], l.get("fipe") or l.get("valor_ref")
+        m, base = l["mercado"], l.get("valor_ref") or l.get("fipe")
         prov, fonte = None, ""
         if m and m.get("suficiente"):
             prov, fonte = m["mediana"], f"mediana de {m['n']} fechamentos parecidos (mesma condição, ano próximo)"
