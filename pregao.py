@@ -134,6 +134,7 @@ def main():
                     x = {"servidor": "", "disponiveis": -1, "lotes": []}
                     print(f"[pregao] {lei}: {str(e)[:120]}")
                 falta = anota(d, lei, x)
+                a["falta"] = falta
                 if not a.get("dito"):
                     a["dito"] = True
                     print(f"[pregao] {lei}: {len(x['lotes'])} lotes na tela, {x['disponiveis']} disponíveis, próximo encerramento em "
@@ -163,8 +164,10 @@ def main():
                 salvar(d)
                 salvo = time.time()
                 print(f"[pregao] {agora():%H:%M} {sum(bool(v.get('final')) for v in d['lotes'].values())} lotes com valor final")
-            if abas:
-                time.sleep(LER_A_CADA)
+            if abas:      # perto do fechamento de um lote, olha a tela de 2 em 2 segundos
+                fs = [a["falta"] for a in abas.values() if a.get("falta") is not None]
+                prox = min(fs) if fs else 999
+                time.sleep(2 if prox < 20 else min(LER_A_CADA, max(2, prox - 15)))
         b.close()
     salvar(d)
 
