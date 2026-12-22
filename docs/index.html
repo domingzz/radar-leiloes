@@ -336,7 +336,7 @@ tr.abre li{display:flex;gap:12px;justify-content:space-between;padding:4px 0;bor
   <div class="recursos">
     <div><b>Calculadora de custo</b><p>Todos os custos já preenchidos e editáveis, sempre visível ao lado das fotos. A reforma vem numa faixa pela condição e pelo dano, e você ajusta pro seu caso.</p></div>
     <div><b>Lance provável</b><p>Mediana de pelo menos 3 fechamentos do mesmo modelo, motor e condição, ano próximo e km parecida. Sem isso, um percentual da FIPE típico daquela condição.</p></div>
-    <div><b>FIPE da versão</b><p>Escolhida pela versão e pelo motor informados no lote. Cada lote diz se a FIPE é exata ou aproximada, e você pode corrigir.</p></div>
+    <div><b>FIPE da versão</b><p>Vale a FIPE informada pelo leiloeiro. Quando ele não informa, buscamos na tabela pela versão e pelo motor do lote. Cada lote diz de onde veio o valor, e você pode corrigir.</p></div>
     <div><b>Alertas no Telegram</b><p>Seguir lote, preço-alvo, seguir um dia de leilão e aviso de lote novo dos seus modelos com boa margem.</p></div>
     <div><b>Agenda</b><p>Os leilões por dia, com os melhores lotes de cada um.</p></div>
     <div><b>Mercado</b><p>Por quanto cada modelo fechou, por ano e condição, com o link de cada carro.</p></div>
@@ -486,8 +486,8 @@ function abrir(i){
   atual=shown[i];fotoK=0;const l=atual,c=l.calc||{},m=l.mercado,w=quando(l.data_leilao),off=l.status==='encerrado',fm=FIPE_MINHA[chave(l)];
   const ficha=[['Ano',anoTxt(l)],['Km',l.km?Math.round(l.km).toLocaleString('pt-BR')+' km':''],['Pátio',l.local||l.uf],['Condição',l.condicao_txt||COND[l.condicao]],
     ['Dano',l.dano],['Origem',l.tipo_perda],['Cor',l.cor],['Combustível',l.combustivel],['Comitente',l.comitente],
-    ['FIPE',fm?`${brl(fm)} (ajustada por você)`:l.fipe?`${brl(l.fipe)} (${l.fipe_tipo==='exata'?'versão exata':'aproximada'})`:''],
-    ['Valor de referência do site',l.valor_ref?brl(l.valor_ref):'']].filter(x=>x[1]);
+    ['FIPE',fm?`${brl(fm)} (ajustada por você)`:l.fipe?`${brl(l.fipe)} (${l.fipe_tipo==='leiloeiro'?'informada pelo leiloeiro':l.fipe_tipo==='exata'?'versão exata':'aproximada'})`:''],
+    ['FIPE do leiloeiro',fm&&l.valor_ref?brl(l.valor_ref):'']].filter(x=>x[1]);
   const parec=!m?`<p class="nota">Nenhum fechamento confiável de carro parecido ainda. Contam só carros do mesmo modelo, motor e condição (${COND[l.condicao]||'—'}), com ano até 1 de diferença e km parecida.</p>`
     :`<p class="nota">${m.suficiente?`Mediana de ${m.n}: <b style="color:var(--tx)">${brl(m.mediana)}</b>${m.pct_fipe?`, ${m.pct_fipe}% da FIPE`:''}. Faixa de ${brl(m.min)} a ${brl(m.max)}.`:`Só ${m.n} fechamento${m.n>1?'s':''} parecido${m.n>1?'s':''}: poucos dados pra uma mediana, por isso não entra no lance provável.`} Confira se é mesmo o mesmo carro:</p>
       <div class="parec">${m.lista.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener"><span>${esc(x.titulo)} ${x.ano||''}${x.versao?`, ${esc(x.versao)}`:''}</span><small>${[COND[x.condicao],x.km?Math.round(x.km).toLocaleString('pt-BR')+' km':'',x.data.split('-').reverse().join('/'),x.situacao,SITES[x.site]].filter(Boolean).map(esc).join(' · ')}</small><b>${brl(x.valor)}</b></a>`).join('')}</div>`;
@@ -544,14 +544,14 @@ function calc(){
   const l=atual,c=l.calc||{},C=META.custos||{},fm=FIPE_MINHA[chave(l)],base=fm||l.fipe||l.valor_ref||0;
   const o={lance:Math.round(c.lance_provavel||valor(l)||0),comissao:C.comissao_pct||5,patio:(c.patio||0)+(c.logistica||0),doc:c.documentacao||0,frete:c.frete||0,
     reforma:Math.round(((c.reforma_min||0)+(c.reforma_max||0))/2),base,fator:c.revenda_fator||((C.revenda_fator_fipe||{})[l.condicao])||.72};
-  const fipeSub=fm?'Ajustada por você neste lote':l.fipe?(l.fipe_tipo==='exata'?'Versão exata na tabela FIPE':'Aproximada: confira a versão e corrija se precisar'):'Ajuste se souber o valor real';
+  const fipeSub=fm?'Ajustada por você neste lote':l.fipe?(l.fipe_tipo==='leiloeiro'?'Informada pelo leiloeiro':l.fipe_tipo==='exata'?'Versão exata na tabela FIPE':'Aproximada: confira a versão e corrija se precisar'):'Ajuste se souber o valor real';
   const L=[['lance','Lance (R$)',c.lance_provavel&&l.status!=='encerrado'?`Começa no provável. Agora está em ${brl(valor(l))}`:'Lance'],['comissao','Comissão (%)','Do leiloeiro'],['patio','Pátio e logística (R$)','Do edital ou valor padrão'],
     ['doc','Documentação (R$)','Transferência, vistoria, despachante'],['frete','Frete até você (R$)',`Saindo de ${esc(l.uf||'local não informado')}`],
     ['base',(l.fipe||fm?'FIPE':'Valor de referência')+' (R$)',fipeSub],['fator','Revenda (% da FIPE)','Carro de leilão vende abaixo da tabela']];
   $('conta').innerHTML=L.map(([k,a,b])=>`<div class="l"><label for="k_${k}">${a}<small>${b}</small></label><input type="number" id="k_${k}" value="${k==='fator'?Math.round(o.fator*100):o[k]}" step="${k==='fator'||k==='comissao'?1:100}"></div>`).join('')+
    `<div class="l" style="grid-template-columns:1fr"><label for="k_reforma">Reforma: <b id="k_rv"></b><small>Sugerido de ${brl(c.reforma_min)} a ${brl(c.reforma_max)} pela condição e pelo dano. Peça de desmanche e mão de obra própria baixam bastante.</small></label><input type="range" id="k_reforma" min="0" max="${Math.round(Math.max(c.reforma_max||10000,5000)*2)}" step="100" value="${o.reforma}"></div>
    <div class="res"><div>Custo total<b id="k_tot"></b></div><div>Margem<b id="k_mg"></b><span id="k_pct"></span></div><div>Revenda estimada<b id="k_rev"></b></div><div>Lance máximo pra empatar<b id="k_pe"></b></div></div>
-   <p class="nota" style="margin-top:8px">Estimativa, não orçamento.${fm?' <button class="lnk" id="fipe-volta">Voltar à FIPE da tabela</button>':''}</p>`;
+   <p class="nota" style="margin-top:8px">Estimativa, não orçamento.${fm?' <button class="lnk" id="fipe-volta">Voltar à FIPE original</button>':''}</p>`;
   const g=k=>+$('k_'+k).value||0;
   const upd=()=>{const x={lance:g('lance'),com:g('comissao')/100,patio:g('patio'),doc:g('doc'),frete:g('frete'),ref:g('reforma'),base:g('base'),fator:g('fator')/100};
     const tot=x.lance*(1+x.com)+x.patio+x.doc+x.frete+x.ref,rev=x.base?x.base*x.fator:null,mg=rev!=null?rev-tot:null;
