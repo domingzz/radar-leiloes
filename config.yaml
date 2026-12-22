@@ -53,6 +53,7 @@ freitas_galerias_por_rodada: 100
 custos:
   comissao_pct: 5            # comissão do leiloeiro sobre o lance
   patio_padrao: 1500         # usado quando o site não informa o depósito/pátio
+  patio_por_site: {copart: 880, freitas: 2350, sodre_santoro: 2350}   # valor mais comum de cada um, quando o lote não informa
   documentacao: 1200         # transferência, vistoria, despachante
   frete_por_regiao:          # trazer o carro até SP (guincho/cegonha)
     SP: 600

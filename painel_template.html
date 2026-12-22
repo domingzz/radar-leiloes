@@ -110,6 +110,14 @@ select,input[type=search],input[type=number],input[type=text]{width:100%;padding
 .quando{font-size:14px}
 .quando b{font-weight:600}
 .site{font-size:13px;color:var(--mut)}
+.leil{font-size:14px;color:var(--mut);display:flex;gap:4px 8px;align-items:center;flex-wrap:wrap}
+.leil b{font:700 15px/1.2 var(--disp);color:var(--placa);background:var(--placa-claro);padding:3px 9px;border-radius:3px}
+.alerta{font-size:13px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--ruim);color:#fff;line-height:1.4}
+.valores .fipe{font-size:15px;color:var(--mut);white-space:nowrap}
+.valores .fipe b{color:var(--tx);font-weight:700}
+.txs{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+.txs li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--linha)}
+.txs li:last-child{border:0;font-weight:700}
 .valores{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right;padding:2px 4px 2px 0}
 .valores .lab{font-size:13px;color:var(--mut)}
 .valores .lance{font:700 28px/1 var(--disp)}
@@ -179,6 +187,7 @@ select,input[type=search],input[type=number],input[type=text]{width:100%;padding
 .conta input[type=range]{width:100%;accent-color:var(--placa)}
 .res{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--linha);border:1px solid var(--linha);border-radius:var(--r);overflow:hidden;margin-top:12px}
 .res div{background:var(--sup);padding:10px 12px;font-size:13px;color:var(--mut)}
+.res div:first-child:nth-last-child(odd){grid-column:1/-1}
 .res b{display:block;font:700 24px var(--disp);color:var(--tx)}
 .bom{color:var(--bom)!important}.ruim{color:var(--ruim)!important}
 .nota{font-size:13px;color:var(--mut);margin:0}
@@ -285,7 +294,7 @@ tr.abre li{display:flex;gap:12px;justify-content:space-between;padding:4px 0;bor
       <div class="fg"><span>Ano-modelo</span><div class="dupla"><input type="number" id="anoMin" placeholder="De" min="1990" max="2030" aria-label="Ano-modelo de"><input type="number" id="anoMax" placeholder="Até" min="1990" max="2030" aria-label="Ano-modelo até"></div></div>
       <div class="fg"><label for="max">Lance até (R$)</label><input type="number" id="max" step="1000" min="0"></div>
       <div class="fg"><label for="mmin">Margem provável a partir de (R$)</label><input type="number" id="mmin" step="1000"></div>
-      <div class="fg"><span>Onde está o carro</span><span class="sel-resumo" id="pt-resumo">Todos os pátios</span>
+      <div class="fg"><span>Pátio do leilão</span><span class="sel-resumo" id="pt-resumo">Todos os pátios</span>
         <div class="patios"><input type="search" id="pt-busca" placeholder="Buscar cidade ou pátio" aria-label="Buscar pátio"><div id="pt-lista"></div></div>
         <button class="lnk" id="pt-limpar" hidden>Limpar pátios</button></div>
       <div class="fg"><label for="site">Leiloeiro</label><select id="site"><option value="">Todos</option></select></div>
@@ -402,22 +411,30 @@ function etiqueta(l){
   if(m==null)return `<span class="etq nd">${l.fipe||l.valor_ref?'Sem lance pra estimar a margem':'Margem aparece quando a FIPE for consultada'}</span>`;
   return `<span class="etq ${m<0?'neg':''}">${mil(m)}<small>de margem</small></span>`;
 }
+const alertas=l=>(l.alertas||[]).map(a=>`<span class="alerta">${esc(a)}</span>`).join('');
+const fipeDe=l=>FIPE_MINHA[chave(l)]||l.fipe||l.valor_ref||0;
+const pctFipe=l=>{const f=fipeDe(l),v=valor(l);return f&&v?Math.round(100*v/f):0};
+const fipeTag=l=>FIPE_MINHA[chave(l)]?'ajustada':l.fipe_tipo==='aproximada'?'aprox.':'';
+const longe=l=>l.local_veiculo&&norm(l.local_veiculo)!==norm(l.local)?l.local_veiculo:'';
 const labLance=l=>l.lance_tipo==='Martelo'?'Martelo':l.lance?'Lance atual':l.lance_inicial?'Lance inicial':'Sem lance';
 function linha(l,i){
   const f=l.fotos||[],w=quando(l.data_leilao),off=l.status==='encerrado',c=l.calc||{},v=valor(l);
-  const fatos=[anoTxt(l)&&`<span><b>${anoTxt(l)}</b></span>`,l.km&&`<span>${Math.round(l.km).toLocaleString('pt-BR')} km</span>`,(l.local||l.uf)&&`<span>${esc(l.local||l.uf)}</span>`,l.dano&&`<span>Dano ${esc(l.dano.toLowerCase())}</span>`].filter(Boolean).join('');
+  const fatos=[anoTxt(l)&&`<span><b>${anoTxt(l)}</b></span>`,l.km&&`<span>${Math.round(l.km).toLocaleString('pt-BR')} km</span>`,l.dano&&`<span>Dano ${esc(l.dano.toLowerCase())}</span>`].filter(Boolean).join('');
   const marcado=MEUS.has(chave(l));
   return `<article class="lote ${off?'off':''}" data-i="${i}" tabindex="0" aria-label="${esc(l.titulo)}">
     <button class="estrela" data-star="${i}" aria-pressed="${marcado}" aria-label="${marcado?'Desmarcar':'Marcar'} lote">${marcado?'★':'☆'}</button>
     <div class="foto">${f.length?`<img src="${esc(f[0])}" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="this.outerHTML='<div class=sem>Foto indisponível</div>'">`:'<div class="sem">Sem foto</div>'}${f.length>1?`<span class="qt">${f.length} fotos</span>`:''}</div>
     <div class="meio">
+      <div class="leil"><b>${SITES[l.site]||l.site}</b>${l.local||l.uf?`<span>${esc(l.local||l.uf)}</span>`:''}${longe(l)?`<span>carro em ${esc(longe(l))}</span>`:''}</div>
       <h3 class="tit">${esc(l.titulo)}</h3>${l.versao?`<div class="ver">${esc(l.versao)}</div>`:''}
       <div class="fatos">${fatos}</div>
       <div class="quando">${off?esc(l.status_txt||'Encerrado'):`<b>${esc(w.txt)}</b> ${w.rel?`<span style="color:var(--mut)">${w.rel}</span>`:''}`}</div>
-      <div class="tags"><span class="st ${l.status}">${ST[l.status]||l.status}</span><span class="tag c-${l.condicao}">${COND[l.condicao]||esc(l.condicao)}</span><span class="site">${SITES[l.site]||l.site}</span>${ehMeu(l)?'<span class="meu">Seu modelo</span>':''}</div>
+      <div class="tags"><span class="st ${l.status}">${ST[l.status]||l.status}</span><span class="tag c-${l.condicao}">${COND[l.condicao]||esc(l.condicao)}</span>${alertas(l)}${ehMeu(l)?'<span class="meu">Seu modelo</span>':''}</div>
     </div>
     <div class="valores">
       <div><div class="lab">${labLance(l)}</div><div class="lance num">${v?brl(v):'A definir'}</div></div>
+      ${off&&l.lance_tipo==='Martelo'&&c.com_taxas?`<div class="prov"><b>${brl(c.com_taxas)}</b> com taxas${c.taxas_origem==='site'?'':' (estimadas)'}</div>`:''}
+      <div class="fipe">${fipeDe(l)?`FIPE <b class="num">${brl(fipeDe(l))}</b>${fipeTag(l)?` ${fipeTag(l)}`:''}${pctFipe(l)?`, ${off?'fechou':'está'} em ${pctFipe(l)}%`:''}`:'FIPE não encontrada'}</div>
       ${!off&&c.lance_provavel?`<div class="prov">Deve fechar perto de <b>${mil(c.lance_provavel)}</b></div>`:''}
       ${etiqueta(l)}
     </div></article>`;
@@ -484,8 +501,8 @@ $('m-modelos').onclick=e=>{if(e.target.id==='m-modelos')$('m-modelos').classList
 /* gaveta do lote */
 function abrir(i){
   atual=shown[i];fotoK=0;const l=atual,c=l.calc||{},m=l.mercado,w=quando(l.data_leilao),off=l.status==='encerrado',fm=FIPE_MINHA[chave(l)];
-  const ficha=[['Ano',anoTxt(l)],['Km',l.km?Math.round(l.km).toLocaleString('pt-BR')+' km':''],['Pátio',l.local||l.uf],['Condição',l.condicao_txt||COND[l.condicao]],
-    ['Dano',l.dano],['Origem',l.tipo_perda],['Cor',l.cor],['Combustível',l.combustivel],['Comitente',l.comitente],
+  const ficha=[['Ano',anoTxt(l)],['Km',l.km?Math.round(l.km).toLocaleString('pt-BR')+' km':''],['Leilão em',l.local||l.uf],['Carro está em',l.local_veiculo],['Condição',COND[l.condicao]||l.condicao_txt],['No site consta',l.condicao_txt&&norm(l.condicao_txt)!==norm(COND[l.condicao]||'')?l.condicao_txt:''],
+    ['Dano',l.dano],['Origem',l.tipo_perda],['Funcionamento',l.func],['Chave',l.chave===true?'Sim':l.chave===false?'Não':''],['Câmbio',l.cambio],['Cor',l.cor],['Combustível',l.combustivel],['Vaga no pregão',l.vaga],['Comitente',l.comitente],
     ['FIPE',fm?`${brl(fm)} (ajustada por você)`:l.fipe?`${brl(l.fipe)} (${l.fipe_tipo==='leiloeiro'?'informada pelo leiloeiro':l.fipe_tipo==='exata'?'versão exata':'aproximada'})`:''],
     ['FIPE do leiloeiro',fm&&l.valor_ref?brl(l.valor_ref):'']].filter(x=>x[1]);
   const parec=!m?`<p class="nota">Nenhum fechamento confiável de carro parecido ainda. Contam só carros do mesmo modelo, motor e condição (${COND[l.condicao]||'—'}), com ano até 1 de diferença e km parecida.</p>`
@@ -494,9 +511,11 @@ function abrir(i){
   $('gaveta').innerHTML=`
    <div class="g-cab">
      <div class="g-l1"><div><h2>${esc(l.titulo)} ${anoTxt(l)}</h2>${l.versao?`<div class="ver" style="margin-top:4px">${esc(l.versao)}</div>`:''}</div><button class="x" id="g-x" aria-label="Fechar">×</button></div>
-     <div class="tags" style="margin:0"><span class="st ${l.status}">${ST[l.status]}</span><span class="tag c-${l.condicao}">${COND[l.condicao]||''}</span><span class="site">${SITES[l.site]}, lote ${esc(l.id)}</span><span class="site">${off?esc(l.status_txt||''):`${esc(w.txt)} ${w.rel}`}</span></div>
+     <div class="tags" style="margin:0"><span class="st ${l.status}">${ST[l.status]}</span><span class="leil"><b>${SITES[l.site]}</b></span><span class="tag c-${l.condicao}">${COND[l.condicao]||''}</span>${alertas(l)}<span class="site">Lote ${esc(l.id)}</span><span class="site">${off?esc(l.status_txt||''):`${esc(w.txt)} ${w.rel}`}</span></div>
      <div class="g-l2">
        <div><div class="nota">${labLance(l)}</div><div class="big num">${brl(valor(l))}</div></div>
+       ${off&&l.lance_tipo==='Martelo'&&c.com_taxas?`<div><div class="nota">Com taxas do leilão${c.taxas_origem==='site'?'':' (estimadas)'}</div><div class="big num" style="color:var(--mut)">${brl(c.com_taxas)}</div></div>`:''}
+       ${fipeDe(l)?`<div><div class="nota">FIPE${fipeTag(l)?' '+fipeTag(l):''}</div><div class="big num" style="color:var(--mut)">${brl(fipeDe(l))}</div></div>`:''}
        ${!off&&c.lance_provavel?`<div><div class="nota">Deve fechar perto de</div><div class="big num" style="color:var(--mut)">${mil(c.lance_provavel)}</div></div>`:''}
        <div class="acoes">
          <a class="b pri" href="${esc(l.url)}" target="_blank" rel="noopener">Abrir no site do leiloeiro</a>
@@ -510,6 +529,8 @@ function abrir(i){
      <div class="g-esq">
        <section data-p="fotos"><div class="g-foto" id="g-foto"></div><div class="miniaturas" id="g-min"></div></section>
        <section data-p="ficha"><h3>Ficha</h3><div class="ficha">${ficha.map(([a,b])=>`<div><span>${a}</span>${esc(b)}</div>`).join('')}</div>
+         ${l.site==='vip'?'<p class="nota" style="margin-top:10px;color:var(--ruim)"><b>Confira no site antes de dar lance:</b> na VIP, sinistro, monta e incêndio aparecem só nos campos Procedência e Observações da página do lote, que o Pátio não lê.</p>':''}
+         ${l.obs?`<p style="margin-top:10px"><b>Observações do leiloeiro:</b> ${esc(l.obs)}</p>`:''}
          <details class="det" style="margin-top:12px"><summary>Descrição, taxas e histórico</summary>
          ${l.descricao?`<p>${esc(l.descricao)}</p>`:''}${l.taxas?`<p><b>Taxas e condições:</b> ${esc(l.taxas)}</p>`:''}
          ${l.fipe_desc?`<p><b>FIPE usada:</b> ${esc(l.fipe_desc)}</p>`:''}${c.lance_provavel_fonte?`<p><b>Lance provável:</b> ${esc(c.lance_provavel_fonte)}</p>`:''}
@@ -542,20 +563,21 @@ function foto(){
 }
 function calc(){
   const l=atual,c=l.calc||{},C=META.custos||{},fm=FIPE_MINHA[chave(l)],base=fm||l.fipe||l.valor_ref||0;
-  const o={lance:Math.round(c.lance_provavel||valor(l)||0),comissao:C.comissao_pct||5,patio:(c.patio||0)+(c.logistica||0),doc:c.documentacao||0,frete:c.frete||0,
+  const o={lance:Math.round(c.lance_provavel||valor(l)||0),comissao:c.taxas_pct||C.comissao_pct||5,patio:(c.patio||0)+(c.logistica||0),doc:c.documentacao||0,frete:c.frete||0,
     reforma:Math.round(((c.reforma_min||0)+(c.reforma_max||0))/2),base,fator:c.revenda_fator||((C.revenda_fator_fipe||{})[l.condicao])||.72};
   const fipeSub=fm?'Ajustada por você neste lote':l.fipe?(l.fipe_tipo==='leiloeiro'?'Informada pelo leiloeiro':l.fipe_tipo==='exata'?'Versão exata na tabela FIPE':'Aproximada: confira a versão e corrija se precisar'):'Ajuste se souber o valor real';
-  const L=[['lance','Lance (R$)',c.lance_provavel&&l.status!=='encerrado'?`Começa no provável. Agora está em ${brl(valor(l))}`:'Lance'],['comissao','Comissão (%)','Do leiloeiro'],['patio','Pátio e logística (R$)','Do edital ou valor padrão'],
-    ['doc','Documentação (R$)','Transferência, vistoria, despachante'],['frete','Frete até você (R$)',`Saindo de ${esc(l.uf||'local não informado')}`],
+  const nomes=f=>esc((c.taxas_itens||[]).filter(f).map(x=>x[1]?`${x[0]} ${String(x[1]).replace('.',',')}%`:`${x[0]} ${brl(x[2])}`).join(', '))||'Nenhuma';
+  const L=[['lance','Lance (R$)',c.lance_provavel&&l.status!=='encerrado'?`Começa no provável. Agora está em ${brl(valor(l))}`:'Lance'],['comissao','Taxas sobre o lance (%)',nomes(x=>x[1])],['patio','Taxas fixas do leilão (R$)',nomes(x=>x[2])+(c.taxas_origem==='site'?'. Informadas pelo leiloeiro':'. Estimativa: o leiloeiro não informou no lote')],
+    ['doc','Documentação (R$)','Transferência, vistoria, despachante'],['frete','Frete até você (R$)',`Saindo de ${esc(l.local_veiculo||l.uf||'local não informado')}`],
     ['base',(l.fipe||fm?'FIPE':'Valor de referência')+' (R$)',fipeSub],['fator','Revenda (% da FIPE)','Carro de leilão vende abaixo da tabela']];
-  $('conta').innerHTML=L.map(([k,a,b])=>`<div class="l"><label for="k_${k}">${a}<small>${b}</small></label><input type="number" id="k_${k}" value="${k==='fator'?Math.round(o.fator*100):o[k]}" step="${k==='fator'||k==='comissao'?1:100}"></div>`).join('')+
+  $('conta').innerHTML=L.map(([k,a,b])=>`<div class="l"><label for="k_${k}">${a}<small>${b}</small></label><input type="number" id="k_${k}" value="${k==='fator'?Math.round(o.fator*100):o[k]}" step="${k==='fator'?1:k==='comissao'?'any':100}"></div>`).join('')+
    `<div class="l" style="grid-template-columns:1fr"><label for="k_reforma">Reforma: <b id="k_rv"></b><small>Sugerido de ${brl(c.reforma_min)} a ${brl(c.reforma_max)} pela condição e pelo dano. Peça de desmanche e mão de obra própria baixam bastante.</small></label><input type="range" id="k_reforma" min="0" max="${Math.round(Math.max(c.reforma_max||10000,5000)*2)}" step="100" value="${o.reforma}"></div>
-   <div class="res"><div>Custo total<b id="k_tot"></b></div><div>Margem<b id="k_mg"></b><span id="k_pct"></span></div><div>Revenda estimada<b id="k_rev"></b></div><div>Lance máximo pra empatar<b id="k_pe"></b></div></div>
+   <div class="res"><div>Arremate com taxas<b id="k_arr"></b><span>O que você paga ao leiloeiro</span></div><div>Custo total<b id="k_tot"></b><span>Com documentação, frete e reforma</span></div><div>Margem<b id="k_mg"></b><span id="k_pct"></span></div><div>Revenda estimada<b id="k_rev"></b></div><div>Lance máximo pra empatar<b id="k_pe"></b></div></div>
    <p class="nota" style="margin-top:8px">Estimativa, não orçamento.${fm?' <button class="lnk" id="fipe-volta">Voltar à FIPE original</button>':''}</p>`;
   const g=k=>+$('k_'+k).value||0;
   const upd=()=>{const x={lance:g('lance'),com:g('comissao')/100,patio:g('patio'),doc:g('doc'),frete:g('frete'),ref:g('reforma'),base:g('base'),fator:g('fator')/100};
     const tot=x.lance*(1+x.com)+x.patio+x.doc+x.frete+x.ref,rev=x.base?x.base*x.fator:null,mg=rev!=null?rev-tot:null;
-    $('k_rv').textContent=brl(x.ref);$('k_tot').textContent=brl(tot);$('k_rev').textContent=brl(rev);
+    $('k_rv').textContent=brl(x.ref);$('k_arr').textContent=brl(x.lance*(1+x.com)+x.patio);$('k_tot').textContent=brl(tot);$('k_rev').textContent=brl(rev);
     $('k_mg').textContent=mg!=null?brl(mg):'Informe a FIPE';$('k_mg').className=mg==null?'':mg>=0?'bom':'ruim';
     $('k_pct').textContent=mg!=null?`${(100*mg/tot).toFixed(0)}% sobre o custo`:'';
     const pe=rev!=null?(rev-x.patio-x.doc-x.frete-x.ref)/(1+x.com):null;$('k_pe').textContent=pe!=null?brl(Math.max(0,pe)):'—'};

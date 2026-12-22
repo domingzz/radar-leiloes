@@ -285,9 +285,9 @@ def sodre_lotes(out):
             lance_inicial=num(x.get("bid_initial")) or None,
             status=status, status_txt=f"{(x.get('auction_status') or '').title()} · {(x.get('lot_status') or '').title()}",
             data_leilao=parse_dt(x.get("lot_date_end") or x.get("auction_date_init")),
-            local=(x.get("lot_location") or "").title().replace("/Sp", "/SP"), leilao=x.get("auction_name") or "",
-            comitente=(x.get("client_name") or "").title(), fotos=pics[:20], descricao=desc[:700],
-            taxas=conserta_acento(x.get("lot_rate_information") or "")[:300],
+            local=re.sub(r"/(\w\w)$", lambda m: "/" + m.group(1).upper(), (x.get("lot_location") or "").title()), leilao=x.get("auction_name") or "",
+            comitente=(x.get("client_name") or "").title(), fotos=pics[:20], descricao=desc[:1500],
+            taxas=conserta_acento(x.get("lot_rate_information") or "")[:300], cambio=(x.get("lot_transmission") or "").title(),
         ))
     return lotes
 
@@ -310,7 +310,8 @@ JS_FREITAS_DET = r"""
   const g = re => { const m = t.match(re); return m ? m[1].trim() : ''; };
   const fotos = [...new Set([...doc.querySelectorAll('img, a')].map(i => i.getAttribute('src') || i.getAttribute('href') || '').filter(s => /\/FOTOS\/.*\.(jpe?g|png)/i.test(s)))];
   return {local: g(/Local do leil[aã]o:\s*([^\n]+)/i), patio: g(/P[aá]tio:\s*([^\n]+)/i),
-          completa: g(/Descri[cç][aã]o completa:\s*([^\n]+)/i), obs: g(/participar do leil[aã]o:\s*([\s\S]{0,600})/i),
+          completa: g(/Descri[cç][aã]o completa:\s*([^\n]+)/i), obs: g(/participar do leil[aã]o:\s*([\s\S]{0,900})/i),
+          info: g(/Informa[cç][oõ]es importantes:\s*([\s\S]{0,1200}?)Abertura p\/ lances/i), retirada: g(/Visita[cç][aã]o\/Retirada:\s*([^\n]+)/i),
           inicial: g(/R\$\s*([\d\.,]+)\s*\n?\s*Lance Inicial/i), fotos};
 }
 """
@@ -366,7 +367,7 @@ def coletar_freitas(ctx, db):
         ))
 
     # detalhes (local, observações) só para lotes no filtro ainda sem detalhe; galeria devagar, poucas por rodada
-    faltam_det, faltam_fotos = [], []
+    faltam_det, faltam_fotos, refazer = [], [], []
     for l in lotes:
         if not passa_filtro(l):
             continue
@@ -374,14 +375,17 @@ def coletar_freitas(ctx, db):
         if antigo.get("_det"):
             for k in ("local", "uf", "descricao", "taxas", "condicao", "lance_inicial"):
                 l[k] = antigo.get(k) if antigo.get(k) is not None else l[k]
-            l["_det"] = True
+            l["_det"] = antigo["_det"]
+            if antigo["_det"] != 2:
+                refazer.append(l)      # detalhe antigo, sem taxas nem observações completas
         else:
             faltam_det.append(l)
         if len(antigo.get("fotos", [])) > 1:
             l["fotos"], l["_fotos"] = antigo["fotos"], True
         elif not antigo.get("_fotos"):
             faltam_fotos.append(l)
-    faltam_det = faltam_det[:CFG.get("max_detalhes_por_rodada", 500)]
+    refazer.sort(key=lambda l: l.get("data_leilao") or "9")
+    faltam_det = (faltam_det + refazer)[:CFG.get("freitas_detalhes_por_rodada", 250)]
     htmls = page.evaluate(JS_FETCH_MUITOS, [[l["url"] for l in faltam_det], 3]) if faltam_det else {}
     for l in faltam_det:
         html = htmls.get(l["url"]) or ""
@@ -393,13 +397,24 @@ def coletar_freitas(ctx, db):
         l["uf"] = mu.group(1) if mu else ""
         if d["completa"]:
             l["descricao"] = d["completa"]
-        l["taxas"] = re.sub(r"\s+", " ", d["obs"])[:400]
+        info = re.sub(r"\s+", " ", d["info"])
+        obs = re.sub(r"\s+", " ", d["obs"])
+        if norm(obs).startswith("- lance inicial"):
+            obs = ""
+        # corta o texto jurídico padrão, que cita sinistro e monta em todo lote
+        obs = re.split(r"VE[IÍ]CULO VENDIDO NO ESTADO|A CONCRETIZA[CÇ][AÃ]O|O COMPRADOR DECLARA|A ENTREGA DO ATPV|SEM GARANTIAS|Lance Inicial", obs, flags=re.I)[0].strip(" /-")
+        itens = [[n.strip().capitalize(), num(v)] for n, v in re.findall(r"(Despesas?[^;R]*?) no valor de R\$\s*([\d\.]+,\d{2})", info, re.I)]
+        pct = re.search(r"(\d+(?:[\.,]\d+)?)\s*% referente [àa] comiss", info, re.I)
+        l["_ext"] = {"obs": obs, "local_veiculo": cidade_uf(d["retirada"])}
+        if itens or pct:
+            l["_ext"]["taxas"] = {"pct": num(pct.group(1)) if pct else None, "itens": itens, "origem": "site" if itens else "estimada"}
+        l["taxas"] = ""
         if l["condicao"] != "sem_sinistro":
-            l["condicao"] = condicao_padrao(l["condicao_txt"] + " " + d["obs"])
+            l["condicao"] = condicao_padrao(l["condicao_txt"] + " " + obs)
         if l["lance_inicial"] is None:
             l["lance_inicial"] = num(d["inicial"])
-        l["_det"] = True
-    print(f"[freitas] detalhes baixados: {sum(1 for l in faltam_det if l.get('_det'))}/{len(faltam_det)}")
+        l["_det"] = 2
+    print(f"[freitas] detalhes baixados: {sum(1 for l in faltam_det if l.get('_det') == 2)}/{len(faltam_det)}")
 
     # galeria: uma chamada por vez, com pausa; para se o site pedir verificação
     ok = 0
@@ -448,6 +463,45 @@ def cond_copart(cls, perda):
     if any(k in p for k in ("financiamento", "frota", "consorcio", "uso normal")):
         return "sem_sinistro"
     return "a_classificar"
+
+
+TAXAS_PATH = Path(__file__).parent / "data" / "copart_taxas.json"
+_copart_docs = None
+
+
+def copart_taxas(ctx, url, tipo):
+    """Lê as despesas no PDF de condições específicas do vendedor (público, um por vendedor, guardado em cache)."""
+    global _copart_docs
+    if _copart_docs is None:
+        _copart_docs = json.loads(TAXAS_PATH.read_text()) if TAXAS_PATH.exists() else {}
+    if not url or "copart.com.br" not in url:
+        return None
+    if url not in _copart_docs:
+        d = {}
+        try:
+            import io
+            from pypdf import PdfReader
+            r = ctx.request.get(url, timeout=30000)
+            t = re.sub(r"\s+", " ", " ".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(r.body())).pages))
+            bloco = re.split(r"IRRECUPER[AÁ]VEIS", t)[0]
+            for k, alvo in (("passeio", "DE PASSEIO"), ("intermediario", "INTERMEDI")):
+                m = re.search(r"R\$\s*([\d\.]+,\d{2})(?:(?!R\$).){0,90}?PARA VE[IÍ]CULOS " + alvo, bloco, re.I)
+                if m:
+                    d[k] = num(m.group(1))
+            m = re.search(r"DOCUMENTA[CÇ][AÃ]O,? O VALOR DE:?\s*R\$\s*([\d\.]+,\d{2})", t, re.I)
+            if m:
+                d["doc"] = num(m.group(1))
+        except Exception as e:
+            print(f"[copart] condições não lidas em {url[-30:]}: {str(e)[:80]}")
+            return None
+        _copart_docs[url] = d
+        TAXAS_PATH.write_text(json.dumps(_copart_docs, ensure_ascii=False, indent=0))
+    d = _copart_docs[url]
+    grande = re.search(r"picape|utilit|van|furg", norm(tipo))
+    desp = d.get("intermediario") if grande and d.get("intermediario") else d.get("passeio")
+    if not desp:
+        return None
+    return {"pct": 5, "itens": [["Despesas diversas", desp]] + ([["Documentação da Copart", d["doc"]]] if d.get("doc") else []), "origem": "site"}
 
 
 def coletar_copart(ctx, db):
@@ -551,7 +605,8 @@ def coletar_copart(ctx, db):
 
     # versão completa e detalhes (motor dá partida, tipo de perda) dos lotes no filtro que ainda não têm
     det_url = "https://www.copart.com.br/public/data/lotdetails/solr/"
-    sem_versao = [l for l in lotes if passa_filtro(l) and len(db.get(f"copart|{l['id']}", {}).get("versao") or "") < 16][:CFG.get("copart_detalhes_por_rodada", 250)]
+    sem_versao = sorted((l for l in lotes if passa_filtro(l) and not db.get(f"copart|{l['id']}", {}).get("_ext")),
+                        key=lambda l: l.get("data_leilao") or "9")[:CFG.get("copart_detalhes_por_rodada", 250)]
     # depois do pregão: valor do martelo de quem já passou pelo leilão (fica na página pública do lote)
     corte = (AGORA - dt.timedelta(minutes=40)).strftime("%Y-%m-%d %H:%M")
     pos = [r for r in db.values() if r["site"] == "copart" and not r.get("martelo") and r.get("data_leilao")
@@ -569,13 +624,15 @@ def coletar_copart(ctx, db):
         d = detalhe(l["id"])
         if not d:
             continue
-        if d.get("version"):
-            l["versao"], nv = d["version"], nv + 1
-        if not l.get("km") and num(d.get("orr")):
-            l["km"] = num(d["orr"])
-        extra = [x for x in (d.get("drvr"), f"Perda: {d['lt'].title()}" if d.get("lt") else "") if x]
-        if extra:
-            l["descricao"] = " · ".join([l.get("descricao") or ""] + extra).strip(" ·")
+        nv += 1
+        fis = (d.get("pyn") or "").strip()      # onde o carro está (pode ser outro estado, longe do pátio do leilão)
+        l["_ext"] = {"versao": d.get("version") or "", "km": num(d.get("orr")) or None, "combustivel": (d.get("ft") or "").capitalize(),
+                     "chave": {"Y": True, "N": False}.get(d.get("hk")), "func": "" if "desconhec" in norm(d.get("drvr")) else (d.get("drvr") or ""),
+                     "obs": re.sub(r"\s+", " ", d.get("cmmnts") or "").strip()[:600], "vaga": f"{d.get('aan') or ''}",
+                     "local_veiculo": re.sub(r"\s+-\s+(\w\w)$", lambda m: "/" + m.group(1).upper(), fis)}
+        tx = copart_taxas(ctx, d.get("scl"), d.get("vehTypDesc"))
+        if tx:
+            l["_ext"]["taxas"] = tx
     SIT = {"ON_APPROVAL": "Martelo batido, aguardando aprovação do comitente", "SOLD": "Vendido", "PAID": "Vendido e pago",
            "NOT_SOLD": "Não vendido", "NO_SALE": "Não vendido", "NOT_ON_SALE": "Não foi a leilão",
            "UNKNOWN": "Martelo batido, situação final não informada"}
@@ -699,8 +756,9 @@ def coletar_vip(ctx, db):
         lotes.append(lote_base(
             site="vip", id=lid.group(1) if lid else c["href"], url=c["href"], titulo=f"{marca} {modelo}".strip(),
             marca=marca, modelo=modelo, ano_fab=af, ano_mod=am, km=km,
-            condicao=cond if cls != "Sinistrados" else condicao_padrao(tit + " " + procedencia + " sinistro"),
-            condicao_txt=f"{cls}" + (f" · {procedencia}" if procedencia else ""), tipo_perda=procedencia,
+            # a situação real fica no campo "Procedência" da página do lote, que o robô não lê: nunca afirmar "sem sinistro"
+            condicao="a_classificar" if cls != "Sinistrados" else condicao_padrao(tit + " " + procedencia + " sinistro"),
+            condicao_txt=f"{cls}, procedência a confirmar no site",
             lance=atual if nl > 0 else None, lance_tipo=f"Lance atual ({nl})" if nl else "Sem lance",
             lance_inicial=inicial or (atual if nl == 0 else None), valor_ref=ref,
             status=status, status_txt=c["situacao"], data_leilao=data, local=uf, uf=uf,
@@ -775,6 +833,10 @@ def coletar_sold(ctx, db):
             comitente=(o.get("seller") or {}).get("name", "") if isinstance(o.get("seller"), dict) else "",
             leilao=(o.get("auction") or {}).get("desc", ""), fotos=fotos[:20], descricao=det[:700],
         ))
+        pct = num((o.get("groupOffer") or {}).get("commissionPercent"))
+        deb = num((re.search(r"D[eé]bitos em aberto:\s*R\$\s*([\d\.]+,\d{2})", det) or [None, ""])[1])
+        if pct:
+            lotes[-1]["_ext"] = {"taxas": {"pct": pct, "itens": [["Débitos em aberto", deb]] if deb else [], "origem": "site"}}
     return lotes
 
 
@@ -792,6 +854,36 @@ JS_PALACIO = r"""
           texto: c.innerText, img: c.querySelector('img.i-p-l')?.getAttribute('src') || ''};
 })
 """
+
+
+PALACIO_UF = {"juatuba": "MG", "cajamar": "SP", "salvador": "BA", "simoes filho": "BA"}
+JS_PALACIO_DET = r"""
+(html) => {
+  const d = new DOMParser().parseFromString(html, 'text/html');
+  const tx = e => (e?.textContent || '').replace(/\s+/g, ' ').trim();
+  return {linhas: [...d.querySelectorAll('.linha-descricao-detalhada')].map(tx).filter(Boolean),
+          itens: [...d.querySelectorAll('.lista-informacoes-vistoria span')].map(tx).filter(Boolean),
+          fotos: [...new Set([...d.querySelectorAll('[data-url-foto]')].map(b => b.getAttribute('data-url-foto')))],
+          grade: tx(d.querySelector('.grade-detalhes'))};
+}
+"""
+
+
+def palacio_det(page, html):
+    d = page.evaluate(JS_PALACIO_DET, html)
+    if not (d["linhas"] or d["fotos"]):
+        return None
+    txt = " / ".join(d["linhas"])
+    ver = next((s for s in d["linhas"] if re.search(r"\b(?:19|20)\d{2}\s*$", s)), "")
+    ano = re.search(r"\b((?:19|20)\d{2})(?:/((?:19|20)\d{2}))?\s*$", ver)
+    orig = re.search(r"Origem\s+(.{3,40}?)\s+Ano\b", d["grade"])
+    itens = norm(" ".join(d["itens"]))
+    e = {"obs": txt[:600], "fotos": d["fotos"][:20], "origem": orig.group(1).capitalize() if orig else "",
+         "func": "Funcionando" if re.search(r"\bfuncionando", norm(txt)) and "nao funcionando" not in norm(txt) else "",
+         "cambio": "Automático" if "cambio automatico" in itens else ""}
+    if ano:
+        e.update(versao=ver[:ano.start()].strip(" -"), ano_fab=int(ano.group(1)), ano_mod=int(ano.group(2) or ano.group(1)))
+    return e
 
 
 def coletar_palacio(ctx, db):
@@ -844,6 +936,24 @@ def coletar_palacio(ctx, db):
         nome_leilao = (re.search(r"((?:Ve[ií]culos|Carros|Autom[oó]veis)[^|]*?)(?:\s+Leil[aã]o\s+\d|\s+\d+\s+ve[ií]culo|$)", txt, re.I) or [None, txt])[1].strip()
         brutos += [dict(c, leilao_txt=nome_leilao) for c in got]
         page.wait_for_timeout(1000)
+    # página do lote: todas as fotos, versão, ano, observações e itens do checklist (uma por vez, com pausa, e guardada)
+    lidos = 0
+    for c in brutos:
+        velho = db.get(f"palacio|{c['lote_id']}", {}).get("_ext")
+        if not c["lote_id"] or velho or PESADOS.search(c["modelo"]) or MOTOS_MODELOS.search(c["modelo"]):
+            continue
+        if lidos >= CFG.get("palacio_detalhes_por_rodada", 60):
+            break
+        r = page.evaluate(JS_FETCH, [base + "auditorio_virtual/ajax/auditorio_virtual.php?opcao_log=exibir_lote_selecionado&cl_log=" + c["leilao"],
+                                     {"method": "POST", "headers": {"content-type": "application/x-www-form-urlencoded; charset=UTF-8", "x-requested-with": "XMLHttpRequest"},
+                                      "body": f"opcao=exibir_lote_selecionado&cl={c['leilao']}&codigo_lote={c['lote_id']}&registrar_visualizacao=0&usar_video_lote=0&manter_live_lote=0&url_live_preservada="}, "html"])
+        if r["status"] in (403, 429):
+            print("[palacio] site pediu pra ir mais devagar, paro os detalhes nesta rodada")
+            break
+        c["_ext"] = palacio_det(page, r["txt"])
+        lidos += 1 if c["_ext"] else 0
+        page.wait_for_timeout(1200)
+    print(f"[palacio] páginas de lote lidas: {lidos}")
     scratch.close()
     page.close()
     print(f"[palacio] {len(brutos)} lotes brutos em {len(alvo)} leilões de veículos")
@@ -871,22 +981,61 @@ def coletar_palacio(ctx, db):
         ao_vivo = bool(re.search(r"ao vivo", t, re.I))
         lotes.append(lote_base(
             site="palacio", id=c["lote_id"],
-            url=f"{base}index.php?leilao_pesquisa={c['leilao']}&txt_pesquisa_lote={lote_n}",
+            url=f"{base}auditorio_virtual/index.php?lote={c['leilao']}_{lote_n}" if lote_n else f"{base}index.php?leilao_pesquisa={c['leilao']}",
             titulo=f"{marca} {modelo}".strip(), marca=marca, modelo=modelo, ano_fab=af, ano_mod=am, combustivel=comb.title(),
             condicao=condicao_padrao(c["situacao"] + " " + c["leilao_txt"]) if re.search(r"monta|sinistr|batid|sucata", c["situacao"] + c["leilao_txt"], re.I) else "a_classificar",
             condicao_txt=f"{c['situacao']} · {c['leilao_txt']}".strip(" ·"),
             lance=num(ult.group(1)) if ult else None, lance_tipo=f"Último lance ({nl.group(1)})" if ult and nl else "Sem lance",
             lance_inicial=num(ini.group(1)) if ini else None,
             status="ao_vivo" if ao_vivo else "aberto", status_txt=f"Leilão {c['leilao']} · lote {lote_n}",
-            data_leilao=data, local=f"{local}/MG" if local else "MG", uf="MG", comitente=c["comitente"],
+            data_leilao=data, local=f"{local}/{PALACIO_UF[norm(local)]}" if norm(local) in PALACIO_UF else local, uf=PALACIO_UF.get(norm(local), ""), comitente=c["comitente"],
             leilao=c["leilao_txt"], fotos=[urllib.parse.urljoin(base, c["img"])] if c["img"] else [], descricao=modelo_txt,
         ))
+        if c.get("_ext"):
+            lotes[-1]["_ext"] = c["_ext"]
     return lotes
 
 
 # =================================================================== FILTRO
+ALERTAS = [
+    ("Incêndio", r"incendi|\bqueimad"),
+    ("Dano estrutural", r"(?<!sem )(?<!sem avarias e )danos? estrutura|longarina[^/.]{0,30}(?:danif|amass|cortad|reparad|avaria)|long (?:diant|tras|dia)"),
+    ("Circulação vedada", r"circul\w*\.? (?:vedada|proibida)"),
+    ("Sem motor ou câmbio", r"(?<!motor: )(?:sem|falta(?:ndo)?|ausencia de) (?:o )?(?:motor|cambio)\b|(?:motor|cambio): ausente"),
+    ("Airbag danificado", r"air ?bags?[^/.]{0,40}(?:danific|acionad|deflagrad|estourad)|(?:sem|faltando) air ?bag"),
+    ("Sem chave", r"\bsem (?:a )?chave"),
+    ("Recall pendente", r"recall pendente"),
+    ("Multa ou débito em aberto", r"multas? em aberto|debitos? em aberto(?!:? ?r\$ ?0,00)"),
+]
+
+
+def aplica_ext(l):
+    """Junta ao lote o que só a página de detalhe informa e revisa condição e alertas com esse texto."""
+    e = l.get("_ext") or {}
+    for k in ("versao", "km", "combustivel", "func", "obs", "chave", "local_veiculo", "origem", "ano_mod", "ano_fab", "vaga", "cambio"):
+        if e.get(k) not in (None, ""):
+            l[k] = e[k]
+    if len(e.get("fotos") or []) > len(l.get("fotos") or []):
+        l["fotos"] = e["fotos"]
+    m = re.search(r"([A-Z]{2})$", e.get("local_veiculo") or "")
+    if m:
+        l["uf_veiculo"] = m.group(1)
+    t = norm(" / ".join(str(l.get(k) or "") for k in ("condicao_txt", "descricao", "obs", "dano", "tipo_perda", "origem")))
+    if l.get("condicao") in ("sem_sinistro", "a_classificar"):
+        for cond, rx in (("grande_monta", r"\bgrande monta"), ("media_monta", r"\bmedia monta"), ("pequena_monta", r"\bpequena monta"),
+                         ("sinistro", r"recuperad\w+ (?:de )?sinistro|\bsinistrad")):
+            if re.search(rx, t):
+                l["condicao"] = cond
+                break
+    if e.get("condicao"):
+        l["condicao"] = e["condicao"]
+    l["alertas"] = [nome for nome, rx in ALERTAS if re.search(rx, t)]
+    if l.get("chave") is False and "Sem chave" not in l["alertas"]:
+        l["alertas"].append("Sem chave")
+
+
 def passa_filtro(l):
-    texto = norm(" ".join(str(l.get(k) or "") for k in ("titulo", "condicao_txt", "descricao", "dano", "tipo_perda")))
+    texto = norm(" ".join(str(l.get(k) or "") for k in ("titulo", "condicao_txt", "descricao", "dano", "tipo_perda", "obs")))
     if any(norm(p) in texto for p in CFG.get("excluir", [])):
         return False
     if l["condicao"] == "grande_monta":
@@ -924,6 +1073,12 @@ def main():
 
     ok_sites, vistos, vistos_brutos, novos = set(), set(), set(), []
     COPART_MARTELOS.clear()
+    for r in db.values():      # VIP: "Usados" e "Seminovos" não querem dizer sem sinistro
+        if r["site"] == "vip" and r.get("condicao") == "sem_sinistro":
+            r["condicao"] = "a_classificar"
+    for v in vend.lista:
+        if v["site"] == "vip" and v.get("condicao") == "sem_sinistro":
+            v["condicao"] = "a_classificar"
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context(locale="pt-BR", user_agent=UA, viewport={"width": 1400, "height": 1000})
@@ -946,6 +1101,9 @@ def main():
             for l in lotes:
                 chave = f"{l['site']}|{l['id']}"
                 vistos_brutos.add(chave)
+                if not l.get("_ext") and db.get(chave, {}).get("_ext"):
+                    l["_ext"] = db[chave]["_ext"]
+                aplica_ext(l)
                 dentro = passa_filtro(l)
                 if not dentro and chave not in db:
                     continue
@@ -1072,7 +1230,7 @@ def enriquecer(db, vend):
             proj["lance"] = max(prov, l.get("lance") or 0)
             c2 = estimar(proj, CFG)
             if c2 and c2.get("margem") is not None:
-                l["calc"].update(lance_provavel=round(proj["lance"]), lance_provavel_fonte=fonte,
+                l["calc"].update(provavel_com_taxas=c2["com_taxas"], lance_provavel=round(proj["lance"]), lance_provavel_fonte=fonte,
                                  margem_provavel=c2["margem"], custo_provavel=c2["custo_total"])
 
 

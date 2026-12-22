@@ -20,10 +20,23 @@ def regiao(uf):
     return "nordeste_norte" if uf else "SP"
 
 
-def taxa_da_descricao(texto, rotulo):
-    """Lê valores tipo 'Depósito de Bens: R$ 2.350,00' do texto de taxas do leiloeiro."""
-    m = re.search(rotulo + r"[^:]*:\s*R?\$?\s*([\d\.]+,\d{2})", texto or "", re.I)
-    return float(m.group(1).replace(".", "").replace(",", ".")) if m else None
+def _v(s):
+    return float(s.replace(".", "").replace(",", "."))
+
+
+def taxas_do_lote(l, c):
+    """Taxas cobradas pelo leiloeiro: (percentual sobre o lance, [[nome, percentual ou None, valor fixo ou None]], origem)."""
+    t = (l.get("_ext") or {}).get("taxas")
+    if t:
+        itens = [["Comissão do leiloeiro", t.get("pct") or c.get("comissao_pct", 5), None]] + [[n, None, v] for n, v in t.get("itens", [])]
+        return itens, t.get("origem", "site")
+    if l.get("site") == "sodre_santoro" and "Comiss" in (l.get("taxas") or ""):
+        itens = []
+        for nome, val, pct in re.findall(r"(Comiss[aã]o|Dep[oó]sito de Bens|Log[ií]stica e/ou Despachante|Outros D[eé]bitos)\s*:\s*(?:R\$\s*)?(?:([\d\.]+,\d{2})|([\d\.]+)\s*%)", l["taxas"], re.I):
+            itens.append([nome, float(pct) if pct else None, _v(val) if val else None])
+        return itens, "site"
+    fixo = c.get("patio_por_site", {}).get(l.get("site"), c.get("patio_padrao", 1500))
+    return [["Comissão do leiloeiro", c.get("comissao_pct", 5), None], ["Pátio e despesas", None, fixo]], "estimada"
 
 
 def estimar(l, cfg):
@@ -35,11 +48,13 @@ def estimar(l, cfg):
     if not lance:
         return None
 
-    comissao = lance * c.get("comissao_pct", 5) / 100
-    patio = taxa_da_descricao(l.get("taxas"), r"Dep[oó]sito") or c.get("patio_padrao", 1500)
-    logistica_leiloeiro = taxa_da_descricao(l.get("taxas"), r"Log[ií]stica") or 0
+    itens, origem = taxas_do_lote(l, c)
+    pct_total = sum(p for _, p, _ in itens if p)
+    comissao = lance * pct_total / 100
+    patio = sum(v for _, _, v in itens if v)
+    logistica_leiloeiro = 0
     documentacao = c.get("documentacao", 1200)
-    frete = c.get("frete_por_regiao", {}).get(regiao(l.get("uf")), 1500)
+    frete = c.get("frete_por_regiao", {}).get(regiao(l.get("uf_veiculo") or l.get("uf")), 1500)
 
     # reforma: % do valor do carro conforme a condição, ajustado pelo tipo de dano, com piso
     faixa = c.get("reforma_pct_fipe", {}).get(cond, [5, 25])
@@ -50,12 +65,16 @@ def estimar(l, cfg):
         if norm(chave) in dano:
             fator_dano = f
             break
+    if "Incêndio" in (l.get("alertas") or []):
+        fator_dano = max(fator_dano, c.get("dano_fator", {}).get("incendiado", 2.0))
     ref = base_valor or lance * 2.5
     ref_lo = max(piso, ref * faixa[0] / 100 * fator_dano)
     ref_hi = max(piso * 1.5, ref * faixa[1] / 100 * fator_dano)
     reforma_mid = (ref_lo + ref_hi) / 2
 
     fixos = comissao + patio + logistica_leiloeiro + documentacao + frete
+    out.update(taxas_itens=[[n, p, round(v, 2) if v else None] for n, p, v in itens], taxas_origem=origem, taxas_pct=pct_total,
+               com_taxas=round(lance + comissao + patio))
     out.update(comissao=round(comissao), patio=round(patio), logistica=round(logistica_leiloeiro),
                documentacao=round(documentacao), frete=round(frete), reforma_min=round(ref_lo), reforma_max=round(ref_hi),
                fator_dano=fator_dano, custo_total=round(lance + fixos + reforma_mid),
