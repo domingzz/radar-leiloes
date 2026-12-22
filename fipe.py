@@ -41,8 +41,11 @@ class Fipe:
             self.cache["regra"] = 2
         self.restantes = max_chamadas
         self.s = requests.Session()
+        self.inicio = time.time()
 
     def _get(self, url):
+        if time.time() - self.inicio > 300:
+            self.restantes = 0      # no máximo 5 minutos de FIPE por rodada
         if self.restantes <= 0:
             raise RuntimeError("limite FIPE da rodada")
         self.restantes -= 1
@@ -54,6 +57,8 @@ class Fipe:
             r.raise_for_status()
             time.sleep(0.25)
             return r.json()
+        self.restantes = 0          # o serviço pediu pausa: para por aqui e continua na próxima rodada
+        print("[fipe] serviço pediu pausa (429), continuo na próxima rodada")
         raise RuntimeError("FIPE 429")
 
     def salvar(self):
