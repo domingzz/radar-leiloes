@@ -777,57 +777,54 @@ def coletar_vip(ctx, db):
     page.on("request", on_req)
     scratch = ctx.new_page()
     brutos, vistos = [], set()
-    classes = [("Seminovos", "sem_sinistro"), ("Usados", "sem_sinistro"), ("Sinistrados", "sinistro")]
-    # uma classificação por rodada, em rodízio: cabe no ritmo que o site aceita e sobra espaço para as páginas de lote
+    # a lista vem por data, 12 por página: cada rodada lê as 2 primeiras páginas e avança um trecho do resto, até dar a volta
     est = json.loads(ESTADO_PATH.read_text()) if ESTADO_PATH.exists() else {}
-    k = est.get("vip_classe", 0) % len(classes)
-    est["vip_classe"] = k + 1
-    ESTADO_PATH.write_text(json.dumps(est))
-    todas, classes = len(classes), classes[k:k + 1]
-    feitas = 0
-    for cls, cond in classes:
-        cap.clear()
-        page.goto(f"https://www.vipleiloes.com.br/pesquisa?classificacao={cls}", wait_until="domcontentloaded", timeout=60000)
-        for _ in range(20):
-            if "body" in cap:
-                break
-            page.wait_for_timeout(1000)
-        if "body" not in cap:
-            print(f"[vip] não capturei a busca de {cls}")
-            continue
+    ini = max(3, est.get("vip_pagina", 3))
+    paginas = [1, 2] + list(range(ini, ini + CFG.get("vip_paginas", 8)))
+    bloqueado, fim, lida = False, False, ini - 1
+    page.goto("https://www.vipleiloes.com.br/pesquisa", wait_until="domcontentloaded", timeout=60000)
+    for _ in range(20):
+        if "body" in cap:
+            break
+        page.wait_for_timeout(1000)
+    if "body" not in cap:
+        print("[vip] não capturei a busca")
+        paginas = []
+    else:
         hdr = {k: v for k, v in cap["headers"].items() if k.lower() in ("content-type", "x-requested-with", "requestverificationtoken")}
         corpo = re.sub(r"Filtro\.ValorAte=[^&]*", f"Filtro.ValorAte={int(CFG.get('lance_max', 40000))}", cap["body"])
-        limite = CFG.get("vip_paginas", 8)
-        bloqueado = False
-        for pnum in range(1, limite + 1):
-            r = page.evaluate(JS_FETCH, [f"/pesquisa?SortOrder=DataInicio&pageNumber={pnum}&handler=pesquisar",
-                                         {"method": "POST", "headers": hdr, "body": corpo}, "html"])
-            if r["status"] == 429:
-                print(f"[vip] site pediu pra ir mais devagar (429) em {cls} pág {pnum} — paro a VIP nesta rodada")
-                bloqueado = True
-                break
-            if r["status"] != 200:
-                print(f"[vip] {cls} pág {pnum}: HTTP {r['status']}")
-                break
-            scratch.set_content(f"<base href='https://www.vipleiloes.com.br/'>{r['txt']}", wait_until="domcontentloaded")
-            got = [c for c in scratch.evaluate(JS_VIP) if c["href"]]
-            novos_pg = [c for c in got if c["href"] not in vistos]
-            if not novos_pg:
-                break
-            for c in novos_pg:
-                vistos.add(c["href"])
-                brutos.append((cls, cond, c))
-            page.wait_for_timeout(CFG.get("vip_pausa_ms", 9000))
-        if bloqueado:
+    for pnum in paginas:
+        r = page.evaluate(JS_FETCH, [f"/pesquisa?SortOrder=DataInicio&pageNumber={pnum}&handler=pesquisar",
+                                     {"method": "POST", "headers": hdr, "body": corpo}, "html"])
+        if r["status"] == 429:
+            print(f"[vip] site pediu pra ir mais devagar (429) na pág {pnum}, paro a VIP nesta rodada")
+            bloqueado = True
             break
-        feitas += 1
-    if feitas < todas:
+        if r["status"] != 200:
+            print(f"[vip] pág {pnum}: HTTP {r['status']}")
+            break
+        scratch.set_content(f"<base href='https://www.vipleiloes.com.br/'>{r['txt']}", wait_until="domcontentloaded")
+        novos_pg = [c for c in scratch.evaluate(JS_VIP) if c["href"] and c["href"] not in vistos]
+        if not novos_pg:
+            fim = pnum > 2
+            break
+        for c in novos_pg:
+            vistos.add(c["href"])
+            brutos.append(c)
+        lida = max(lida, pnum)
+        page.wait_for_timeout(CFG.get("vip_pausa_ms", 9000))
+    if paginas:
+        est["vip_pagina"] = 3 if fim else lida + 1
+        est.pop("vip_classe", None)
+        ESTADO_PATH.write_text(json.dumps(est))
+        print(f"[vip] páginas 1-2 e {ini}-{lida}" + (", cheguei ao fim da lista, recomeço na próxima" if fim else ""))
+    if not (fim and ini == 3):
         PARCIAIS.add("vip")
     scratch.close()
     print(f"[vip] {len(brutos)} lotes brutos")
 
     lotes = []
-    for cls, cond, c in brutos:
+    for c in brutos:
         tit = c["titulo"]
         m = re.search(r"\s-\s*(\d{4})/(\d{4})\s*$", tit)
         af, am = (int(m.group(1)), int(m.group(2))) if m else (None, None)
@@ -850,8 +847,7 @@ def coletar_vip(ctx, db):
             site="vip", id=lid.group(1) if lid else c["href"], url=c["href"], titulo=f"{marca} {modelo}".strip(),
             marca=marca, modelo=modelo, ano_fab=af, ano_mod=am, km=km,
             # a situação real fica no campo "Procedência" da página do lote: até ela ser lida, nunca afirmar "sem sinistro"
-            condicao="a_classificar" if cls != "Sinistrados" else condicao_padrao(tit + " " + procedencia + " sinistro"),
-            condicao_txt=f"{cls}, procedência a confirmar no site",
+            condicao="a_classificar", condicao_txt="Procedência a confirmar no site",
             lance=atual if nl > 0 else None, lance_tipo=f"Lance atual ({nl})" if nl else "Sem lance",
             lance_inicial=inicial or (atual if nl == 0 else None), valor_ref=ref,
             status=status, status_txt=c["situacao"], data_leilao=data, local=uf, uf=uf,
@@ -939,7 +935,8 @@ def vip_detalhes(page, lotes, db):
     agora = AGORA.strftime("%Y-%m-%d %H:%M")
     passou = (AGORA - dt.timedelta(hours=3)).strftime("%Y-%m-%d %H:%M")
     vistos = {l["id"] for l in lotes}
-    lido = lambda x: (x.get("_ext") or {}).get("v") == 4
+    vence = (AGORA - dt.timedelta(days=5)).strftime("%Y-%m-%d %H:%M")
+    lido = lambda x: (x.get("_ext") or {}).get("v") == 4 and (x["_ext"].get("lido") or HOJE) > vence
     futuros = [l for l in lotes if passa_filtro(l) and not lido(db.get(f"vip|{l['id']}", {}))]
     futuros += [r for r in db.values() if r["site"] == "vip" and r["id"] not in vistos and r.get("status") != "encerrado" and not r.get("fora_filtro") and not lido(r)]
     futuros = sorted((l for l in futuros if (l.get("data_leilao") or "9") > agora), key=lambda l: l.get("data_leilao") or "9")
@@ -964,7 +961,9 @@ def vip_detalhes(page, lotes, db):
             antigas = set((l.get("_ext") or {}).get("fotos") or [])
             e = l["_ext"] = vip_ext(d)
             capa = [f for f in (l.get("fotos") or [])[:1] if f not in antigas and not f.endswith(".png")]
-            e["fotos"] = (capa + e["fotos"])[:20]          # a capa da listagem não vence
+            unicas = {re.split(r"%3F|\?", f, flags=re.I)[0]: f for f in reversed(capa + e["fotos"])}      # mesma foto com duas assinaturas
+            e["fotos"] = list(reversed(unicas.values()))[:20]
+            e["lido"] = HOJE
             for k, v in (("com procedência", e["origem"]), ("com observações", e["obs"]), ("com FIPE", e["valor_ref"])):
                 cont[k] += bool(v)
             cont["fotos"] += len(e["fotos"])
@@ -1250,7 +1249,7 @@ def aplica_ext(l):
     if e.get("hora") and (l.get("data_leilao") or "").endswith("00:00"):
         l["data_leilao"] = l["data_leilao"][:10] + " " + e["hora"]
     if e.get("origem"):
-        l["condicao_txt"] = (l.get("condicao_txt") or "").replace(", procedência a confirmar no site", "")
+        l["condicao_txt"] = (l.get("condicao_txt") or "").replace("Procedência a confirmar no site", "")
     m = re.search(r"([A-Z]{2})$", e.get("local_veiculo") or "")
     if m:
         l["uf_veiculo"] = m.group(1)
@@ -1322,10 +1321,12 @@ def main():
         if r["site"] == "vip" and e.get("v") == 3:      # fotos sem assinatura não abrem: tira, e a página é lida de novo se o lote ainda estiver ativo
             r["fotos"] = [f for f in r["fotos"] if f not in e["fotos"]]
             e["fotos"], e["condicao"] = [], vip_condicao(e["origem"], e["obs"])
-        if r["site"] == "vip" and r.get("condicao") == "sem_sinistro" and not r.get("_ext"):
+        if r["site"] == "vip" and re.match(r"Seminovos|Usados|Sinistrados", r.get("condicao_txt") or ""):      # rótulo antigo, não era do carro
+            r["condicao_txt"] = "" if e.get("origem") else "Procedência a confirmar no site"
+        if r["site"] == "vip" and r.get("condicao") != "a_classificar" and not r.get("_ext"):
             r["condicao"] = "a_classificar"
     for v in vend.lista:
-        if v["site"] == "vip" and v.get("condicao") == "sem_sinistro":
+        if v["site"] == "vip" and v.get("confianca") != "alta":
             v["condicao"] = "a_classificar"
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
