@@ -335,46 +335,45 @@ JS_FREITAS_DET = r"""
   return {local: g(/Local do leil[aã]o:\s*([^\n]+)/i), patio: g(/P[aá]tio:\s*([^\n]+)/i),
           completa: g(/Descri[cç][aã]o completa:\s*([^\n]+)/i), obs: g(/participar do leil[aã]o:\s*([\s\S]{0,900})/i),
           info: g(/Informa[cç][oõ]es importantes:\s*([\s\S]{0,1200}?)Abertura p\/ lances/i), retirada: g(/Visita[cç][aã]o\/Retirada:\s*([^\n]+)/i),
-          inicial: g(/R\$\s*([\d\.,]+)\s*\n?\s*Lance Inicial/i), fotos,
-          maior: g(/Maior lance:?\s*R\$\s*([\d\.,]+)/i), quando: g(/Maior lance[\s\S]{0,250}?Data:\s*([\d\/]+ [\d:]+)/i),
-          sit: (t.split('\n').map(s => s.trim()).find(s => /^(VENDIDO|CONDICIONAL|N[AÃ]O VENDIDO|SEM LANCES?|RETIRADO|CANCELADO|ENCERRADO|REPASSE|ABERTO|EM LEIL[AÃ]O|AO VIVO|SUSPENSO)$/i.test(s)) || '')};
+          inicial: g(/R\$\s*([\d\.,]+)\s*\n?\s*Lance Inicial/i), fotos};
 }
 """
 
 
 def freitas_resultados(page, db, abertos):
-    """Lote que já passou pelo pregão: a página pública dele mostra VENDIDO/CONDICIONAL, o maior lance e a hora."""
+    """Lote que já passou pelo pregão: situação (VENDIDO/CONDICIONAL...) e maior lance, nas consultas que a página pública do lote usa."""
     agora = AGORA.strftime("%Y-%m-%d %H:%M")
     pos = [r for r in db.values() if r["site"] == "freitas" and not r.get("martelo") and r.get("data_leilao") and r["data_leilao"] < agora
            and r["id"] not in abertos and pode_tentar(r)]
     pos.sort(key=lambda r: r.get("_martelo_tentativas", 0))
     pos = pos[:CFG.get("freitas_resultados_por_rodada", 120)]
-    htmls = page.evaluate(JS_FETCH_MUITOS, [[r["url"] for r in pos], 2]) if pos else {}
-    det, sem_valor = {}, []
+    base = "https://www.freitasleiloeiro.com.br/Leiloes/"
+    par = lambda r: "leilaoId={}&loteNumero={}".format(*r["id"].split("-"))
+    u_st = {r["id"]: f"{base}RetornarLoteStatus?{par(r)}" for r in pos}
+    u_mx = {r["id"]: f"{base}RetornarMaiorLanceLote?{par(r)}&modeloRecebePropostas=False" for r in pos}
+    r_st = page.evaluate(JS_FETCH_MUITOS, [list(u_st.values()), 2]) if pos else {}
+    sits = {}
     for r in pos:
-        h = htmls.get(r["url"]) or ""
-        if not h or "Verificação de segurança" in h:
-            continue
-        det[r["id"]] = d = page.evaluate(JS_FREITAS_DET, h)
-        if d["sit"] and not d["maior"] and norm(d["sit"]) != "aberto":
-            sem_valor.append(r)
-    maior = lambda r: r["url"].replace("LoteDetalhes", "RetornarMaiorLanceLote") + "&modeloRecebePropostas=False"
-    extra = page.evaluate(JS_FETCH_MUITOS, [[maior(r) for r in sem_valor], 2]) if sem_valor else {}
-    if sem_valor:
-        print("[freitas] amostra maior lance: " + re.sub(r"\s+", " ", extra.get(maior(sem_valor[0])) or "")[:500])
+        try:
+            sits[r["id"]] = json.loads(r_st.get(u_st[r["id"]]) or "{}")["message"]["nome"]
+        except Exception:
+            pass
+    final = lambda st: re.search(r"vendid|condicional|sem lance|retirad|cancelad|encerrad|repasse", st)
+    r_mx = page.evaluate(JS_FETCH_MUITOS, [[u_mx[i] for i, n in sits.items() if final(norm(n))], 2]) if sits else {}
     nm, cont = 0, {}
     for r in pos:
-        d = det.get(r["id"])
-        anota_tentativa(r)
-        if not d:
-            continue
-        if not d["maior"] and extra.get(maior(r)):
-            d.update({k: v for k, v in page.evaluate(JS_FREITAS_DET, extra[maior(r)]).items() if k in ("maior", "quando") and v})
-        st = norm(d["sit"])
+        st = norm(sits.get(r["id"]))
         cont[st or "?"] = cont.get(st or "?", 0) + 1
-        if not st or st in ("aberto", "em leilao", "ao vivo", "suspenso"):
+        if st and not final(st):
+            r["_martelo_prox"] = (AGORA + dt.timedelta(minutes=20)).strftime("%Y-%m-%d %H:%M")   # ainda não foi a pregão: não gasta tentativa
             continue
-        lance, q = num(d["maior"]), re.match(r"(\d\d)/(\d\d)/(\d{4}) (\d\d:\d\d(?::\d\d)?)", d["quando"] or "")
+        anota_tentativa(r)
+        if not st:
+            continue
+        h = r_mx.get(u_mx[r["id"]]) or ""
+        mv, mq = re.search(r'hdMaiorLance"\s+value="([\d\.]+)', h), re.search(r"(\d\d/\d\d/\d{4} \d\d:\d\d(?::\d\d)?)", h)
+        d = {"maior": float(mv.group(1)) if mv else 0, "quando": mq.group(1) if mq else "", "sit": sits[r["id"]]}
+        lance, q = d["maior"], re.match(r"(\d\d)/(\d\d)/(\d{4}) (\d\d:\d\d(?::\d\d)?)", d["quando"] or "")
         hora = f"{q.group(3)}-{q.group(2)}-{q.group(1)} {q.group(4)}" if q else ""
         sit = {"vendido": "Vendido", "condicional": "Condicional (depende do comitente)", "nao vendido": "Não vendido"}.get(st, d["sit"].capitalize())
         r["status"] = "encerrado"
@@ -389,7 +388,7 @@ def freitas_resultados(page, db, abertos):
         else:
             r["martelo"] = {"valor": None, "situacao": sit, "lss": st, "visto": HOJE, "hora": hora}
             r["status_txt"] = sit + (f", maior lance {lance:,.0f}".replace(",", ".") if lance else ", sem lance")
-    print(f"[freitas] resultados lidos: {sum(cont.values())}/{len(pos)} {cont}, {nm} com valor")
+    print(f"[freitas] resultados: {cont}, {nm} com valor")
 
 
 def coletar_freitas(ctx, db):
