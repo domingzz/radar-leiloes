@@ -1008,7 +1008,7 @@ def coletar_palacio(ctx, db):
             page.wait_for_timeout(1000)
         got = []
         if "body" in cap:
-            for pag in range(0, 40):
+            for pag in range(0, 480, 8):      # "paginacao" é a posição do primeiro lote, de 8 em 8
                 corpo = re.sub(r"paginacao=\d+", f"paginacao={pag}", cap["body"])
                 corpo = re.sub(r"total_paginas=\d+", "total_paginas=99", corpo)
                 r = page.evaluate(JS_FETCH, [cap["url"], {"method": "POST", "headers": {"content-type": "application/x-www-form-urlencoded; charset=UTF-8",
@@ -1018,7 +1018,9 @@ def coletar_palacio(ctx, db):
                 if not novos_pg:
                     break
                 got += novos_pg
-                page.wait_for_timeout(2500)
+                if len(novos_pg) < 8:
+                    break
+                page.wait_for_timeout(2000)
         if not got:   # plano B: o que estiver renderizado na página
             try:
                 page.wait_for_selector("article.resultado-lote-card", timeout=15000)
@@ -1027,6 +1029,7 @@ def coletar_palacio(ctx, db):
                 print(f"[palacio] leilão {lid} sem lotes visíveis")
         nome_leilao = (re.search(r"((?:Ve[ií]culos|Carros|Autom[oó]veis)[^|]*?)(?:\s+Leil[aã]o\s+\d|\s+\d+\s+ve[ií]culo|$)", txt, re.I) or [None, txt])[1].strip()
         nome_leilao = re.sub(r"\s+e\s+sucatas?\b", "", nome_leilao, flags=re.I)      # a situação de cada lote diz se é sucata
+        print(f"[palacio] leilão {lid}: {len(got)} lotes · {txt[:110]}")
         brutos += [dict(c, leilao_txt=nome_leilao) for c in got]
         page.wait_for_timeout(1000)
     # página do lote: todas as fotos, versão, ano, observações e itens do checklist (uma por vez, com pausa, e guardada)

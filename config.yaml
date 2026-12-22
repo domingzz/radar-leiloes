@@ -106,4 +106,4 @@ lance_provavel_pct_fipe:
 # ritmo mínimo por site, em horas (a VIP responde 429 quando é consultada demais)
 intervalo_minimo_horas:
   vip: 2.8
-  palacio: 1.8
+  palacio: 2.8
