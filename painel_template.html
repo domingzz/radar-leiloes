@@ -416,7 +416,7 @@ const fipeDe=l=>FIPE_MINHA[chave(l)]||l.fipe||l.valor_ref||0;
 const pctFipe=l=>{const f=fipeDe(l),v=valor(l);return f&&v?Math.round(100*v/f):0};
 const fipeTag=l=>FIPE_MINHA[chave(l)]?'ajustada':l.fipe_tipo==='aproximada'?'aprox.':'';
 const longe=l=>l.uf_veiculo&&l.uf&&l.uf_veiculo!==l.uf?l.local_veiculo:'';
-const labLance=l=>l.lance_tipo==='Martelo'?'Martelo':l.lance?'Lance atual':l.lance_inicial?'Lance inicial':'Sem lance';
+const labLance=l=>l.lance_tipo==='Martelo'?'Martelo':l.lance&&l.status==='encerrado'?'Último lance visto':l.lance?'Lance atual':l.lance_inicial?'Lance inicial':'Sem lance';
 function linha(l,i){
   const f=l.fotos||[],w=quando(l.data_leilao),off=l.status==='encerrado',c=l.calc||{},v=valor(l);
   const fatos=[anoTxt(l)&&`<span><b>${anoTxt(l)}</b></span>`,l.km&&`<span>${Math.round(l.km).toLocaleString('pt-BR')} km</span>`,l.dano&&`<span>Dano ${esc(l.dano.toLowerCase())}</span>`].filter(Boolean).join('');
@@ -434,7 +434,7 @@ function linha(l,i){
     <div class="valores">
       <div><div class="lab">${labLance(l)}</div><div class="lance num">${v?brl(v):'A definir'}</div></div>
       ${off&&l.lance_tipo==='Martelo'&&c.com_taxas?`<div class="prov"><b>${brl(c.com_taxas)}</b> com taxas${c.taxas_origem==='site'?'':' (estimadas)'}</div>`:''}
-      <div class="fipe">${fipeDe(l)?`FIPE <b class="num">${brl(fipeDe(l))}</b>${fipeTag(l)?` ${fipeTag(l)}`:''}${pctFipe(l)?`, ${off?'fechou':'está'} em ${pctFipe(l)}%`:''}`:'FIPE não encontrada'}</div>
+      <div class="fipe">${fipeDe(l)?`FIPE <b class="num">${brl(fipeDe(l))}</b>${fipeTag(l)?` ${fipeTag(l)}`:''}${pctFipe(l)?`, ${l.lance_tipo==='Martelo'?'fechou':off?'parou':'está'} em ${pctFipe(l)}%`:''}`:'FIPE não encontrada'}</div>
       ${!off&&c.lance_provavel?`<div class="prov">Deve fechar perto de <b>${mil(c.lance_provavel)}</b></div>`:''}
       ${etiqueta(l)}
     </div></article>`;
