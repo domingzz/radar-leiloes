@@ -294,7 +294,7 @@ tr.abre li{display:flex;gap:12px;justify-content:space-between;padding:4px 0;bor
       <div class="fg"><span>Ano-modelo</span><div class="dupla"><input type="number" id="anoMin" placeholder="De" min="1990" max="2030" aria-label="Ano-modelo de"><input type="number" id="anoMax" placeholder="Até" min="1990" max="2030" aria-label="Ano-modelo até"></div></div>
       <div class="fg"><label for="max">Lance até (R$)</label><input type="number" id="max" step="1000" min="0"></div>
       <div class="fg"><label for="mmin">Margem provável a partir de (R$)</label><input type="number" id="mmin" step="1000"></div>
-      <div class="fg"><span>Pátio do leilão</span><span class="sel-resumo" id="pt-resumo">Todos os pátios</span>
+      <div class="fg"><span>Onde está o carro</span><span class="sel-resumo" id="pt-resumo">Todos os pátios</span>
         <div class="patios"><input type="search" id="pt-busca" placeholder="Buscar cidade ou pátio" aria-label="Buscar pátio"><div id="pt-lista"></div></div>
         <button class="lnk" id="pt-limpar" hidden>Limpar pátios</button></div>
       <div class="fg"><label for="site">Leiloeiro</label><select id="site"><option value="">Todos</option></select></div>
@@ -415,7 +415,7 @@ const alertas=l=>(l.alertas||[]).map(a=>`<span class="alerta">${esc(a)}</span>`)
 const fipeDe=l=>FIPE_MINHA[chave(l)]||l.fipe||l.valor_ref||0;
 const pctFipe=l=>{const f=fipeDe(l),v=valor(l);return f&&v?Math.round(100*v/f):0};
 const fipeTag=l=>FIPE_MINHA[chave(l)]?'ajustada':l.fipe_tipo==='aproximada'?'aprox.':'';
-const longe=l=>l.local_veiculo&&norm(l.local_veiculo)!==norm(l.local)?l.local_veiculo:'';
+const longe=l=>l.uf_veiculo&&l.uf&&l.uf_veiculo!==l.uf?l.local_veiculo:'';
 const labLance=l=>l.lance_tipo==='Martelo'?'Martelo':l.lance?'Lance atual':l.lance_inicial?'Lance inicial':'Sem lance';
 function linha(l,i){
   const f=l.fotos||[],w=quando(l.data_leilao),off=l.status==='encerrado',c=l.calc||{},v=valor(l);
@@ -501,7 +501,7 @@ $('m-modelos').onclick=e=>{if(e.target.id==='m-modelos')$('m-modelos').classList
 /* gaveta do lote */
 function abrir(i){
   atual=shown[i];fotoK=0;const l=atual,c=l.calc||{},m=l.mercado,w=quando(l.data_leilao),off=l.status==='encerrado',fm=FIPE_MINHA[chave(l)];
-  const ficha=[['Ano',anoTxt(l)],['Km',l.km?Math.round(l.km).toLocaleString('pt-BR')+' km':''],['Leilão em',l.local||l.uf],['Carro está em',l.local_veiculo],['Condição',COND[l.condicao]||l.condicao_txt],['No site consta',l.condicao_txt&&norm(l.condicao_txt)!==norm(COND[l.condicao]||'')?l.condicao_txt:''],
+  const ficha=[['Ano',anoTxt(l)],['Km',l.km?Math.round(l.km).toLocaleString('pt-BR')+' km':''],['Pátio',l.local||l.uf],['Carro está em',longe(l)],['Condição',COND[l.condicao]||l.condicao_txt],['No site consta',l.condicao_txt&&norm(l.condicao_txt)!==norm(COND[l.condicao]||'')?l.condicao_txt:''],
     ['Dano',l.dano],['Origem',l.tipo_perda],['Funcionamento',l.func],['Chave',l.chave===true?'Sim':l.chave===false?'Não':''],['Câmbio',l.cambio],['Cor',l.cor],['Combustível',l.combustivel],['Vaga no pregão',l.vaga],['Comitente',l.comitente],
     ['FIPE',fm?`${brl(fm)} (ajustada por você)`:l.fipe?`${brl(l.fipe)} (${l.fipe_tipo==='leiloeiro'?'informada pelo leiloeiro':l.fipe_tipo==='exata'?'versão exata':'aproximada'})`:''],
     ['FIPE do leiloeiro',fm&&l.valor_ref?brl(l.valor_ref):'']].filter(x=>x[1]);

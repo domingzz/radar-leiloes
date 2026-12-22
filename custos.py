@@ -57,8 +57,10 @@ def estimar(l, cfg):
     frete = c.get("frete_por_regiao", {}).get(regiao(l.get("uf_veiculo") or l.get("uf")), 1500)
 
     # reforma: % do valor do carro conforme a condição, ajustado pelo tipo de dano, com piso
-    faixa = c.get("reforma_pct_fipe", {}).get(cond, [5, 25])
-    piso = c.get("reforma_minima", {}).get(cond, 1000)
+    # "sem sinistro" com dano estrutural anotado pelo leiloeiro não é reforma de 1 a 4%: usa a faixa de sinistro
+    cr = "sinistro" if "Dano estrutural" in (l.get("alertas") or []) and cond in ("sem_sinistro", "a_classificar", "pequena_monta") else cond
+    faixa = c.get("reforma_pct_fipe", {}).get(cr, [5, 25])
+    piso = c.get("reforma_minima", {}).get(cr, 1000)
     fator_dano = 1.0
     dano = norm(l.get("dano"))
     for chave, f in c.get("dano_fator", {}).items():

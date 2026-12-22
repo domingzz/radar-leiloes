@@ -347,7 +347,9 @@ def coletar_freitas(ctx, db):
         partes = [p.strip() for p in desc.split(",")]
         p0 = re.sub(r"^(I|IMP)/", "", partes[0].strip())
         mm = p0.split("/", 1)
-        marca, modelo = (mm[0].title(), mm[1].upper()) if len(mm) == 2 else ("", partes[0].upper())
+        if len(mm) == 1 and " " in p0:       # importado: 'I/PEUGEOT 408 ALLURE'
+            mm = p0.split(" ", 1)
+        marca, modelo = (mm[0].title(), mm[1].upper()) if len(mm) == 2 else ("", p0.upper())
         anos = re.search(r"\b(\d{2})/(\d{2})\b", desc)
         af, am = (2000 + int(anos.group(1)), 2000 + int(anos.group(2))) if anos else (None, None)
         st = norm(c["status"])
@@ -376,7 +378,7 @@ def coletar_freitas(ctx, db):
             for k in ("local", "uf", "descricao", "taxas", "condicao", "lance_inicial"):
                 l[k] = antigo.get(k) if antigo.get(k) is not None else l[k]
             l["_det"] = antigo["_det"]
-            if antigo["_det"] != 2:
+            if antigo["_det"] != 3:
                 refazer.append(l)      # detalhe antigo, sem taxas nem observações completas
         else:
             faltam_det.append(l)
@@ -403,7 +405,7 @@ def coletar_freitas(ctx, db):
             obs = ""
         # corta o texto jurídico padrão, que cita sinistro e monta em todo lote
         obs = re.split(r"VE[IÍ]CULO VENDIDO NO ESTADO|A CONCRETIZA[CÇ][AÃ]O|O COMPRADOR DECLARA|A ENTREGA DO ATPV|SEM GARANTIAS|Lance Inicial", obs, flags=re.I)[0].strip(" /-")
-        itens = [[n.strip().capitalize(), num(v)] for n, v in re.findall(r"(Despesas?[^;R]*?) no valor de R\$\s*([\d\.]+,\d{2})", info, re.I)]
+        itens = [[n.strip().capitalize(), num(v)] for n, v in re.findall(r"(Despesas?(?:(?! no valor)[^;])*?) no valor de R\$\s*([\d\.]+,\d{2})", info, re.I)]
         pct = re.search(r"(\d+(?:[\.,]\d+)?)\s*% referente [àa] comiss", info, re.I)
         l["_ext"] = {"obs": obs, "local_veiculo": cidade_uf(d["retirada"])}
         if itens or pct:
@@ -413,8 +415,8 @@ def coletar_freitas(ctx, db):
             l["condicao"] = condicao_padrao(l["condicao_txt"] + " " + obs)
         if l["lance_inicial"] is None:
             l["lance_inicial"] = num(d["inicial"])
-        l["_det"] = 2
-    print(f"[freitas] detalhes baixados: {sum(1 for l in faltam_det if l.get('_det') == 2)}/{len(faltam_det)}")
+        l["_det"] = 3
+    print(f"[freitas] detalhes baixados: {sum(1 for l in faltam_det if l.get('_det') == 3)}/{len(faltam_det)}")
 
     # galeria: uma chamada por vez, com pausa; para se o site pedir verificação
     ok = 0
@@ -942,17 +944,23 @@ def coletar_palacio(ctx, db):
         velho = db.get(f"palacio|{c['lote_id']}", {}).get("_ext")
         if not c["lote_id"] or velho or PESADOS.search(c["modelo"]) or MOTOS_MODELOS.search(c["modelo"]):
             continue
-        if lidos >= CFG.get("palacio_detalhes_por_rodada", 60):
+        if lidos >= CFG.get("palacio_detalhes_por_rodada", 30):
             break
-        r = page.evaluate(JS_FETCH, [base + "auditorio_virtual/ajax/auditorio_virtual.php?opcao_log=exibir_lote_selecionado&cl_log=" + c["leilao"],
-                                     {"method": "POST", "headers": {"content-type": "application/x-www-form-urlencoded; charset=UTF-8", "x-requested-with": "XMLHttpRequest"},
-                                      "body": f"opcao=exibir_lote_selecionado&cl={c['leilao']}&codigo_lote={c['lote_id']}&registrar_visualizacao=0&usar_video_lote=0&manter_live_lote=0&url_live_preservada="}, "html"])
-        if r["status"] in (403, 429):
-            print("[palacio] site pediu pra ir mais devagar, paro os detalhes nesta rodada")
+        n = next((re.sub(r"\D", "", x) for x in c["ids"] if x.lower().startswith("lote")), "")
+        if not n:
+            continue
+        r = page.goto(f"{base}auditorio_virtual/index.php?lote={c['leilao']}_{n}", wait_until="domcontentloaded", timeout=45000)
+        if r and r.status >= 400:
+            print(f"[palacio] página de lote respondeu {r.status}, paro os detalhes nesta rodada")
             break
-        c["_ext"] = palacio_det(page, r["txt"])
+        try:
+            page.wait_for_selector(".miniatura-foto-lote, .linha-descricao-detalhada", timeout=12000)
+        except Exception:
+            print("[palacio] página de lote não carregou os dados, paro os detalhes nesta rodada")
+            break
+        c["_ext"] = palacio_det(page, page.content())
         lidos += 1 if c["_ext"] else 0
-        page.wait_for_timeout(1200)
+        page.wait_for_timeout(3000)
     print(f"[palacio] páginas de lote lidas: {lidos}")
     scratch.close()
     page.close()
@@ -1034,7 +1042,14 @@ def aplica_ext(l):
         l["alertas"].append("Sem chave")
 
 
+SO_MOTO = re.compile(r"^(?:yamaha|bajaj|jtz|haojue|shineray|traxx|wuyang|dafra|kawasaki|harley|triumph|royal|kasinski|sundown|voltz|avelloz|ducati|ktm|zontes|sr|muuv)\b|"
+                     r"^honda (?:pop|cb ?\d|cbr|cbx|cg|biz|nxr|nx|bros|pcx|xre|elite|adv|sh ?\d|lead|crf|xl|nc ?\d|hornet|c ?100)|"
+                     r"^bmw (?:[gfrs] ?\d{3,4}|c ?\d{3})|^suzuki (?:gsx|gsr|burgman|intruder|v-?strom|yes|en ?125|dr)")
+
+
 def passa_filtro(l):
+    if SO_MOTO.search(norm(l.get("titulo"))):
+        return False
     texto = norm(" ".join(str(l.get(k) or "") for k in ("titulo", "condicao_txt", "descricao", "dano", "tipo_perda", "obs")))
     if any(norm(p) in texto for p in CFG.get("excluir", [])):
         return False
@@ -1177,6 +1192,8 @@ def enriquecer(db, vend):
         r = db.get(f"{v['site']}|{v['id']}")
         if r and r.get("valor_ref"):
             v["fipe"] = round(r["valor_ref"])
+    for l in db.values():
+        aplica_ext(l)
     fipe = Fipe(CFG.get("fipe_chamadas_por_rodada", 600))
     prioridade = {"pequena_monta": 0, "media_monta": 0, "sinistro": 1, "a_classificar": 2, "sem_sinistro": 3}
     # primeiro quem não tem FIPE; depois quem tem só a antiga (sem tipo) ou aproximada e ganhou versão

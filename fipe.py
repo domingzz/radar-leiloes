@@ -19,6 +19,15 @@ def tokens(s):
     return [t for t in re.split(r"[^a-z0-9\.]+", norm(s)) if t and t not in ("de", "c", "p", "mec", "aut")]
 
 
+def limpa_modelo(s):
+    """Nomes abreviados dos leiloeiros: 'NOVO GOL 1.0L' -> 'gol 1.0'; 'COBALT 18A ELI' -> 'cobalt 1.8 eli'; 'TIGGO7' -> 'tiggo 7'."""
+    s = re.sub(r"^(?:novo|nova|new)\s+", "", norm(s))
+    s = re.sub(r"^([a-z]{4,})(\d{1,2})\b", r"\1 \2", s)          # tiggo7
+    s = re.sub(r"^(\d{3})(?=[a-z]{2})", r"\1 ", s)                   # 307sd, 207passion
+    s = re.sub(r"\b([1-6]\.\d)[a-z]{1,2}\b", r"\1", s)          # 1.0l, 1.4mt
+    return re.sub(r"(?<=\s)([1-3])([0-9])(?:a|s|t|m|l|mt|at|sv|tsi)\b", r"\1.\2", s)   # 18a, 10s, 16t
+
+
 class Fipe:
     def __init__(self, max_chamadas=300):
         self.cache = json.loads(CACHE_PATH.read_text(encoding="utf-8")) if CACHE_PATH.exists() else {}
@@ -27,6 +36,9 @@ class Fipe:
         self.cache.setdefault("anos", {})
         self.cache.setdefault("precos", {})
         self.cache.setdefault("lotes", {})
+        if self.cache.get("regra") != 2:      # regra de busca mudou: tenta de novo quem tinha ficado sem FIPE
+            self.cache["lotes"] = {k: v for k, v in self.cache["lotes"].items() if v}
+            self.cache["regra"] = 2
         self.restantes = max_chamadas
         self.s = requests.Session()
 
@@ -76,13 +88,14 @@ class Fipe:
             if str(cm) not in self.cache["modelos"]:
                 self.cache["modelos"][str(cm)] = self._get(f"{API}/marcas/{cm}/modelos")["modelos"]
             mods = self.cache["modelos"][str(cm)]
-            tk = tokens(f"{modelo} {versao}")
+            texto = limpa_modelo(modelo) + " " + re.sub(r"\b([1-6]\.\d)[a-z]{1,2}\b", r"\1", norm(versao))
+            tk = tokens(texto)
             if not tk:
                 self.cache["lotes"][chave] = None
                 return None, "modelo vazio", ""
             base = tk[0]
             extras = set(tk[1:])
-            mot = re.search(r"\b([1-6]\.[0-9])\b", f"{norm(modelo)} {norm(versao)}")
+            mot = re.search(r"\b([1-6]\.[0-9])\b", texto)
             mot = mot.group(1) if mot else ""
             cands = []
             for m in mods:
@@ -99,13 +112,19 @@ class Fipe:
             empatados = [c for c in cands if c[0] == melhor]
             exata = melhor >= 3 and len(empatados) == 1
             precos, nomes = [], []
-            for score, _, m in empatados[:1 if exata else 3]:
+            # as mais parecidas podem não existir nesse ano: segue descendo a lista (até 14) até achar as do ano certo
+            nota = None
+            for score, _, m in cands[:14]:
+                if precos and (exata or len(precos) >= 3 or score != nota):
+                    break
                 ka = f"{cm}|{m['codigo']}"
                 if ka not in self.cache["anos"]:
                     self.cache["anos"][ka] = self._get(f"{API}/marcas/{cm}/modelos/{m['codigo']}/anos")
                 a = next((x for x in self.cache["anos"][ka] if str(x["codigo"]).startswith(str(ano))), None)
                 if not a:
+                    exata = False
                     continue
+                nota = score
                 kp = f"{ka}|{a['codigo']}"
                 if kp not in self.cache["precos"]:
                     p = self._get(f"{API}/marcas/{cm}/modelos/{m['codigo']}/anos/{a['codigo']}")
