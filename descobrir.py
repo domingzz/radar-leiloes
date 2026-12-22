@@ -1,4 +1,3 @@
-"""Diagnóstico temporário: o que cada site mostra na página de um lote (2 lotes por site)."""
 import json, re
 from playwright.sync_api import sync_playwright
 import robo
@@ -9,29 +8,41 @@ def show(t, x, n=6000):
     print(f"@@ {t}: " + (x if isinstance(x, str) else json.dumps(x, ensure_ascii=False))[:n].replace("\n", " | "))
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(locale="pt-BR", user_agent=robo.UA, viewport={"width": 1400, "height": 1000})
-    def abre(url, rot, rede=False, n=6000):
+    def seguro(f):
+        try: f()
+        except Exception as e: show("ERRO " + f.__name__, str(e)[:400])
+    def palacio():
         pg = ctx.new_page(); caps = []
-        def on(r):
-            if rede and r.request.resource_type in ("xhr", "fetch") and "json" in (r.headers.get("content-type") or ""):
-                try: caps.append((r.url, r.text()))
-                except Exception: pass
-        pg.on("response", on)
-        try:
-            pg.goto(url, wait_until="domcontentloaded", timeout=60000); pg.wait_for_timeout(8000)
-            show(rot + " TEXTO " + pg.url, pg.inner_text("body"), n)
-            show(rot + " IMGS", list(dict.fromkeys(pg.evaluate("()=>[...document.querySelectorAll('img')].map(i=>i.src).filter(s=>s.startsWith('http'))")))[:40], 3500)
-            show(rot + " LINKS", pg.evaluate("()=>[...document.querySelectorAll('a')].filter(a=>/edital|taxa|condi|laudo|pdf|lote/i.test(a.href+a.innerText)).map(a=>a.innerText.trim().slice(0,40)+' => '+a.href).slice(0,25)"), 2500)
-            for u, t in caps[:14]: show(rot + " API " + u[:160], t, 3500)
-        except Exception as e: show(rot + " ERRO", str(e)[:300])
-        return pg
-    for r in lotes("copart", 2, lambda r: r["condicao"] == "media_monta"):
-        pg = abre(r["url"], "copart", True, 5000)
-        pg.close()
-    for r in lotes("sodre_santoro", 2): abre(r["url"], "sodre", True, 5000).close()
-    for r in lotes("freitas", 2, lambda r: not r.get("condicao_txt")) + lotes("freitas", 1, lambda r: r["condicao"] == "media_monta"): abre(r["url"], "freitas", False, 6000).close()
-    for r in lotes("palacio", 2): abre(r["url"], "palacio", True, 4000).close()
-    for r in lotes("sold", 1): abre(r["url"], "sold", False, 5000).close()
-    pg = ctx.new_page(); pg.goto("https://www.sold.com.br/", wait_until="domcontentloaded")
-    i = lotes("sold", 1)[0]["id"]
-    x = pg.evaluate(robo.JS_FETCH, [f"https://offer-query.superbid.net/offers/?filter=id:{i}&locale=pt_BR&pageNumber=1&pageSize=1&portalId=[2,15]&requestOrigin=store&searchType=opened", {"credentials": "omit"}, "json"])
-    show("sold API", x["txt"], 9000)
+        pg.on("request", lambda r: caps.append((r.method, r.url, (r.post_data or "")[:600])) if r.resource_type in ("xhr", "fetch") else None)
+        pg.goto(lotes("palacio", 2)[1]["url"], wait_until="domcontentloaded"); pg.wait_for_selector("article.resultado-lote-card", timeout=30000); pg.wait_for_timeout(3000)
+        show("palacio CARD", pg.evaluate("()=>document.querySelector('article.resultado-lote-card').outerHTML"), 5000)
+        caps.clear()
+        pg.evaluate("()=>{const c=document.querySelector('article.resultado-lote-card');(c.querySelector('img')||c).click()}"); pg.wait_for_timeout(8000)
+        show("palacio REQ", caps, 4000)
+        show("palacio URL", " ; ".join(x.url for x in ctx.pages))
+        q = ctx.pages[-1]
+        t = q.inner_text("body"); show("palacio DET", t[max(0, t.find("GM SPIN") - 300):], 7000)
+        show("palacio FOTOS", q.evaluate("()=>[...document.querySelectorAll('img')].map(i=>i.src).filter(s=>/imagens_lote/.test(s))"), 4000)
+    def copart():
+        ids = {}
+        pg = ctx.new_page(); pg.goto("https://www.copart.com.br/", wait_until="domcontentloaded"); pg.wait_for_timeout(4000)
+        L = lotes("copart", 60)[::4]
+        r = pg.evaluate(robo.JS_FETCH_MUITOS, [["https://www.copart.com.br/public/data/lotdetails/solr/" + l["id"] for l in L], 3, "include"])
+        for t in r.values():
+            try: d = json.loads(t)["data"]["lotDetails"]
+            except Exception: continue
+            ids.setdefault(d.get("scl"), []).append((d.get("scn"), d.get("yn"), d.get("pyn"), d.get("stt"), d.get("hk"), d.get("ft"), d.get("drvr"), d.get("cmmnts")))
+        show("copart SCL", {str(k): v[:3] for k, v in ids.items()}, 5000)
+        for u in [k for k in ids if k][:3]:
+            q = ctx.new_page(); q.goto(u, wait_until="domcontentloaded", timeout=40000); q.wait_for_timeout(3000); t = q.inner_text("body")
+            for m in list(re.finditer(r"R\$|taxa|comiss", t, re.I))[:1]: show("copart COND " + u, t[max(0, m.start() - 300):], 7000)
+            q.close()
+    def sodre():
+        pg = ctx.new_page(); cap = {}
+        def rq(r):
+            if "/api/search-lots" in r.url and '"size":0' not in (r.post_data or ""): cap["b"], cap["h"] = r.post_data, r.headers
+        pg.on("request", rq); pg.goto("https://www.sodresantoro.com.br/veiculos/lotes", wait_until="domcontentloaded"); pg.wait_for_timeout(12000)
+        bd = json.loads(cap["b"]); bd.pop("aggs", None); bd["from"], bd["size"] = 0, 3; h = robo.hdr_util(cap["h"]); h.setdefault("content-type", "application/json")
+        j = robo.fetch_json(pg, "/api/search-lots", {"method": "POST", "headers": h, "body": json.dumps(bd)}, "sodre")
+        x = j["results"][0]; x["lot_pictures"] = len(x.get("lot_pictures") or []); show("sodre LOT", x, 9000)
+    for f in (palacio, copart, sodre): seguro(f)
