@@ -155,6 +155,29 @@ def hdr_util(h):
 ESPERAS_H = [0.4, 1, 2, 4, 8, 12, 24]   # espera crescente entre tentativas de ler o resultado de um lote
 
 
+COPART_HORAS_FINAL = 5    # horas depois do início para confiar num resultado que a Copart não classifica
+
+
+def limpa_martelos(db, vend):
+    """Desfaz 'martelos' da Copart lidos com o pregão em andamento (eram pré-lances)."""
+    ruins = set()
+    for r in db.values():
+        m = r.get("martelo") or {}
+        d = r.get("data_leilao") or ""
+        if r["site"] != "copart" or m.get("lss") not in ("", "UNKNOWN") or not d or not m.get("visto") or m["visto"] < d:
+            continue
+        lido = dt.datetime.strptime(m["visto"][:16], "%Y-%m-%d %H:%M") - dt.datetime.strptime(d[:16], "%Y-%m-%d %H:%M")
+        if lido < dt.timedelta(hours=2, minutes=30):
+            for k in ("martelo", "_martelo_tentativas", "_martelo_prox"):
+                r.pop(k, None)
+            r["lance_tipo"], r["status"], r["status_txt"] = "Pré-lance", "aguardando", "Em pregão, aguardando resultado"
+            ruins.add((r["site"], str(r["id"]), d[:10]))
+    if ruins:
+        n = len(vend.lista)
+        vend.lista[:] = [v for v in vend.lista if (v["site"], str(v["id"]), (v.get("data") or "")[:10]) not in ruins]
+        print(f"[copart] desfeitos {len(ruins)} martelos lidos cedo demais, {n - len(vend.lista)} tirados do histórico")
+
+
 def pode_tentar(r):
     return r.get("_martelo_tentativas", 0) <= len(ESPERAS_H) and (r.get("_martelo_prox") or "") <= HOJE
 
@@ -312,9 +335,61 @@ JS_FREITAS_DET = r"""
   return {local: g(/Local do leil[aã]o:\s*([^\n]+)/i), patio: g(/P[aá]tio:\s*([^\n]+)/i),
           completa: g(/Descri[cç][aã]o completa:\s*([^\n]+)/i), obs: g(/participar do leil[aã]o:\s*([\s\S]{0,900})/i),
           info: g(/Informa[cç][oõ]es importantes:\s*([\s\S]{0,1200}?)Abertura p\/ lances/i), retirada: g(/Visita[cç][aã]o\/Retirada:\s*([^\n]+)/i),
-          inicial: g(/R\$\s*([\d\.,]+)\s*\n?\s*Lance Inicial/i), fotos};
+          inicial: g(/R\$\s*([\d\.,]+)\s*\n?\s*Lance Inicial/i), fotos,
+          maior: g(/Maior lance:?\s*R\$\s*([\d\.,]+)/i), quando: g(/Maior lance[\s\S]{0,250}?Data:\s*([\d\/]+ [\d:]+)/i),
+          sit: (t.split('\n').map(s => s.trim()).find(s => /^(VENDIDO|CONDICIONAL|N[AÃ]O VENDIDO|SEM LANCES?|RETIRADO|CANCELADO|ENCERRADO|REPASSE|ABERTO|EM LEIL[AÃ]O|AO VIVO|SUSPENSO)$/i.test(s)) || '')};
 }
 """
+
+
+def freitas_resultados(page, db, abertos):
+    """Lote que já passou pelo pregão: a página pública dele mostra VENDIDO/CONDICIONAL, o maior lance e a hora."""
+    agora = AGORA.strftime("%Y-%m-%d %H:%M")
+    pos = [r for r in db.values() if r["site"] == "freitas" and not r.get("martelo") and r.get("data_leilao") and r["data_leilao"] < agora
+           and r["id"] not in abertos and pode_tentar(r)]
+    pos.sort(key=lambda r: r.get("_martelo_tentativas", 0))
+    pos = pos[:CFG.get("freitas_resultados_por_rodada", 120)]
+    htmls = page.evaluate(JS_FETCH_MUITOS, [[r["url"] for r in pos], 2]) if pos else {}
+    det, sem_valor = {}, []
+    for r in pos:
+        h = htmls.get(r["url"]) or ""
+        if not h or "Verificação de segurança" in h:
+            continue
+        det[r["id"]] = d = page.evaluate(JS_FREITAS_DET, h)
+        if d["sit"] and not d["maior"] and norm(d["sit"]) != "aberto":
+            sem_valor.append(r)
+    maior = lambda r: r["url"].replace("LoteDetalhes", "RetornarMaiorLanceLote") + "&modeloRecebePropostas=False"
+    extra = page.evaluate(JS_FETCH_MUITOS, [[maior(r) for r in sem_valor], 2]) if sem_valor else {}
+    if sem_valor:
+        print("[freitas] amostra maior lance: " + re.sub(r"\s+", " ", extra.get(maior(sem_valor[0])) or "")[:500])
+    nm, cont = 0, {}
+    for r in pos:
+        d = det.get(r["id"])
+        anota_tentativa(r)
+        if not d:
+            continue
+        if not d["maior"] and extra.get(maior(r)):
+            d.update({k: v for k, v in page.evaluate(JS_FREITAS_DET, extra[maior(r)]).items() if k in ("maior", "quando") and v})
+        st = norm(d["sit"])
+        cont[st or "?"] = cont.get(st or "?", 0) + 1
+        if not st or st in ("aberto", "em leilao", "ao vivo", "suspenso"):
+            continue
+        lance, q = num(d["maior"]), re.match(r"(\d\d)/(\d\d)/(\d{4}) (\d\d:\d\d(?::\d\d)?)", d["quando"] or "")
+        hora = f"{q.group(3)}-{q.group(2)}-{q.group(1)} {q.group(4)}" if q else ""
+        sit = {"vendido": "Vendido", "condicional": "Condicional (depende do comitente)", "nao vendido": "Não vendido"}.get(st, d["sit"].capitalize())
+        r["status"] = "encerrado"
+        if lance and st in ("vendido", "condicional"):
+            r["martelo"] = {"valor": lance, "situacao": sit, "lss": st, "visto": HOJE, "hora": hora}
+            r["lance"], r["lance_tipo"] = lance, "Martelo"
+            r["status_txt"] = f"{sit} por {lance:,.0f}".replace(",", ".") + (f" às {hora[11:16]} de {hora[8:10]}/{hora[5:7]}" if hora else "")
+            COPART_MARTELOS.append(r)
+            nm += 1
+        elif st in ("vendido", "condicional"):
+            r["status_txt"] = f"{sit}, valor não informado"
+        else:
+            r["martelo"] = {"valor": None, "situacao": sit, "lss": st, "visto": HOJE, "hora": hora}
+            r["status_txt"] = sit + (f", maior lance {lance:,.0f}".replace(",", ".") if lance else ", sem lance")
+    print(f"[freitas] resultados lidos: {sum(cont.values())}/{len(pos)} {cont}, {nm} com valor")
 
 
 def coletar_freitas(ctx, db):
@@ -417,6 +492,8 @@ def coletar_freitas(ctx, db):
             l["lance_inicial"] = num(d["inicial"])
         l["_det"] = 3
     print(f"[freitas] detalhes baixados: {sum(1 for l in faltam_det if l.get('_det') == 3)}/{len(faltam_det)}")
+
+    freitas_resultados(page, db, {l["id"] for l in lotes if l["status"] == "aberto"})
 
     # galeria: uma chamada por vez, com pausa; para se o site pedir verificação
     ok = 0
@@ -610,7 +687,8 @@ def coletar_copart(ctx, db):
     sem_versao = sorted((l for l in lotes if passa_filtro(l) and not db.get(f"copart|{l['id']}", {}).get("_ext")),
                         key=lambda l: l.get("data_leilao") or "9")[:CFG.get("copart_detalhes_por_rodada", 250)]
     # depois do pregão: valor do martelo de quem já passou pelo leilão (fica na página pública do lote)
-    corte = (AGORA - dt.timedelta(minutes=40)).strftime("%Y-%m-%d %H:%M")
+    corte = (AGORA - dt.timedelta(minutes=90)).strftime("%Y-%m-%d %H:%M")
+    corte_final = (AGORA - dt.timedelta(hours=COPART_HORAS_FINAL)).strftime("%Y-%m-%d %H:%M")
     pos = [r for r in db.values() if r["site"] == "copart" and not r.get("martelo") and r.get("data_leilao")
            and r["data_leilao"] < corte and pode_tentar(r)][:CFG.get("copart_martelos_por_rodada", 500)]
     urls = list(dict.fromkeys([det_url + l["id"] for l in sem_versao] + [det_url + r["id"] for r in pos]))
@@ -641,10 +719,16 @@ def coletar_copart(ctx, db):
     nm = 0
     for r in pos:
         d = detalhe(r["id"])
+        lss = (d or {}).get("lss") or ""
+        lss = lss.upper()
+        # antes de o lote ser vendido a página mostra UNKNOWN com o pré-lance: só vale como final bem depois do início
+        if d and lss in ("", "UNKNOWN") and r["data_leilao"] > corte_final:
+            r["_martelo_prox"] = (AGORA + dt.timedelta(minutes=45)).strftime("%Y-%m-%d %H:%M")
+            continue
         anota_tentativa(r)
         if not d:
             continue
-        lss, cb = (d.get("lss") or "").upper(), num(d.get("currBid"))
+        cb = num(d.get("currBid"))
         sit = SIT.get(lss, lss.replace("_", " ").title() or "Situação não informada")
         if cb:
             r["martelo"] = {"valor": cb, "situacao": sit, "lss": lss, "visto": HOJE}
@@ -1089,6 +1173,7 @@ def main():
 
     ok_sites, vistos, vistos_brutos, novos = set(), set(), set(), []
     COPART_MARTELOS.clear()
+    limpa_martelos(db, vend)
     for r in db.values():      # VIP: "Usados" e "Seminovos" não querem dizer sem sinistro
         if r["site"] == "vip" and r.get("condicao") == "sem_sinistro":
             r["condicao"] = "a_classificar"
@@ -1134,6 +1219,16 @@ def main():
                 for k in ("fipe", "fipe_desc", "fipe_tipo", "_fipe_versao_ok", "martelo", "_martelo_tentativas"):
                     if reg.get(k) is not None:
                         l.setdefault(k, reg.get(k))
+                m = reg.get("martelo")
+                if m:
+                    if (l.get("data_leilao") or "") > m.get("visto", ""):       # voltou a leilão em outra data
+                        l["anterior"] = {"valor": m.get("valor"), "situacao": m.get("situacao"), "data": m.get("visto", "")[:10]}
+                        for k in ("martelo", "_martelo_tentativas", "_martelo_prox"):
+                            l.pop(k, None)
+                            reg.pop(k, None)
+                    else:                                                       # o site ainda lista, mas já saiu o resultado
+                        for k in ("status", "status_txt", "lance", "lance_tipo"):
+                            l[k] = reg.get(k)
                 if reg.get("versao") and not l.get("versao"):
                     l["versao"] = reg["versao"]
                 reg.update(l)
@@ -1144,7 +1239,7 @@ def main():
                     hist.append([HOJE, l["lance"]])
                 reg["ultima_vez"] = HOJE
                 reg["favorito"] = favorito(l)
-                if l["status"] == "encerrado" and antes and antes != "encerrado" and l.get("lance") and l["site"] not in ("copart", "sodre_santoro") \
+                if l["status"] == "encerrado" and antes and antes != "encerrado" and l.get("lance") and l["site"] not in ("copart", "sodre_santoro", "freitas") \
                         and "nao vendido" not in norm(l.get("status_txt")):
                     vend.registrar(reg, l["lance"], "último lance visto", HOJE[:10])
                 db[chave] = reg
@@ -1165,7 +1260,7 @@ def main():
             r["status"] = "encerrado"
             r["status_txt"] = "Saiu da listagem do leiloeiro (encerrado)"
             # só vira preço de mercado se o lance estava sendo acompanhado até perto do fim
-            if r.get("lance") and not r.pop("_reavaliar", None) and r["site"] not in ("copart", "sodre_santoro"):   # Copart e Sodré: vale o resultado oficial
+            if r.get("lance") and not r.pop("_reavaliar", None) and r["site"] not in ("copart", "sodre_santoro", "freitas"):   # esses três: vale o resultado oficial
                 vend.registrar(r, r["lance"], "último lance visto", HOJE[:10])
         if r.get("status") == "encerrado" and (r.get("ultima_vez") or "") < limite:
             del db[k]
