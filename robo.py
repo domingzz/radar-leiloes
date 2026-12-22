@@ -1018,8 +1018,6 @@ def coletar_palacio(ctx, db):
                 if not novos_pg:
                     break
                 got += novos_pg
-                if len(novos_pg) < 8:
-                    break
                 page.wait_for_timeout(2000)
         if not got:   # plano B: o que estiver renderizado na página
             try:
