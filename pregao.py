@@ -26,12 +26,13 @@ AUDITORIO = "https://www.palaciodosleiloes.com.br/site/auditorio_virtual/index.p
 
 JS = r"""
 () => ({servidor: document.querySelector('.dados-resumo-galeria')?.getAttribute('data-horario-servidor') || '',
+  pagina: +(document.querySelector('nav.paginacao-auditorio')?.dataset.paginaAtual || 1), paginas: +(document.querySelector('nav.paginacao-auditorio')?.dataset.totalPaginas || 1),
   disponiveis: +(document.querySelector('.dados-resumo-galeria')?.getAttribute('data-total-disponiveis') || -1),
   lotes: [...document.querySelectorAll('article.cartao-lote-galeria[data-codigo-lote]')].map(a => ({
     id: a.getAttribute('data-codigo-lote'), n: a.getAttribute('data-numero-lote'), seq: +a.getAttribute('data-sequencia-lote'),
     fim: a.getAttribute('data-horario-encerramento') || '', prazo: a.getAttribute('data-prazo-ativo') === '1',
     atributo: +(a.getAttribute('data-lance-atual') || 0), rotulo: (a.querySelector('.resumo-lance-lote > span')?.textContent || '').trim(),
-    tela: (a.querySelector('.linha-valor-lance-galeria strong')?.textContent || '').replace(/\D/g, ''),
+    tela: (a.querySelector('.linha-valor-lance-galeria strong')?.textContent || '').trim(),
     com_lance: !!(a.getAttribute('data-usuario-lance') || '').trim()}))})
 """
 
@@ -79,6 +80,12 @@ def salvar(d):
         print("[pregao] não consegui salvar agora, tento de novo depois")
 
 
+def reais(txt):
+    """"R$ 35.500,00" -> 35500. Os centavos não podem virar milhares."""
+    m = re.search(r"(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?(?!\d)", txt or "")
+    return int(m[1].replace(".", "")) if m else 0
+
+
 def anota(d, lei, x):
     """Guarda o que a tela mostra. Devolve os segundos que faltam para o próximo encerramento."""
     faltam = []
@@ -87,20 +94,65 @@ def anota(d, lei, x):
         na_tela.add(l["id"])
         v = d["lotes"].setdefault(l["id"], {"leilao": lei, "n": l["n"]})
         com = l["com_lance"] or bool(re.search(r"lance atual|ltimo lance", l["rotulo"], re.I))
-        valor = max(l["atributo"], int(l["tela"] or 0)) if com else 0
-        v.update(valor=max(valor, v.get("valor") or 0), visto=agora().isoformat(timespec="seconds"))
+        valor = max(l["atributo"], reais(l["tela"])) if com else 0
+        v.update(pag=x.get("pagina", 1), valor=max(valor, v.get("valor") or 0), visto=agora().isoformat(timespec="seconds"))
         v.pop("final", None)
         if l["prazo"] and l["fim"]:
             v["fim"] = l["fim"]
-            faltam.append((dt.datetime.fromisoformat(l["fim"]) - agora()).total_seconds())
+            f = (dt.datetime.fromisoformat(l["fim"]) - agora()).total_seconds()
+            if f > -60:      # alguns ficam na tela com o horário vencido: não contam como próximo
+                faltam.append(f)
     for i, v in d["lotes"].items():
         # sumiu da tela depois da hora de fechar, e foi visto até o finalzinho: o último lance é o valor de fechamento
-        if v["leilao"] == lei and i not in na_tela and not v.get("final") and v.get("fim") and x["lotes"]:
+        if v["leilao"] == lei and i not in na_tela and not v.get("final") and v.get("fim") and x["lotes"] \
+                and v.get("pag", 1) - x.get("pagina", 1) in (0, 1):      # só vale se a página dele é a que está aberta
             fim, visto = dt.datetime.fromisoformat(v["fim"]), dt.datetime.fromisoformat(v["visto"])
             if agora() > fim + dt.timedelta(seconds=20):
                 v["final"] = True
                 v["folga_s"] = max(0, int((fim - visto).total_seconds()))
     return min(faltam) if faltam else None
+
+
+def vira(pg, destino):
+    """Vai para uma página de cartões clicando nas setas, como um visitante."""
+    for _ in range(16):
+        x = pg.evaluate(JS)
+        if x["pagina"] == destino or not 1 <= destino <= x["paginas"]:
+            break
+        f = pg.locator(".botao-fechar-lote-selecionado:visible")
+        if f.count():
+            f.first.click(timeout=4000)
+            pg.wait_for_timeout(400)
+        nome = "Próxima página" if destino > x["pagina"] else "Página anterior"
+        pg.click(f"nav.paginacao-auditorio:not(.paginacao-historico-compacta) button[aria-label='{nome}']", timeout=6000)
+        pg.wait_for_function("p => +(document.querySelector('nav.paginacao-auditorio')?.dataset.paginaAtual || 1) !== p", arg=x["pagina"], timeout=9000)
+        pg.wait_for_timeout(1200)
+    return pg.evaluate(JS)
+
+
+def acha_proximo(d, lei, a, x):
+    """O próximo lote a fechar tem de estar na tela. Se está em outra página, vai até ela; de tempos em tempos relê todas."""
+    t = agora()
+    na_tela = {l["id"] for l in x["lotes"]}
+    perto = sorted((dt.datetime.fromisoformat(v["fim"]), i, v) for i, v in d["lotes"].items() if v["leilao"] == lei and not v.get("final") and v.get("fim")
+                   and -15 < (dt.datetime.fromisoformat(v["fim"]) - t).total_seconds() < 45)
+    fora = [(i, v) for _, i, v in perto if i not in na_tela and a["busca"].get(i, 0) < 2]
+    if perto and perto[0][1] in na_tela:
+        return x
+    if fora:
+        i, v = fora[0]
+        a["busca"][i] = a["busca"].get(i, 0) + 1
+        return vira(a["pg"], max(1, v.get("pag", 1) - (a["busca"][i] - 1)))
+    if x["paginas"] > 1 and time.time() - a["varreu"] > 300 and not perto:
+        a["varreu"] = time.time()
+        a["busca"] = {}
+        for n in range(1, x["paginas"] + 1):
+            x = vira(a["pg"], n)
+            anota(d, lei, x)
+        prox = min((v for v in d["lotes"].values() if v["leilao"] == lei and not v.get("final") and v.get("fim", "") > t.isoformat()), key=lambda v: v["fim"], default=None)
+        if prox:
+            x = vira(a["pg"], prox.get("pag", 1))
+    return x
 
 
 def main():
@@ -123,15 +175,15 @@ def main():
                 print(f"[pregao] {lei}: o site respondeu {r.status}, não insisto")
                 pg.close()
                 continue
-            abas[lei] = {"pg": pg, "vazio": 0}
+            abas[lei] = {"pg": pg, "vazio": 0, "sem": 0, "varreu": 0, "busca": {}}
             pg.wait_for_timeout(9000)
         while abas and time.time() - ini < LIMITE_H * 3600:
             for lei in list(abas):
                 a = abas[lei]
                 try:
-                    x = a["pg"].evaluate(JS)
+                    x = acha_proximo(d, lei, a, a["pg"].evaluate(JS))
                 except Exception as e:
-                    x = {"servidor": "", "disponiveis": -1, "lotes": []}
+                    x = {"servidor": "", "pagina": 1, "paginas": 1, "disponiveis": -1, "lotes": []}
                     print(f"[pregao] {lei}: {str(e)[:120]}")
                 falta = anota(d, lei, x)
                 a["falta"] = falta
@@ -140,16 +192,15 @@ def main():
                     print(f"[pregao] {lei}: {len(x['lotes'])} lotes na tela, {x['disponiveis']} disponíveis, próximo encerramento em "
                           f"{'?' if falta is None else round(falta / 60)} min")
                 a["vazio"] = a["vazio"] + 1 if not x["lotes"] else 0
-                longe = x["lotes"] and (falta is None or falta > ESPERA_MAX_MIN * 60)
-                # relógio parado há 3 min: a tela travou, recarrega uma vez
-                if falta is not None and falta < -180:
-                    a["trava"] = a.get("trava", 0) + 1
-                    if a["trava"] > 3:
-                        longe = True
-                    else:
-                        print(f"[pregao] {lei}: tela parada, recarrego")
-                        a["pg"].reload(wait_until="domcontentloaded", timeout=60000)
-                        a["pg"].wait_for_timeout(9000)
+                fut = [(dt.datetime.fromisoformat(v["fim"]) - agora()).total_seconds() for v in d["lotes"].values() if v["leilao"] == lei and not v.get("final") and v.get("fim")]
+                fut = [f for f in fut if f > -60]
+                a["sem"] = a["sem"] + 1 if not fut else 0
+                a["falta"] = min(fut) if fut else None
+                longe = x["lotes"] and (a["sem"] >= 12 or (fut and min(fut) > ESPERA_MAX_MIN * 60))
+                if a["sem"] == 6:      # nenhum horário à frente: confere numa página nova antes de desistir
+                    a["pg"].reload(wait_until="domcontentloaded", timeout=60000)
+                    a["pg"].wait_for_timeout(8000)
+                    a["varreu"] = 0
                 if longe or a["vazio"] >= 8:
                     if a["vazio"] >= 8:      # acabou: os últimos lotes não têm quem os suceda na tela
                         for v in d["lotes"].values():

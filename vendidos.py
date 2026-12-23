@@ -35,6 +35,11 @@ def motor(l):
     return f"{g[0]}.{g[1]}" if len(g) > 1 else f"{g[0]}.0"
 
 
+def plausivel(v):
+    """Rede de segurança: acima de 130% ou abaixo de 3% da FIPE é quase certamente erro de leitura, e não entra em nenhuma conta."""
+    return not v.get("fipe") or 0.03 <= v["valor"] / v["fipe"] <= 1.3
+
+
 class Vendidos:
     def __init__(self):
         self.lista = json.loads(PATH.read_text(encoding="utf-8")) if PATH.exists() else []
@@ -79,7 +84,7 @@ class Vendidos:
         for v in self.lista:
             if v.get("confianca") != "alta" or f"{v['site']}|{v['id']}" == eu:
                 continue
-            if v.get("grupo") != grupo or not v.get("ano") or abs(v["ano"] - ano) > 1:
+            if v.get("grupo") != grupo or not plausivel(v) or not v.get("ano") or abs(v["ano"] - ano) > 1:
                 continue
             if v.get("condicao") != cond:
                 continue
@@ -120,6 +125,6 @@ class Vendidos:
                 continue
             x = {"g": v["grupo"], "t": v.get("titulo"), "v": v.get("versao"), "a": v.get("ano"), "k": v.get("km"), "c": v.get("condicao"), "p": round(v["valor"]),
                  "f": round(v["fipe"]) if v.get("fipe") else None, "s": v.get("situacao"), "d": v.get("data"), "u": v.get("url"), "l": v["site"],
-                 "q": 1 if v.get("confianca") == "alta" else 0}
+                 "q": 1 if v.get("confianca") == "alta" and plausivel(v) else 0}
             out.append({k: y for k, y in x.items() if y not in (None, "")})
         return out
