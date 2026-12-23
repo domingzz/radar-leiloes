@@ -1324,8 +1324,12 @@ def coletar_palacio(ctx, db):
             por_leilao.setdefault(c["leilao"], [n, next((parse_dt(s) for s in c["dados"] if re.fullmatch(r"\d{2}/\d{2}/\d{2,4}", s)), "") or "9"])
     ordem = sorted(por_leilao, key=lambda k: por_leilao[k][1])       # primeiro os leilões mais próximos
     interessa = {c["lote_id"] for c in brutos if not PESADOS.search(c["modelo"]) and not MOTOS_MODELOS.search(c["modelo"])}
-    precisa = lambda i: i in interessa and (db.get(f"palacio|{i}", {}).get("_ext") or {}).get("v") != 2
+    est = json.loads(ESTADO_PATH.read_text()) if ESTADO_PATH.exists() else {}
+    fora = set(est.get("palacio_fora", [])) & interessa      # já lidos e fora do filtro: não reabre
+    precisa = lambda i: i in interessa and i not in fora and (db.get(f"palacio|{i}", {}).get("_ext") or {}).get("v") != 2
     cartoes, fichas = palacio_auditorio(ctx, [(k, por_leilao[k][0]) for k in ordem], precisa, CFG.get("palacio_minutos_fichas", 15))
+    est["palacio_fora"] = sorted(fora | {i for i in fichas if f"palacio|{i}" not in db})
+    ESTADO_PATH.write_text(json.dumps(est))
     for c in brutos:
         velho = db.get(f"palacio|{c['lote_id']}", {}).get("_ext") or {}
         e = {**velho, **(palacio_ficha(fichas[c["lote_id"]]) if c["lote_id"] in fichas else {})}
