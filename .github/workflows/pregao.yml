@@ -24,8 +24,8 @@ jobs:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt && python -m playwright install --with-deps chromium
       - run: |
-          git config user.name "robo-leiloes"
-          git config user.email "robo@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python pregao.py
         env:
           PYTHONUNBUFFERED: "1"
