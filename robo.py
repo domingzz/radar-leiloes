@@ -7,7 +7,7 @@ Lê Sodré Santoro, Freitas e Copart usando os dados estruturados de cada site
   docs/lotes.csv    -> para Excel / Power Query
   docs/index.html   -> painel
 """
-import json, re, csv, unicodedata, traceback, urllib.parse
+import json, re, time, csv, unicodedata, traceback, urllib.parse
 import datetime as dt
 from pathlib import Path
 
@@ -1136,33 +1136,111 @@ JS_PALACIO = r"""
 
 
 PALACIO_UF = {"juatuba": "MG", "cajamar": "SP", "salvador": "BA", "simoes filho": "BA"}
-JS_PALACIO_DET = r"""
-(html) => {
-  const d = new DOMParser().parseFromString(html, 'text/html');
-  const tx = e => (e?.textContent || '').replace(/\s+/g, ' ').trim();
-  return {linhas: [...d.querySelectorAll('.linha-descricao-detalhada')].map(tx).filter(Boolean),
-          itens: [...d.querySelectorAll('.lista-informacoes-vistoria span')].map(tx).filter(Boolean),
-          fotos: [...new Set([...d.querySelectorAll('[data-url-foto]')].map(b => b.getAttribute('data-url-foto')))],
-          grade: tx(d.querySelector('.grade-detalhes'))};
+JS_PAL_CARTOES = r"""
+() => ({pagina: +(document.querySelector('nav.paginacao-auditorio')?.dataset.paginaAtual || 1), paginas: +(document.querySelector('nav.paginacao-auditorio')?.dataset.totalPaginas || 1),
+  total: +(document.querySelector('.dados-resumo-galeria')?.dataset.totalDisponiveis || 0),
+  lotes: [...document.querySelectorAll('article.cartao-lote-galeria[data-codigo-lote]')].map(a => ({id: a.dataset.codigoLote, n: a.dataset.numeroLote,
+    fim: a.dataset.horarioEncerramento || '', lance: +(a.dataset.lanceAtual || 0), com_lance: !!(a.dataset.usuarioLance || '').trim(),
+    ano: (a.querySelector('.ano-veiculo-galeria')?.textContent || '').trim(), titulo: (a.querySelector('.descricao-lote-galeria')?.textContent || '').trim(),
+    local: (a.querySelector('.local-lote-galeria')?.textContent || '').trim()}))})
+"""
+JS_PAL_FICHA = r"""
+() => {
+  const tx = e => (e?.textContent || '').replace(/\s+/g, ' ').trim(), st = document.querySelector('.estatisticas-lote-selecionado');
+  const g = {};
+  document.querySelectorAll('.grade-detalhes .item-detalhe').forEach(d => {
+    const k = tx(d.querySelector('span')); if (k) g[k] = tx(d).slice(k.length).trim(); });
+  return {id: st?.dataset.codigoLote || '', linhas: [...document.querySelectorAll('.linha-descricao-detalhada')].map(tx).filter(Boolean), grade: g,
+    itens: [...document.querySelectorAll('.lista-informacoes-vistoria')].map(l => [l.dataset.grupoChecklist || '', [...l.querySelectorAll('span')].map(tx).filter(Boolean)]),
+    fotos: [...new Set([...document.querySelectorAll('[data-url-foto]')].map(b => b.dataset.urlFoto))].filter(u => !/preparacao/.test(u)),
+    lances: +(tx(document.querySelector('[data-estatistica=lances]')) || 0)};
 }
 """
 
 
-def palacio_det(page, html):
-    d = page.evaluate(JS_PALACIO_DET, html)
-    if not (d["linhas"] or d["fotos"]):
-        return None
-    txt = " / ".join(d["linhas"])
-    ver = next((s for s in d["linhas"] if re.search(r"\b(?:19|20)\d{2}\s*$", s)), "")
-    ano = re.search(r"\b((?:19|20)\d{2})(?:/((?:19|20)\d{2}))?\s*$", ver)
-    orig = re.search(r"Origem\s+(.{3,40}?)\s+Ano\b", d["grade"])
-    itens = norm(" ".join(d["itens"]))
-    e = {"obs": txt[:600], "fotos": d["fotos"][:20], "origem": orig.group(1).capitalize() if orig else "",
-         "func": "Funcionando" if re.search(r"\bfuncionando", norm(txt)) and "nao funcionando" not in norm(txt) else "",
-         "cambio": "Automático" if "cambio automatico" in itens else ""}
+def palacio_ficha(d):
+    """Transforma a janela do lote (descrição, checklist, grade) nos campos do painel."""
+    g, txt = d["grade"], " / ".join(d["linhas"])
+    vale = lambda v: v if v and "nao informado" not in norm(v) else ""
+    itens = [i for _, l in d["itens"] for i in l]
+    ni = norm(" | ".join(itens))
+    e = {"v": 2, "obs": txt[:600], "fotos": d["fotos"][:20], "origem": vale(g.get("Origem", "")).capitalize(), "itens": ", ".join(itens)[:500],
+         "local_veiculo": vale(g.get("Local do Lote", "")), "combustivel": vale(g.get("Combustível", "")),
+         "func": "Não funciona" if re.search(r"nao (?:esta )?funciona|motor sucata|sem motor", norm(txt)) else "Funcionando" if re.search(r"\bfuncionando", norm(txt)) else "",
+         "cambio": "Automático" if "cambio automatico" in ni else "", "chave": True if re.search(r"\bchave\b", ni) else None}
+    cor = re.search(r"\bCor ([A-ZÇÃa-zçã]+)", txt) or re.search(r"\bde cor ([A-Za-zçã]+)", txt)
+    if cor:
+        e["cor"] = cor[1].capitalize()
+    ano = re.match(r"((?:19|20)\d{2})/((?:19|20)\d{2})", g.get("Ano", ""))
+    # a versão costuma vir numa linha terminada no ano ("MARCH SV 16 16V FLEX 4P 2013", "ONIX PLUS LTZ 2022 (modelo 2023)") ou depois de "BIN:"
+    for l in d["linhas"]:
+        l = re.split(r"\s*\|\s*", re.sub(r"^\s*BIN:\s*", "", l))[0]
+        m = re.search(r"^(.{4,60}?)\s*,?\s*((?:19|20)\d{2})(?:\s*/\s*((?:19|20)\d{2})|\s*\(modelo ((?:19|20)\d{2})\))?(?:\s*(?:de cor .*|\.)?)?$", l, re.I)
+        if m and not re.search(r"ipva|licenc|debito|multa|conta do", norm(m[1])):
+            e["versao"] = m[1].strip(" -,")
+            ano = ano or re.match(r"(\d{4})/(\d{4})", f"{m[2]}/{m[3] or m[4] or m[2]}")
+        elif "| Ano" in " ".join(d["linhas"]) and not re.search(r"ipva|conta do", norm(l)) and "versao" not in e and 4 < len(l) < 60 \
+                and any(x.strip().startswith("BIN:") and l in x for x in d["linhas"]):
+            e["versao"] = l.strip()
+    if not ano:
+        ano = re.search(r"\bAno (\d{4})/(\d{4})", txt)
     if ano:
-        e.update(versao=ver[:ano.start()].strip(" -"), ano_fab=int(ano.group(1)), ano_mod=int(ano.group(2) or ano.group(1)))
+        e.update(ano_fab=int(ano[1]), ano_mod=int(ano[2]))
+    if d["lances"]:
+        e["n_lances"] = d["lances"]
     return e
+
+
+def palacio_auditorio(ctx, alvo, precisa, minutos=12):
+    """Percorre o auditório público de cada leilão como um visitante: passa as páginas de cartões (ano, horário de encerramento, lance)
+    e clica nos lotes que ainda não têm ficha. `alvo` = [(leilao, numero de um lote)], `precisa(id)` diz se falta a ficha."""
+    cartoes, fichas, ini = {}, {}, time.time()
+    page = ctx.new_page()
+    # as fotos grandes não são baixadas: só os endereços interessam
+    page.route(re.compile(r"/imagens_lote/"), lambda r: r.abort())
+    for lei, n in alvo:
+        try:
+            r = page.goto(f"https://www.palaciodosleiloes.com.br/site/auditorio_virtual/index.php?lote={lei}_{n}", wait_until="domcontentloaded", timeout=60000)
+            if r and r.status >= 400:
+                print(f"[palacio] auditório respondeu {r.status}, paro nesta rodada")
+                break
+            page.wait_for_selector("article.cartao-lote-galeria", timeout=20000)
+        except Exception as e:
+            print(f"[palacio] auditório do {lei} não abriu: {str(e)[:90]}")
+            continue
+        page.wait_for_timeout(2500)
+        falhas = lidas = 0
+        x = page.evaluate(JS_PAL_CARTOES)
+        while True:
+            for c in x["lotes"]:
+                cartoes[c["id"]] = {**c, "leilao": lei}
+            for c in x["lotes"]:
+                if falhas >= 3 or time.time() - ini > minutos * 60 or not precisa(c["id"]) or c["id"] in fichas:
+                    continue
+                try:
+                    if page.evaluate(JS_PAL_FICHA)["id"] != c["id"]:
+                        page.click(f"article.cartao-lote-galeria[data-codigo-lote='{c['id']}'] .descricao-lote-galeria", timeout=6000)
+                        page.wait_for_function("i => document.querySelector('.estatisticas-lote-selecionado')?.dataset.codigoLote === i", arg=c["id"], timeout=10000)
+                    fichas[c["id"]] = page.evaluate(JS_PAL_FICHA)
+                    lidas, falhas = lidas + 1, 0
+                except Exception as e:
+                    falhas += 1
+                    if falhas == 3:
+                        print(f"[palacio] {lei}: três fichas seguidas não abriram, sigo só com os cartões. {str(e)[:120]}")
+                page.wait_for_timeout(2200)
+            if x["pagina"] >= x["paginas"]:
+                break
+            try:
+                page.click("nav.paginacao-auditorio:not(.paginacao-historico-compacta) button[aria-label='Próxima página']", timeout=8000)
+                page.wait_for_function("p => +(document.querySelector('nav.paginacao-auditorio')?.dataset.paginaAtual || 1) > p", arg=x["pagina"], timeout=12000)
+            except Exception as e:
+                print(f"[palacio] {lei}: parei na página {x['pagina']} de {x['paginas']}. {str(e)[:120]}")
+                break
+            page.wait_for_timeout(2500)
+            x = page.evaluate(JS_PAL_CARTOES)
+        print(f"[palacio] auditório {lei}: {sum(c['leilao'] == lei for c in cartoes.values())} de {x['total']} cartões, {lidas} fichas lidas")
+    page.close()
+    return cartoes, fichas
 
 
 def coletar_palacio(ctx, db):
@@ -1218,38 +1296,27 @@ def coletar_palacio(ctx, db):
         print(f"[palacio] leilão {lid}: {len(got)} lotes · {txt[:110]}")
         brutos += [dict(c, leilao_txt=nome_leilao) for c in got]
         page.wait_for_timeout(1000)
-    # página do lote: todas as fotos, versão, ano, observações e itens do checklist (uma por vez, com pausa, e guardada)
-    lidos, horas = 0, {}
-    page.wait_for_timeout(60000)      # o site pede ritmo baixo: respira depois da listagem
-    for c in brutos:
-        velho = db.get(f"palacio|{c['lote_id']}", {}).get("_ext")
-        if not c["lote_id"] or (velho and "obs" in velho) or PESADOS.search(c["modelo"]) or MOTOS_MODELOS.search(c["modelo"]):
-            continue
-        if lidos >= CFG.get("palacio_detalhes_por_rodada", 15):
-            break
-        n = next((re.sub(r"\D", "", x) for x in c["ids"] if x.lower().startswith("lote")), "")
-        if not n:
-            continue
-        r = page.goto(f"{base}auditorio_virtual/index.php?lote={c['leilao']}_{n}", wait_until="domcontentloaded", timeout=45000)
-        if r and r.status >= 400:
-            print(f"[palacio] página de lote respondeu {r.status}, paro os detalhes nesta rodada")
-            break
-        try:
-            page.wait_for_selector(".miniatura-foto-lote, .linha-descricao-detalhada", timeout=12000)
-        except Exception:
-            print("[palacio] página de lote não carregou os dados, paro os detalhes nesta rodada")
-            break
-        c["_ext"] = palacio_det(page, page.content())
-        corpo = re.sub(r"\s+", " ", page.inner_text("body"))
-        for h, num_lote in re.findall(r"Encerramento automático às (\d{2}:\d{2})(?::\d{2})? ?(?:Seq\. ?\d+ ?)?Lote (\d+)", corpo):
-            horas[(c["leilao"], num_lote)] = h
-        lidos += 1 if c["_ext"] else 0
-        page.wait_for_timeout(8000)
+    por_leilao = {}
     for c in brutos:
         n = next((re.sub(r"\D", "", x) for x in c["ids"] if x.lower().startswith("lote")), "")
-        if (c["leilao"], n) in horas:
-            c["_ext"] = {**(c.get("_ext") or db.get(f"palacio|{c['lote_id']}", {}).get("_ext") or {}), "hora": horas[(c["leilao"], n)]}
-    print(f"[palacio] páginas de lote lidas: {lidos}, horários de encerramento: {len(horas)}")
+        if n:
+            por_leilao.setdefault(c["leilao"], [n, next((parse_dt(s) for s in c["dados"] if re.fullmatch(r"\d{2}/\d{2}/\d{2,4}", s)), "") or "9"])
+    ordem = sorted(por_leilao, key=lambda k: por_leilao[k][1])       # primeiro os leilões mais próximos
+    interessa = {c["lote_id"] for c in brutos if not PESADOS.search(c["modelo"]) and not MOTOS_MODELOS.search(c["modelo"])}
+    precisa = lambda i: i in interessa and (db.get(f"palacio|{i}", {}).get("_ext") or {}).get("v") != 2
+    cartoes, fichas = palacio_auditorio(ctx, [(k, por_leilao[k][0]) for k in ordem], precisa, CFG.get("palacio_minutos_fichas", 12))
+    for c in brutos:
+        velho = db.get(f"palacio|{c['lote_id']}", {}).get("_ext") or {}
+        e = {**velho, **(palacio_ficha(fichas[c["lote_id"]]) if c["lote_id"] in fichas else {})}
+        k = c["cartao"] = cartoes.get(c["lote_id"]) or {}
+        if k.get("fim"):
+            e["hora"] = k["fim"][11:16]
+        m = re.match(r"((?:19|20)\d{2})/((?:19|20)\d{2})", k.get("ano") or "")
+        if m:
+            e["ano_fab"], e["ano_mod"] = int(m[1]), int(m[2])
+        if e:
+            c["_ext"] = e
+    print(f"[palacio] {len(fichas)} fichas novas, {len(cartoes)} cartões; ainda sem ficha: {sum(precisa(i) for i in interessa) - len(fichas)}")
     scratch.close()
     page.close()
     print(f"[palacio] {len(brutos)} lotes brutos em {len(alvo)} leilões de veículos")
@@ -1274,6 +1341,10 @@ def coletar_palacio(ctx, db):
         vl = num(vl.group(1)) if vl else None
         # com lances dados, o valor do cartão é o lance atual, mesmo quando o site escreve "Lance inicial"
         ult, ini = (vl, None) if nl or re.search(r"ltimo lance|Lance atual", t, re.I) else (None, vl)
+        k = c.get("cartao") or {}
+        if k.get("lance") and k["lance"] >= (ult or 0) and (k["com_lance"] or nl):
+            ult, ini = k["lance"], None
+        nl = max(nl, (c.get("_ext") or {}).get("n_lances") or 0)
         data = next((parse_dt(s) for s in c["dados"] if re.fullmatch(r"\d{2}/\d{2}/\d{2,4}", s)), None)
         local = next((s for s in c["dados"] if s and not re.search(r"\d|Leil[aã]o|visualiza", s)), "")
         lote_n = next((re.sub(r"\D", "", s) for s in c["ids"] if s.lower().startswith("lote")), "")
@@ -1311,7 +1382,7 @@ ALERTAS = [
 def aplica_ext(l):
     """Junta ao lote o que só a página de detalhe informa e revisa condição e alertas com esse texto."""
     e = l.get("_ext") or {}
-    for k in ("versao", "km", "combustivel", "func", "obs", "chave", "local_veiculo", "origem", "ano_mod", "ano_fab", "vaga", "cambio", "cor", "comitente", "valor_ref", "avarias"):
+    for k in ("versao", "km", "combustivel", "func", "obs", "chave", "local_veiculo", "origem", "ano_mod", "ano_fab", "vaga", "cambio", "cor", "comitente", "valor_ref", "avarias", "itens"):
         if e.get(k) not in (None, ""):
             l[k] = e[k]
     if len(e.get("fotos") or []) > len(l.get("fotos") or []):
