@@ -84,7 +84,7 @@ class Bot:
             partes = arg.split("_")
             try:
                 if txt in ("/start", "/ajuda", "/help"):
-                    self.enviar(cid, "👋 <b>Dou-lhe</b>\nNo painel, toque em 🔔 <b>Seguir</b>, 🎯 <b>Alvo</b> ou 📅 <b>Seguir dia</b> "
+                    self.enviar(cid, "👋 <b>Olho no Lote</b>\nNo painel, toque em 🔔 <b>Seguir</b>, 🎯 <b>Alvo</b> ou 📅 <b>Seguir dia</b> "
                                      "que eu te aviso aqui.\n\n/lista — o que você segue\n/modelos onix fiorino — seus modelos, para avisar de lote novo com boa margem\n/novidades on|off — resumo de lotes novos dos favoritos\n/parar — para tudo")
                 elif partes[0] in ("s", "a") and len(partes) >= 3 and partes[1] in SITE_COD:
                     chave = f"{SITE_COD[partes[1]]}|{partes[2]}"

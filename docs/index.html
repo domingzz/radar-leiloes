@@ -4,50 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Dou-lhe: leilões de carro com a conta feita</title>
+<title>Olho no Lote: por quanto os carros fecham em leilão</title>
 <meta name="description" content="Veja por quanto os carros realmente fecham em leilão antes de dar o seu lance.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E3B2E'/%3E%3Cg fill='none' stroke-linecap='round' stroke-width='3.6'%3E%3Cpath d='M8 9v15M14 9v15' stroke='%23fff'/%3E%3Cpath d='M19 24l5.2-13M20.4 7.8l8 3.2' stroke='%23FF8A1F'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="preload" href="fontes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -4 44 40'%3E%3Crect x='-2' y='-4' width='44' height='40' rx='9' fill='%230A0F1C'/%3E%3Cpath d='M4 19C9 10 19 6 36 8 35.500 19 28 26 18 26 10.500 26 6 24 4 19Z' fill='none' stroke='%23fff' stroke-width='2.800'/%3E%3Ccircle cx='21' cy='16.500' r='5.200' fill='none' stroke='%234FC3FF' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preload" href="fontes/sora.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/geist.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{document.documentElement.dataset.tema=localStorage.getItem('patio_tema')||'escuro'}catch(e){document.documentElement.dataset.tema='escuro'}</script>
 <style>
-@font-face{font-family:Archivo;src:url(fontes/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:Sora;src:url(fontes/sora.woff2) format("woff2");font-weight:100 800;font-display:swap}
+@font-face{font-family:Geist;src:url(fontes/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{
-  color-scheme:light;
-  --garagem:#0E3B2E; --garagem-2:#175242; --pisca:#FF8A1F; --pisca-esc:#A64B00;
-  --bg:#EDF1EF; --sup:#FFFFFF; --sup2:#F5F8F6; --tx:#14211C; --mut:#55655E; --linha:#D6DEDA; --linha2:#B9C5BF;
-  --acao:#12604A; --acao-tx:#FFFFFF; --acao-claro:#DFEDE7;
-  --bom:#0F7F5F; --ruim:#B8291F; --alerta:#9A4E00;
-  --c1:#0F7F5F; --c2:#D9730D; --c3:#6A4FCF; --c4:#7C8A84;
-  --r:8px; --pad:clamp(12px,1.6vw,32px); --topo:56px;
-  --f:Archivo,system-ui,"Segoe UI",Roboto,sans-serif;
-}
-@media (prefers-color-scheme:dark){:root{
   color-scheme:dark;
-  --garagem:#0B2C22; --garagem-2:#1B4B3C; --bg:#0F1814; --sup:#15211C; --sup2:#1A2822; --tx:#E8EFEB; --mut:#9DADA5; --linha:#293831; --linha2:#3D4F46;
-  --acao:#4DBD95; --acao-tx:#08130E; --acao-claro:#1C3A2F; --bom:#4DBD95; --ruim:#F2887D; --alerta:#F0A65A; --pisca-esc:#FFAE63;
-  --c1:#2FA87C; --c2:#D9822B; --c3:#8C7BEA; --c4:#7F8E87}}
+  --topo-bg:#0A0F1C; --bg:#0A0F1C; --sup:#111A2C; --sup2:#17223A; --tx:#E9F0FA; --mut:#94A5C1; --linha:#223050; --linha2:#374A70;
+  --acao:#4FC3FF; --acao-tx:#04121F; --acao-claro:#133049; --bom:#43D19B; --ruim:#FF8379; --alerta:#FFC069; --selo:#8E2A24;
+  --c1:#2AA57E; --c2:#CF8430; --c3:#8F7DF0; --c4:#7F8CA3;
+  --r:10px; --rg:16px; --pad:clamp(14px,2vw,40px); --topo:60px;
+  --f:Geist,system-ui,"Segoe UI",Roboto,sans-serif; --fd:Sora,Geist,system-ui,sans-serif;
+}
+:root[data-tema=claro]{
+  color-scheme:light;
+  --bg:#EEF2F8; --sup:#FFFFFF; --sup2:#F5F8FC; --tx:#0C1526; --mut:#50607C; --linha:#D6DEEB; --linha2:#B4C1D6;
+  --acao:#0067B8; --acao-tx:#FFFFFF; --acao-claro:#DCEBFA; --bom:#0B7F5F; --ruim:#B8291F; --alerta:#8A5200; --selo:#B8291F;
+  --c1:#0B7F5F; --c2:#C96A08; --c3:#6A4FCF; --c4:#76839A}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:400 15px/1.45 var(--f);-webkit-font-smoothing:antialiased}
 a{color:var(--acao)}
 button{font:inherit;color:inherit;cursor:pointer}
-h1,h2,h3{font-family:var(--f);font-stretch:112%;font-weight:700;letter-spacing:-.012em;margin:0}
-:focus-visible{outline:3px solid var(--pisca);outline-offset:2px}
+h1,h2,h3{font-family:var(--fd);font-weight:650;letter-spacing:-.025em;margin:0}
+.marca b,.lance,.big,.pc,.num4 b,.res b,.dia .d b,.etq,.preco,.passos b{font-family:var(--fd)}
+:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 [hidden]{display:none!important}
 .tab{font-variant-numeric:tabular-nums}
 
-.topo{background:var(--garagem);color:#E7F0EC;flex:none;height:var(--topo);display:flex;align-items:center;gap:clamp(12px,2.4vw,36px);padding:0 var(--pad)}
-.marca{display:flex;align-items:center;gap:9px;text-decoration:none;color:#fff;flex:none}
-.marca svg{width:30px;height:30px}
-.marca b{font-weight:750;font-stretch:118%;font-size:21px;letter-spacing:-.02em}
-.nav{display:flex;height:100%;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
-.nav button{background:none;border:0;padding:0 14px;height:100%;font-weight:600;color:#A9C2B8;box-shadow:inset 0 0 0 transparent;white-space:nowrap}
+.topo{background:var(--topo-bg);color:#E9F0FA;border-bottom:1px solid #223050;flex:none;height:var(--topo);display:flex;align-items:center;gap:clamp(12px,2.4vw,40px);padding:0 var(--pad)}
+.marca{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;flex:none}
+.marca svg{width:36px;height:29px}
+.marca b{font-size:18px;letter-spacing:-.035em}
+.nav{display:flex;height:100%;gap:2px;min-width:0}
+.nav button{background:none;border:0;padding:0 14px;height:100%;font-weight:500;color:#94A5C1;white-space:nowrap}
 .nav button:hover{color:#fff}
-.nav button[aria-selected=true]{color:#fff;box-shadow:inset 0 -3px var(--pisca)}
-.topo .dir{margin-left:auto;display:flex;align-items:center;gap:16px;font-size:13px;color:#A9C2B8;white-space:nowrap}
-.topo .fav{border:1px solid #3A6455;background:none;border-radius:99px;padding:5px 12px;color:#fff;font-weight:600}
-.topo .fav[aria-pressed=true]{background:var(--pisca);border-color:var(--pisca);color:#1B1206}
-@media (max-width:960px){.topo .upd{display:none}.topo{gap:8px}.nav button{padding:0 10px}.marca b{font-size:19px}}
-@media (max-width:560px){.marca b{display:none}.topo .fav span{display:none}}
+.nav button[aria-selected=true]{color:#fff;box-shadow:inset 0 -2px #4FC3FF}
+.topo .dir{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:13px;color:#94A5C1;white-space:nowrap}
+.topo .upd{display:inline-flex;align-items:center;gap:8px}
+.topo .upd::before{content:"";width:7px;height:7px;border-radius:50%;background:#43D19B}
+.topo .fav,.topo .tema{border:1px solid #374A70;background:none;border-radius:99px;height:34px;padding:0 13px;color:#E9F0FA;font-weight:500}
+.topo .tema{width:34px;padding:0;display:grid;place-items:center}.topo .tema svg{width:16px;height:16px}
+.topo .fav[aria-pressed=true]{background:#4FC3FF;border-color:#4FC3FF;color:#04121F}
+@media (max-width:1100px){.topo .upd{display:none}.nav button{padding:0 11px}}
+@media (max-width:760px){
+  .topo .fav span{display:none}
+  .nav{position:fixed;left:0;right:0;bottom:0;height:58px;background:#0A0F1C;border-top:1px solid #223050;z-index:30;justify-content:space-around;gap:0;padding-bottom:env(safe-area-inset-bottom)}
+  .nav button{flex:1;padding:0;font-size:14px}.nav button[aria-selected=true]{box-shadow:inset 0 2px #4FC3FF}
+  .nav [data-t=como]{display:none}
+  body{padding-bottom:58px}
+}
 
 /* a página cabe na tela: só as listas rolam */
 @media (min-width:961px){
@@ -84,7 +95,7 @@ input::placeholder{color:var(--mut)}
 .liga input:checked{background:var(--acao)}.liga input:checked::after{transform:translateX(14px)}
 .liga small{margin-left:auto;color:var(--mut);font-size:13px}
 .ligas{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--linha);padding-top:10px}
-.painel-onde{position:fixed;z-index:43;width:360px;max-width:calc(100vw - 24px);background:var(--sup);border:1px solid var(--linha2);border-radius:12px;box-shadow:0 16px 44px rgba(10,30,22,.24);display:flex;flex-direction:column;max-height:min(560px,80vh);overflow:hidden}
+.painel-onde{position:fixed;z-index:43;width:360px;max-width:calc(100vw - 24px);background:var(--sup);border:1px solid var(--linha2);border-radius:var(--rg);box-shadow:0 16px 44px rgba(4,8,20,.24);display:flex;flex-direction:column;max-height:min(560px,80vh);overflow:hidden}
 .painel-onde .cab{padding:12px;border-bottom:1px solid var(--linha);display:flex;gap:8px}
 .painel-onde .rol{overflow:auto;padding:4px 0}
 .uf summary{display:flex;align-items:center;gap:10px;padding:7px 14px;cursor:pointer;list-style:none}
@@ -106,29 +117,25 @@ input::placeholder{color:var(--mut)}
 .fchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--linha2);background:var(--sup);border-radius:99px;padding:2px 4px 2px 11px;font-size:13px;font-weight:600}
 .fchip button{border:0;background:none;width:22px;height:22px;border-radius:50%;line-height:1;font-size:16px;color:var(--mut)}
 .fchip button:hover{background:var(--linha)}
-.fchip.dia{background:var(--garagem);color:#fff;border-color:var(--garagem)}.fchip.dia button{color:#fff}
+.fchip.dia{background:var(--acao-claro);border-color:var(--acao)}
 .rola{flex:1;min-height:0;overflow:auto;padding:2px var(--pad) 40px}
 .btn-filtros{display:none}
 .lista{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 @media (min-width:1700px){.lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:2500px){.lista{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .lista>.vazio,.lista>.mais{grid-column:1/-1}
-.intro{background:var(--garagem);color:#fff;border-radius:12px;padding:18px 52px 18px 22px;margin-bottom:12px;position:relative;display:flex;gap:8px 32px;align-items:baseline;flex-wrap:wrap}
-.intro h1{font-size:clamp(20px,2vw,27px);line-height:1.12;max-width:26ch}
-.intro p{margin:0;color:#BFD4CB;max-width:60ch;flex:1;min-width:260px}
-.intro button{position:absolute;top:8px;right:8px;border:0;background:none;color:#BFD4CB;font-size:22px;width:36px;height:36px}
 
-.lote{display:grid;grid-template-columns:196px minmax(0,1fr) auto;gap:16px;background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:10px 16px 10px 10px;cursor:pointer;position:relative}
-.lote:hover{border-color:var(--linha2);box-shadow:0 2px 10px rgba(10,30,22,.07)}
+.lote{display:grid;grid-template-columns:196px minmax(0,1fr) auto;gap:16px;background:var(--sup);border:1px solid var(--linha);border-radius:var(--rg);padding:10px 16px 10px 10px;cursor:pointer;position:relative}
+.lote:hover{border-color:var(--linha2);box-shadow:0 2px 10px rgba(4,8,20,.07)}
 .lote.off .foto{opacity:.65}
 .foto{position:relative;aspect-ratio:4/3;border-radius:7px;overflow:hidden;background:var(--linha)}
 .foto img{width:100%;height:100%;object-fit:cover;display:block}
 .sem{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--mut);text-align:center;padding:8px}
-.foto .qt{position:absolute;right:6px;bottom:6px;background:rgba(9,24,18,.78);color:#fff;font-size:12px;padding:1px 7px;border-radius:4px}
+.foto .qt{position:absolute;right:6px;bottom:6px;background:rgba(5,9,20,.78);color:#fff;font-size:12px;padding:1px 7px;border-radius:4px}
 .meio{min-width:0;display:flex;flex-direction:column;gap:5px;padding:2px 0}
 .leil{font-size:14px;color:var(--mut);display:flex;gap:2px 10px;flex-wrap:wrap}
 .leil b{color:var(--tx);font-weight:700}
-.tit{font-size:19px;line-height:1.15}
+.tit{font-size:17.5px;line-height:1.15}
 .ver{color:var(--mut);font-size:14px;margin-top:-3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fatos{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px}
 .fatos b{font-weight:700}
@@ -138,22 +145,22 @@ input::placeholder{color:var(--mut)}
 .cond::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--cc)}
 .c-sem_sinistro{--cc:var(--c1)}.c-pequena_monta{--cc:var(--c2)}.c-media_monta{--cc:var(--c3)}.c-sinistro,.c-apreendido,.c-a_classificar,.c-grande_monta{--cc:var(--c4)}
 .st{color:var(--mut)}.st.aberto{color:var(--acao)}.st.ao_vivo{color:var(--ruim)}
-.alerta{padding:1px 8px;border-radius:4px;background:var(--ruim);color:#fff}
-.meu{color:var(--pisca-esc)}
+.alerta{padding:1px 8px;border-radius:5px;background:var(--selo);color:#fff}
+.meu{color:var(--acao)}
 .valores{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right;min-width:178px;padding:2px 0}
 .valores .lab{font-size:13px;color:var(--mut)}
-.valores .lance{font-size:26px;line-height:1.05;font-weight:750;font-stretch:108%;letter-spacing:-.02em}
+.valores .lance{font-size:24px;line-height:1.05;font-weight:650;letter-spacing:-.02em}
 .valores .prov,.valores .fipe{font-size:14px;color:var(--mut)}
 .valores .prov b,.valores .fipe b{color:var(--tx);font-weight:700}
 .valores .aviso{color:var(--ruim);font-size:13px;font-weight:600}
-.etq{margin-top:auto;background:var(--pisca);color:#1B1206;padding:5px 11px;border-radius:6px;font-weight:750;font-size:16px;line-height:1.15}
+.etq{margin-top:auto;background:var(--acao);color:var(--acao-tx);padding:5px 11px;border-radius:6px;font-weight:650;font-size:16px;line-height:1.15}
 .etq small{font-weight:500;font-size:13px;margin-left:5px}
 .etq.neg{background:var(--linha);color:var(--ruim)}
 .etq.nd{background:none;color:var(--mut);font-weight:400;font-size:13px;padding:0;max-width:22ch}
-.estrela{position:absolute;top:16px;left:16px;z-index:2;width:34px;height:34px;border-radius:50%;border:0;background:rgba(9,24,18,.62);color:#fff;font-size:17px;line-height:1}
-.estrela[aria-pressed=true]{color:var(--pisca)}
+.estrela{position:absolute;top:16px;left:16px;z-index:2;width:34px;height:34px;border-radius:50%;border:0;background:rgba(5,9,20,.62);color:#fff;font-size:17px;line-height:1}
+.estrela[aria-pressed=true]{color:var(--acao)}
 .mais{display:flex;margin:12px auto;justify-self:center}
-.vazio{background:var(--sup);border:1px dashed var(--linha2);border-radius:12px;padding:32px;text-align:center;color:var(--mut)}
+.vazio{background:var(--sup);border:1px dashed var(--linha2);border-radius:var(--rg);padding:32px;text-align:center;color:var(--mut)}
 @media (max-width:1180px){.lote{grid-template-columns:168px minmax(0,1fr) auto}.valores{min-width:150px}}
 @media (max-width:960px){
   .lay{grid-template-columns:1fr}
@@ -172,8 +179,86 @@ input::placeholder{color:var(--mut)}
 
 @media (min-width:961px) and (max-height:690px){.filtros{gap:6px;padding:10px 16px}.filtros select,.filtros input[type=number],.onde{height:34px}.liga{min-height:27px}.ligas{padding-top:6px}}
 
+/* ---------- régua do lance: 0 até a FIPE ---------- */
+.reg{position:relative;height:6px;border-radius:3px;background:var(--linha);margin:7px 0 5px;width:100%}
+.reg i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--acao)}
+.reg b{position:absolute;top:-4px;width:2px;height:14px;margin-left:-1px;background:var(--tx);border-radius:1px}
+.regua{background:var(--sup);border:1px solid var(--linha);border-radius:var(--rg);padding:16px 18px}
+.vered{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap}
+.vered b{font-family:var(--fd);font-size:23px;font-weight:650;letter-spacing:-.03em}
+.rg{position:relative;height:12px;border-radius:6px;background:var(--linha);margin:26px 0 12px}
+.rg .zona{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--bom);opacity:.32;transition:width .2s}
+.rg .at{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--acao);transition:width .2s}
+.rg .mk{position:absolute;top:-7px;width:3px;height:26px;margin-left:-1.5px;border-radius:2px;background:var(--tx);transition:left .2s}
+.rg .mk.teto{background:var(--bom)}
+.rg-l{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:13px;color:var(--mut)}
+.rg-l span{display:flex;flex-direction:column}
+.rg-l b{color:var(--tx);font-weight:600;font-size:15px}
+.rg-l span::before{content:"";width:18px;height:4px;border-radius:2px;background:var(--k);margin-bottom:5px}
+@media (max-width:560px){.rg-l{grid-template-columns:1fr 1fr}}
+
+/* ---------- início ---------- */
+.ini{padding-top:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(16px,3vw,56px);align-items:center;min-height:min(640px,calc(100vh - 150px));padding:26px 0 18px}
+.ini .hero h1{text-wrap:balance;font-size:clamp(34px,4.1vw,62px);line-height:1.04;letter-spacing:-.05em;max-width:13ch}
+.hero .sub{color:var(--mut);font-size:17px;margin:16px 0 22px;max-width:44ch}
+.busca{position:relative;max-width:520px}
+.busca input{height:58px;font-size:18px;padding:0 18px;border-radius:14px;background:var(--sup);border-color:var(--linha2)}
+.busca input:focus{outline:none;border-color:var(--acao);box-shadow:0 0 0 4px color-mix(in srgb,var(--acao) 22%,transparent)}
+.sug{position:absolute;left:0;right:0;top:64px;background:var(--sup);border:1px solid var(--linha2);border-radius:14px;overflow:hidden;z-index:12;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.sug button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;background:none;padding:11px 18px;text-align:left}
+.sug button:hover,.sug button[aria-selected=true]{background:var(--acao-claro)}
+.sug small{color:var(--mut);white-space:nowrap}
+.rapidos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rapidos button{border:1px solid var(--linha2);background:none;border-radius:99px;padding:6px 14px;font-weight:500;font-size:14px}
+.rapidos button:hover{border-color:var(--acao)}
+.rapidos button[aria-pressed=true]{background:var(--acao);border-color:var(--acao);color:var(--acao-tx)}
+.diz{margin-top:22px;min-height:104px;max-width:520px}
+.diz p{margin:0 0 12px;font-size:17px;line-height:1.45}
+.diz p b{font-weight:600}
+.olho{position:relative;min-width:0}
+.olho svg{display:block;width:100%;height:auto;overflow:visible}
+.olho .iris{transform-box:view-box;transform-origin:50% 50%;transition:transform .16s ease-in}
+.olho.pisca .iris{transform:scaleY(.03)}
+.olho text{font-family:var(--fd);fill:var(--tx)}
+.olho .leg{justify-content:center;margin-top:6px;color:var(--mut)}
+.faixa{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--linha);margin-bottom:44px}
+.faixa div{padding:18px 20px 18px 0;color:var(--mut);font-size:14px}
+.faixa div+div{border-left:1px solid var(--linha);padding-left:20px}
+.faixa b{display:block;font-family:var(--fd);font-weight:650;font-size:clamp(22px,2.300vw,34px);letter-spacing:-.04em;color:var(--tx);line-height:1.15}
+.ini h2{font-size:24px;margin:0 0 4px}
+.bloco{margin-bottom:48px}
+.sacs{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px}
+@media (min-width:700px){.sacs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (min-width:1100px){.sacs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sac{background:var(--sup);border:1px solid var(--linha);border-radius:var(--rg);padding:18px 20px;text-align:left;display:flex;flex-direction:column;gap:6px;color:var(--tx);text-decoration:none}
+a.sac:hover{border-color:var(--acao)}
+.sac>b{font-family:var(--fd);font-weight:650;font-size:32px;letter-spacing:-.045em;line-height:1.05}
+.sac p{margin:0 0 10px;color:var(--mut)}.sac p b{color:var(--tx);font-weight:600}
+.duo{margin-top:auto;display:grid;gap:7px;font-size:13px}
+.duo div{display:grid;grid-template-columns:112px 1fr 38px;gap:10px;align-items:center;color:var(--mut)}
+.duo i{display:block;height:8px;border-radius:4px;background:var(--linha)}
+.duo i u{display:block;height:100%;border-radius:4px;background:var(--k,var(--acao))}
+.duo span:last-child{color:var(--tx);font-weight:600;text-align:right}
+.prox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:16px}
+.prox button{display:flex;flex-direction:column;justify-content:flex-start;gap:2px;background:var(--sup);border:1px solid var(--linha);border-radius:var(--rg);padding:16px 18px;text-align:left}
+.prox button:hover{border-color:var(--acao)}
+.prox b{display:block;font-family:var(--fd);font-weight:650;font-size:23px;letter-spacing:-.04em}
+.prox small{color:var(--mut);font-size:14px;display:block}
+.vit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:16px}
+.vc{background:var(--sup);border:1px solid var(--linha);border-radius:var(--rg);overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column}
+.vc:hover{border-color:var(--acao)}
+.vc img,.vc .sf{width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--linha);display:block}
+.vc>div{padding:14px 16px 16px;display:flex;flex-direction:column;gap:3px}
+.vc strong{font-family:var(--fd);font-weight:650;font-size:17px;letter-spacing:-.025em;line-height:1.2}
+.vc div>small{color:var(--mut);font-size:14px}
+.vc .etq{align-self:flex-start;margin-top:10px}
+@media (max-width:960px){
+  .hero{grid-template-columns:minmax(0,1fr);min-height:0;gap:8px;padding-top:22px}
+  .faixa{grid-template-columns:1fr 1fr}.faixa div:nth-child(3){border-left:0;padding-left:0}.faixa div:nth-child(n+3){border-top:1px solid var(--linha)}
+}
+
 /* ---------- gaveta ---------- */
-.veu{position:fixed;inset:0;background:rgba(9,24,18,.5);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.veu{position:fixed;inset:0;background:rgba(5,9,20,.5);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
 .veu.on{opacity:1;pointer-events:auto}
 .gaveta{position:fixed;top:0;right:0;bottom:0;width:min(1160px,100vw);background:var(--sup);z-index:41;transform:translateX(102%);visibility:hidden;transition:transform .25s,visibility .25s;display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(0,0,0,.25)}
 .gaveta.on{transform:none;visibility:visible}
@@ -182,24 +267,24 @@ input::placeholder{color:var(--mut)}
 .g-l1 h2{font-size:24px;line-height:1.1}
 .g-l1 .x{margin-left:auto;border:0;background:none;font-size:28px;width:40px;height:40px;flex:none;line-height:1}
 .g-l2{display:flex;align-items:flex-end;gap:26px;flex-wrap:wrap}
-.g-l2 .big{font-size:28px;line-height:1;font-weight:750;font-stretch:108%;letter-spacing:-.02em}
+.g-l2 .big{font-size:28px;line-height:1;font-weight:650;letter-spacing:-.02em}
 .g-l2 .acoes{margin-left:auto}
 .acoes{display:flex;gap:8px;flex-wrap:wrap}
 .g-abas{display:none;gap:4px;border-top:1px solid var(--linha);margin:0 -22px -14px;padding:0 12px;overflow-x:auto}
 .g-abas button{border:0;background:none;padding:10px 12px;font-weight:600;color:var(--mut);white-space:nowrap}
-.g-abas button[aria-selected=true]{color:var(--tx);box-shadow:inset 0 -3px var(--pisca)}
+.g-abas button[aria-selected=true]{color:var(--tx);box-shadow:inset 0 -3px var(--acao)}
 .g-corpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
 .g-esq{overflow:auto;padding:16px 22px 40px;display:flex;flex-direction:column;gap:24px;border-right:1px solid var(--linha)}
 .g-dir{overflow:auto;padding:16px 22px 40px;background:var(--sup2);display:flex;flex-direction:column;gap:18px}
 .g-corpo h3{font-size:17px;margin:0 0 8px}
-.g-foto{position:relative;aspect-ratio:4/3;background:#0b1410;border-radius:8px;overflow:hidden}
+.g-foto{position:relative;aspect-ratio:4/3;background:#060A14;border-radius:8px;overflow:hidden}
 .g-foto img{width:100%;height:100%;object-fit:contain;cursor:zoom-in}
 .g-foto .nv{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px}
 .g-foto .p{left:10px}.g-foto .n{right:10px}
 .g-foto .qt{position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;padding:2px 8px;border-radius:4px}
 .miniaturas{display:flex;gap:6px;overflow-x:auto;padding-top:8px}
 .miniaturas img{width:72px;height:54px;flex:none;object-fit:cover;border-radius:5px;opacity:.6;cursor:pointer;border:2px solid transparent}
-.miniaturas img[aria-current=true]{opacity:1;border-color:var(--pisca)}
+.miniaturas img[aria-current=true]{opacity:1;border-color:var(--acao)}
 .ficha{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--linha)}
 .ficha div{padding:7px 0;border-bottom:1px solid var(--linha);display:flex;flex-direction:column;min-width:0}
 .ficha div:nth-child(odd){padding-right:12px}
@@ -209,7 +294,7 @@ input::placeholder{color:var(--mut)}
 .parec a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--linha);text-decoration:none;color:var(--tx)}
 .parec a small{color:var(--mut);font-size:13px;grid-column:1}
 .parec a b{font-weight:700;font-size:16px;grid-row:1/3;grid-column:2;align-self:center}
-.conta{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:8px 16px 12px}
+.conta{background:var(--sup);border:1px solid var(--linha);border-radius:var(--rg);padding:8px 16px 12px}
 .conta .l{display:grid;grid-template-columns:1fr 128px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--linha)}
 .conta .l small{display:block;color:var(--mut);font-size:13px}
 .conta input[type=number]{text-align:right}
@@ -217,7 +302,7 @@ input::placeholder{color:var(--mut)}
 .res{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--linha);border:1px solid var(--linha);border-radius:10px;overflow:hidden;margin-top:12px}
 .res div{background:var(--sup);padding:10px 12px;font-size:13px;color:var(--mut)}
 .res div:first-child:nth-last-child(odd){grid-column:1/-1}
-.res b{display:block;font-weight:750;font-stretch:106%;font-size:22px;color:var(--tx)}
+.res b{display:block;font-weight:650;font-size:22px;color:var(--tx)}
 details.det summary{cursor:pointer;font-weight:600}
 details.det p{color:var(--mut);font-size:14px}
 @media (max-width:900px){
@@ -236,7 +321,7 @@ details.det p{color:var(--mut);font-size:14px}
 .pag h2{font-size:20px;margin:32px 0 10px}
 .lead{color:var(--mut);margin:6px 0 16px;max-width:105ch}
 .ag{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:24px;align-items:start}
-.cal{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:14px;position:sticky;top:0;display:flex;flex-direction:column;gap:18px}
+.cal{background:var(--sup);border:1px solid var(--linha);border-radius:var(--rg);padding:14px;position:sticky;top:0;display:flex;flex-direction:column;gap:18px}
 .mes h3{font-size:16px;margin-bottom:8px}.mes h3::first-letter{text-transform:uppercase}
 .gr{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .gr i{font-style:normal;font-size:12px;color:var(--mut);text-align:center;padding-bottom:2px}
@@ -245,11 +330,11 @@ details.det p{color:var(--mut);font-size:14px}
 .gr button small{font-weight:500;font-size:12px;color:var(--mut)}
 .gr button:hover{border-color:var(--acao)}
 .gr button[aria-pressed=true]{background:var(--acao);color:var(--acao-tx)}.gr button[aria-pressed=true] small{color:inherit}
-.gr .hoje{box-shadow:inset 0 0 0 2px var(--pisca)}
+.gr .hoje{box-shadow:inset 0 0 0 2px var(--acao)}
 .dias{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.dia{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.dia{background:var(--sup);border:1px solid var(--linha);border-radius:var(--rg);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
 .dia .d{display:flex;align-items:baseline;gap:10px}
-.dia .d b{font-size:28px;line-height:1;font-weight:750;font-stretch:110%;letter-spacing:-.02em}
+.dia .d b{font-size:28px;line-height:1;font-weight:650;letter-spacing:-.02em}
 .dia .d span{font-weight:600;font-size:16px}
 .dia ul{margin:0;padding:0;list-style:none;font-size:14px;flex:1}
 .dia li button{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border:0;border-bottom:1px solid var(--linha);background:none;width:100%;text-align:left}
@@ -267,7 +352,7 @@ details.det p{color:var(--mut);font-size:14px}
 .liga.cx{border:1px solid var(--linha2);border-radius:var(--r);background:var(--sup);height:38px;padding:0 12px}
 .paineis{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;container-type:normal}
 @media (min-width:960px){.paineis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.quadro{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:16px 18px;min-width:0}
+.quadro{background:var(--sup);border:1px solid var(--linha);border-radius:var(--rg);padding:16px 18px;min-width:0}
 .quadro.inteiro{grid-column:1/-1}
 .quadro h3{font-size:16px}
 .quadro .nota{margin:2px 0 10px;max-width:80ch}
@@ -280,12 +365,12 @@ details.det p{color:var(--mut);font-size:14px}
 .dica{position:fixed;z-index:70;pointer-events:none;background:var(--tx);color:var(--bg);border-radius:8px;padding:8px 11px;font-size:13px;line-height:1.35;max-width:280px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .dica b{display:block;font-size:15px}
 .modelos{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:12px}
-.mod{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;position:relative;cursor:pointer;text-decoration:none;color:var(--tx)}
-.mod:hover{border-color:var(--acao);box-shadow:0 2px 10px rgba(10,30,22,.07)}
+.mod{background:var(--sup);border:1px solid var(--linha);border-radius:var(--rg);padding:14px 16px;display:flex;flex-direction:column;gap:2px;position:relative;cursor:pointer;text-decoration:none;color:var(--tx)}
+.mod:hover{border-color:var(--acao);box-shadow:0 2px 10px rgba(4,8,20,.07)}
 .mod .mm{font-size:13px;color:var(--mut)}
 .mod h3{font-size:20px;line-height:1.15;padding-right:34px}
-.mod .pc{font-size:30px;font-weight:750;font-stretch:110%;letter-spacing:-.025em;line-height:1.1;margin-top:8px}
-.mod .pc small{font-size:14px;font-weight:500;letter-spacing:0;color:var(--mut);font-stretch:100%}
+.mod .pc{font-size:30px;font-weight:650;letter-spacing:-.025em;line-height:1.1;margin-top:8px}
+.mod .pc small{font-size:14px;font-weight:500;letter-spacing:0;color:var(--mut);}
 .mod .md{font-size:14px}
 .mod svg{width:100%;height:26px;margin:6px 0 2px;overflow:visible}
 .fx{position:relative;height:18px;margin:8px 0 4px;border-bottom:1px solid var(--linha2)}
@@ -295,19 +380,19 @@ details.det p{color:var(--mut);font-size:14px}
 .mod .pe{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut);margin-top:auto;padding-top:4px}
 .mod .pe b{color:var(--acao)}
 .sv{position:absolute;top:10px;right:10px;border:0;background:none;width:34px;height:34px;font-size:19px;color:var(--mut);line-height:1;border-radius:50%}
-.sv:hover{background:var(--sup2)}.sv[aria-pressed=true]{color:var(--pisca-esc)}
+.sv:hover{background:var(--sup2)}.sv[aria-pressed=true]{color:var(--acao)}
 .m-cab{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin:6px 0 2px}
 .m-cab .sv{position:static;border:1px solid var(--linha2);border-radius:var(--r);width:auto;padding:0 12px;height:38px;font-size:15px;font-weight:600;background:var(--sup)}
-.num4{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--linha);border:1px solid var(--linha);border-radius:12px;overflow:hidden;margin:6px 0 12px}
+.num4{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--linha);border:1px solid var(--linha);border-radius:var(--rg);overflow:hidden;margin:6px 0 12px}
 .num4 div{background:var(--sup);padding:12px 16px;font-size:13px;color:var(--mut)}
-.num4 b{display:block;font-size:24px;font-weight:750;font-stretch:108%;letter-spacing:-.02em;color:var(--tx);line-height:1.2}
+.num4 b{display:block;font-size:24px;font-weight:650;letter-spacing:-.02em;color:var(--tx);line-height:1.2}
 table{width:100%;border-collapse:collapse;background:var(--sup);font-size:14px}
 th,td{padding:8px 12px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top}
 tr:last-child td{border-bottom:0}
 th{font-size:13px;color:var(--mut);font-weight:600;background:var(--sup2);white-space:nowrap}
 td small{color:var(--mut);display:block}
 .r{text-align:right;font-variant-numeric:tabular-nums}
-.tw{overflow-x:auto;border:1px solid var(--linha);border-radius:12px}
+.tw{overflow-x:auto;border:1px solid var(--linha);border-radius:var(--rg)}
 .ab{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 @media (min-width:620px){.ab{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (min-width:1200px){.ab{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .ab button{display:grid;grid-template-columns:86px 1fr;gap:10px;text-align:left;border:1px solid var(--linha);background:var(--sup);border-radius:10px;padding:7px}
@@ -316,22 +401,22 @@ td small{color:var(--mut);display:block}
 .ab b{display:block;line-height:1.2}.ab small{color:var(--mut);font-size:13px;display:block}
 
 .passos{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:8px 0 12px;padding:0;list-style:none}
-.passos li{border-top:4px solid var(--garagem);padding-top:12px}.passos li:last-child{border-color:var(--pisca)}
+.passos li{border-top:2px solid var(--linha2);padding-top:12px}.passos li:last-child{border-color:var(--acao)}
 .passos b{font-weight:700;font-size:18px;display:block;margin-bottom:4px}
 .passos p{margin:0;color:var(--mut)}
 .recursos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 32px}
 .recursos div{padding:14px 0;border-bottom:1px solid var(--linha)}
 .recursos p{margin:4px 0 0;color:var(--mut)}
 .planos{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:1100px}
-.plano{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.plano{background:var(--sup);border:1px solid var(--linha);border-radius:var(--rg);padding:18px;display:flex;flex-direction:column;gap:10px}
 .plano.dest{border:2px solid var(--acao)}
-.plano h3{font-size:20px}.plano .preco{font-size:28px;font-weight:750}.plano .preco small{font-weight:500;font-size:15px;color:var(--mut)}
+.plano h3{font-size:20px}.plano .preco{font-size:28px;font-weight:650}.plano .preco small{font-weight:500;font-size:15px;color:var(--mut)}
 .plano ul{margin:0;padding-left:18px;color:var(--mut)}
 .fontes{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
 .fontes li{background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);padding:6px 12px;font-weight:600}
 @media (max-width:760px){.passos,.planos{grid-template-columns:1fr}.pag{padding:16px 12px 48px}}
 
-.modal{position:fixed;inset:0;display:none;place-items:center;z-index:50;background:rgba(9,24,18,.5);padding:16px}
+.modal{position:fixed;inset:0;display:none;place-items:center;z-index:50;background:rgba(5,9,20,.5);padding:16px}
 .modal.on{display:grid}
 .modal .cx{background:var(--sup);border-radius:16px;width:min(960px,100%);max-height:min(760px,92vh);display:flex;flex-direction:column;overflow:hidden}
 .mo-cab{padding:20px 22px 14px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--linha)}
@@ -345,28 +430,45 @@ td small{color:var(--mut);display:block}
 .telha small{color:var(--mut);display:block;font-size:13px}.telha b{font-weight:700;font-size:16px}
 .telha:hover{border-color:var(--acao)}
 .telha[aria-pressed=true]{background:var(--acao-claro);border-color:var(--acao);box-shadow:inset 0 0 0 1px var(--acao)}
-.telha[aria-pressed=true]::after{content:"★";position:absolute;right:10px;top:8px;color:var(--pisca-esc)}
+.telha[aria-pressed=true]::after{content:"★";position:absolute;right:10px;top:8px;color:var(--acao)}
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;place-items:center;z-index:60}
 #lb.on{display:grid}#lb img{max-width:96vw;max-height:90vh}
 #lb button{position:absolute;top:14px;right:14px;border:0;background:rgba(255,255,255,.15);color:#fff;width:44px;height:44px;border-radius:50%;font-size:24px}
-#novo{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:45;background:var(--pisca);color:#1B1206;border:0;border-radius:99px;padding:12px 22px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#novo{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:45;background:var(--acao);color:var(--acao-tx);border:0;border-radius:99px;padding:12px 22px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
 <header class="topo">
-  <a class="marca" href="#lotes" aria-label="Dou-lhe, início">
-    <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="3.8"><path d="M4 8v17M11 8v17" stroke="#fff"/><path d="M17.5 25 23 11M19 7.4l9.4 3.8" stroke="#FF8A1F"/></svg>
-    <b>Dou-lhe</b></a>
+  <a class="marca" href="#inicio" aria-label="Olho no Lote, início"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M2 19C7 9 18 4.5 38 6.5 37.500 19 29 27.500 17.500 27.500 9.500 27.500 4.500 24.500 2 19Z" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linejoin="round"/><circle cx="21.500" cy="16.500" r="6.200" fill="none" stroke="#4FC3FF" stroke-width="3"/><circle cx="21.500" cy="16.500" r="1.900" fill="#4FC3FF"/></svg><b>Olho no Lote</b></a>
   <nav class="nav" role="tablist" aria-label="Seções">
-    <button role="tab" data-t="lotes" aria-selected="true">Lotes</button>
+    <button role="tab" data-t="inicio" aria-selected="true">Início</button>
+    <button role="tab" data-t="lotes" aria-selected="false">Lotes</button>
     <button role="tab" data-t="agenda" aria-selected="false">Agenda</button>
     <button role="tab" data-t="mercado" aria-selected="false">Mercado</button>
     <button role="tab" data-t="como" aria-selected="false">Como funciona</button>
   </nav>
-  <div class="dir"><span class="upd" id="upd">Carregando…</span><button class="fav" id="topo-fav" aria-pressed="false">★ <span>Favoritos</span> <b id="n-fav">0</b></button></div>
+  <div class="dir"><span class="upd" id="upd">Carregando…</span><button class="tema" id="tema" aria-label="Trocar entre tema claro e escuro"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.500" fill="none" stroke="currentColor" stroke-width="1.600"/><path d="M8 1.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button><button class="fav" id="topo-fav" aria-pressed="false">★ <span>Favoritos</span> <b id="n-fav">0</b></button></div>
 </header>
 
-<section id="s-lotes">
+<section id="s-inicio" class="pag ini">
+  <div class="hero">
+    <div>
+      <h1>Veja por quanto fecha antes de dar o lance.</h1>
+      <p class="sub">Escolha um carro e o olho mostra por quanto ele realmente sai nos leilões.</p>
+      <div class="busca"><input type="search" id="hq" placeholder="Qual carro você procura?" aria-label="Qual carro você procura?" autocomplete="off"><div class="sug" id="sug" hidden></div></div>
+      <div class="rapidos" id="rapidos"></div>
+      <div class="diz" id="diz" aria-live="polite"></div>
+    </div>
+    <div class="olho" id="olho"></div>
+  </div>
+  <div class="faixa" id="faixa"></div>
+  <div class="bloco"><h2>O que os números mostram</h2><p class="nota">Calculado dos fechamentos que o Olho no Lote leu. Toque para ver de onde veio.</p><div class="sacs" id="sacs"></div></div>
+  <div class="bloco"><h2>Próximos pregões</h2><div class="prox" id="prox"></div></div>
+  <div class="bloco"><h2 id="vit-t">Vale abrir primeiro</h2><p class="nota">Maior margem provável, só onde há fechamentos parecidos com venda confirmada. É estimativa: confira o lote antes.</p><div class="vit" id="vit"></div></div>
+  <p class="nota"><a href="#como">Como o Olho no Lote funciona</a></p>
+</section>
+
+<section id="s-lotes" hidden>
   <div class="lay">
     <aside class="filtros" id="filtros" aria-label="Filtros">
       <div class="f-cab"><h2>Filtros</h2><button class="lnk" data-limpar hidden id="limpar">Limpar filtros</button></div>
@@ -392,7 +494,6 @@ td small{color:var(--mut);display:block}
       </div>
       <div class="sob" id="sob" aria-live="polite"></div>
       <div class="rola" id="rola">
-        <div class="intro" id="intro"><h1>Saiba por quanto fecha antes de dar o lance.</h1><p id="intro-p">Carregando os lotes…</p><button id="fecha-intro" aria-label="Fechar apresentação">×</button></div>
         <div class="lista" id="lista"></div>
       </div>
     </main>
@@ -424,12 +525,12 @@ td small{color:var(--mut);display:block}
 </section>
 
 <section id="s-como" class="pag" hidden>
-  <h1>Como o Dou-lhe funciona</h1>
-  <p class="lead">O Dou-lhe lê os sites dos leiloeiros várias vezes por dia, junta os carros num lugar só, guarda por quanto cada um fechou e faz a conta que todo comprador faz no papel antes de dar lance.</p>
+  <h1>Como o Olho no Lote funciona</h1>
+  <p class="lead">O Olho no Lote lê os sites dos leiloeiros várias vezes por dia, junta os carros num lugar só, guarda por quanto cada um fechou e faz a conta que todo comprador faz no papel antes de dar lance.</p>
   <ol class="passos">
-    <li><b>Dou-lhe uma: junta os lotes</b><p>Fotos, ano, km, condição, pátio, data e lance de cada carro, todos no mesmo formato.</p></li>
-    <li><b>Dou-lhe duas: faz a conta</b><p>Comissão, taxas, documentação, frete e uma faixa de reforma. Busca a FIPE da versão e estima o lance final.</p></li>
-    <li><b>Dou-lhe três: mostra por quanto fechou</b><p>Depois do pregão, guarda o valor final. É isso que alimenta o Mercado e melhora a próxima estimativa.</p></li>
+    <li><b>Junta os lotes</b><p>Fotos, ano, km, condição, pátio, data e lance de cada carro, todos no mesmo formato.</p></li>
+    <li><b>Faz a conta</b><p>Comissão, taxas, documentação, frete e uma faixa de reforma. Busca a FIPE da versão e estima o lance final.</p></li>
+    <li><b>Mostra por quanto fechou</b><p>Depois do pregão, guarda o valor final. É isso que alimenta o Mercado e melhora a próxima estimativa.</p></li>
   </ol>
   <h2>O que você encontra</h2>
   <div class="recursos">
@@ -512,16 +613,23 @@ function quando(s){
 }
 function etiqueta(l){
   if(l.status==='encerrado')return '';
-  const m=(l.calc||{}).margem_provavel;
+  const m=mp(l);
+  if(grave(l).length&&(l.calc||{}).margem_provavel!=null)return `<span class="etq nd">Margem incerta: ${esc(grave(l)[0].toLowerCase())}</span>`;
   if(m==null)return `<span class="etq nd">${l.fipe||l.valor_ref?'Sem lance para estimar a margem':'A margem aparece quando houver FIPE'}</span>`;
   return `<span class="etq ${m<0?'neg':''}">${mil(m)}<small>de margem</small></span>`;
 }
+const GRAVES=['Não funciona','Sem motor ou câmbio','Incêndio','Dano estrutural','Chassi remarcado'];
+const grave=l=>(l.alertas||[]).filter(a=>GRAVES.includes(a));
+/* com defeito grave a reforma é uma loteria: o carro não disputa o topo da lista pela margem */
+const mp=l=>grave(l).length?null:((l.calc||{}).margem_provavel??null);
 const soCondic=l=>{const m=l.mercado;return !!(m&&m.suficiente&&m.lista&&m.lista.length&&m.lista.every(x=>/^Condicional/.test(x.situacao||'')))};
 const alertas=l=>(l.alertas||[]).map(a=>`<span class="alerta">${esc(a)}</span>`).join('');
 const fipeDe=l=>FIPE_MINHA[chave(l)]||l.fipe||l.valor_ref||0;
 const pctFipe=l=>{const f=fipeDe(l),v=valor(l);return f&&v?Math.round(100*v/f):0};
 const fipeTag=l=>FIPE_MINHA[chave(l)]?'ajustada':l.fipe_tipo==='aproximada'?'aprox.':'';
 const longe=l=>l.uf_veiculo&&l.uf&&l.uf_veiculo!==l.uf?l.local_veiculo:'';
+const regua=l=>{const f=fipeDe(l),v=valor(l),p=l.status!=='encerrado'&&(l.calc||{}).lance_provavel;if(!f||!v)return '';const w=x=>Math.max(1,Math.min(100,100*x/f)).toFixed(1);
+  return `<div class="reg" role="img" aria-label="Lance em ${Math.round(100*v/f)}% da FIPE${p?`, deve fechar perto de ${Math.round(100*p/f)}%`:''}"><i style="width:${w(v)}%"></i>${p?`<b style="left:${w(p)}%"></b>`:''}</div>`};
 const labLance=l=>l.lance_tipo==='Martelo'?'Valor final':l.lance&&l.status==='encerrado'?'Último lance visto':l.lance?'Lance atual':l.lance_inicial?'Lance inicial':'Sem lance';
 const condTag=c=>`<span class="cond c-${c}">${COND[c]||esc(c||'')}</span>`;
 function linha(l){
@@ -541,7 +649,8 @@ function linha(l){
     <div class="valores">
       <div><div class="lab">${labLance(l)}</div><div class="lance">${v?brl(v):'A definir'}</div></div>
       ${off&&l.lance_tipo==='Martelo'&&c.com_taxas?`<div class="prov"><b>${brl(c.com_taxas)}</b> com taxas${c.taxas_origem==='site'?'':' (estimadas)'}</div>`:''}
-      <div class="fipe">${fipeDe(l)?`FIPE <b>${brl(fipeDe(l))}</b>${fipeTag(l)?` ${fipeTag(l)}`:''}${pctFipe(l)?`<br>${l.lance_tipo==='Martelo'?'fechou':off?'parou':'está'} em ${pctFipe(l)}% dela`:''}`:'FIPE não encontrada'}</div>
+      ${regua(l)}
+      <div class="fipe">${fipeDe(l)?`${pctFipe(l)?`${pctFipe(l)}% da `:''}FIPE <b>${brl(fipeDe(l))}</b>${fipeTag(l)?` ${fipeTag(l)}`:''}`:'FIPE não encontrada'}</div>
       ${!off&&c.lance_provavel?`<div class="prov">Deve fechar perto de <b>${mil(c.lance_provavel)}</b></div>${soCondic(l)?'<div class="prov aviso" title="Os carros parecidos fecharam em condicional: o dono ainda podia recusar o lance. O preço real pode ser mais alto.">Base: lances ainda sem aprovação</div>':''}`:''}
       ${etiqueta(l)}
     </div></article>`;
@@ -567,7 +676,7 @@ function passa(l,menos){
   if(menos!=='cond'&&F.cond&&l.condicao!==F.cond)return false;
   if(menos!=='pt'&&!noPt(l))return false;
   const v=valor(l);if(F.mx&&v&&v>F.mx)return false;
-  if(F.mmin!==null){const m=(l.calc||{}).margem_provavel;if(m==null||m<F.mmin)return false}
+  if(F.mmin!==null){const m=mp(l);if(m==null||m<F.mmin)return false}
   if(F.a0&&(l.ano_mod||0)<F.a0)return false;if(F.a1&&(l.ano_mod||9999)>F.a1)return false;
   if(menos!=='meusm'&&F.meusm&&!ehMeu(l))return false;if(menos!=='meus'&&F.meus&&!MEUS.has(chave(l)))return false;
   if(menos!=='foto'&&F.foto&&!(l.fotos||[]).length)return false;
@@ -597,7 +706,7 @@ function chipsAtivos(){
 function render(manterRol){
   leF();
   shown=D.filter(l=>passa(l));
-  const ord=$('ord').value,key={data:l=>l.data_leilao||'9999',preco:l=>valor(l)||1e9,ano:l=>-(l.ano_mod||0),novo:l=>-(Date.parse((l.primeira_vez||'').replace(' ','T'))||0),margem:l=>-(((l.calc||{}).margem_provavel)??-1e9)}[ord];
+  const ord=$('ord').value,key={data:l=>l.data_leilao||'9999',preco:l=>valor(l)||1e9,ano:l=>-(l.ano_mod||0),novo:l=>-(Date.parse((l.primeira_vez||'').replace(' ','T'))||0),margem:l=>-(mp(l)??(grave(l).length?-1e8+((l.calc||{}).margem_provavel||0):-1e9))}[ord];
   shown.sort((a,b)=>{const x=key(a),y=key(b);return x<y?-1:x>y?1:0});
   if(ord==='data'){const n=hoje();shown=[...shown.filter(l=>!l.data_leilao||l.data_leilao.slice(0,10)>=n),...shown.filter(l=>l.data_leilao&&l.data_leilao.slice(0,10)<n)]}
   const at=chipsAtivos();
@@ -696,20 +805,20 @@ function abrir(l){
        <section data-p="fotos"><div class="g-foto" id="g-foto"></div><div class="miniaturas" id="g-min"></div></section>
        <section data-p="ficha"><h3>Ficha</h3><div class="ficha">${ficha.map(([a,b])=>`<div${largos.has(a)?' class="largo"':''}><span>${a}</span>${esc(b)}</div>`).join('')}</div>
          ${l.condicao==='apreendido'?'<p class="nota" style="margin-top:10px"><b>Carro apreendido pelo trânsito.</b> O leiloeiro não fala em sinistro, mas o carro costuma ficar muito tempo parado. Confira no edital quem paga débitos e multas, se há chave e se o motor foi testado.</p>':''}
-         ${l.site==='vip'&&l.condicao==='a_classificar'?`<p class="nota" style="margin-top:10px;color:var(--ruim)"><b>Confira no site antes de dar lance:</b> na VIP, sinistro, monta e incêndio aparecem nos campos Procedência e Observações da página do lote. ${l.origem?`Lá consta: “${esc(l.origem)}”, e isso não diz a condição.`:'O Dou-lhe ainda não leu a deste carro.'}</p>`:''}
+         ${l.site==='vip'&&l.condicao==='a_classificar'?`<p class="nota" style="margin-top:10px;color:var(--ruim)"><b>Confira no site antes de dar lance:</b> na VIP, sinistro, monta e incêndio aparecem nos campos Procedência e Observações da página do lote. ${l.origem?`Lá consta: “${esc(l.origem)}”, e isso não diz a condição.`:'O Olho no Lote ainda não leu a deste carro.'}</p>`:''}
          ${l.obs?`<p style="margin-top:10px"><b>Observações do leiloeiro:</b> ${esc(l.obs)}</p>`:''}
          <details class="det" style="margin-top:12px"><summary>Descrição, taxas e histórico</summary>
          ${l.descricao?`<p>${esc(l.descricao)}</p>`:''}${l.taxas?`<p><b>Taxas e condições:</b> ${esc(l.taxas)}</p>`:''}
          ${l.fipe_desc?`<p><b>FIPE usada:</b> ${esc(l.fipe_desc)}</p>`:''}${c.lance_provavel_fonte?`<p><b>Lance provável:</b> ${esc(c.lance_provavel_fonte)}</p>`:''}
          ${(l.historico_lance||[]).length>1?`<p><b>Lances vistos:</b> ${l.historico_lance.map(h=>`${h[0].slice(8,10)}/${h[0].slice(5,7)} ${h[0].slice(11,16)}, ${brl(h[1])}`).join('; ')}</p>`:''}
-         <p>No Dou-lhe desde ${esc((l.primeira_vez||'').split(' ')[0].split('-').reverse().join('/'))}.</p></details></section>
+         <p>No Olho no Lote desde ${esc((l.primeira_vez||'').split(' ')[0].split('-').reverse().join('/'))}.</p></details></section>
        <section data-p="parec"><h3>Fechamentos parecidos</h3>${parec}${l.grupo?`<p style="margin:12px 0 0"><a class="b" href="#mercado?m=${encodeURIComponent(l.grupo)}">Ver o mercado do ${esc(modeloDe(l.grupo))}</a></p>`:''}</section>
      </div>
      <div class="g-dir">
-       <section data-p="conta">${c.custo_total?`<h3>Quanto pagar</h3><div class="conta" id="conta"></div>`:'<p class="nota">Sem lance nem FIPE para montar a conta deste lote.</p>'}
+       <section data-p="conta">${c.custo_total?`<div class="regua" id="regua"></div><h3 style="margin-top:22px">Quanto pagar</h3><div class="conta" id="conta"></div>`:'<p class="nota">Sem lance nem FIPE para montar a conta deste lote.</p>'}
        ${META.bot&&!off?`<div style="margin-top:14px"><h3>Preço-alvo</h3><p class="nota" style="margin-bottom:8px">Aviso no Telegram quando o lance passar desse valor, e lembrete antes do leilão se ainda estiver abaixo.</p>
          <div style="display:flex;gap:8px"><input type="number" id="alvo" step="500" value="${Math.round((c.lance_provavel||(valor(l)||0)*1.3)/500)*500}" aria-label="Preço-alvo em reais" style="max-width:180px"><a class="b" id="alvo-go" target="_blank" rel="noopener">Criar alerta</a></div></div>`
-         :(!META.bot&&!off?`<p class="nota" style="margin-top:12px">Seguir lote e preço-alvo no Telegram ficam disponíveis quando o bot do Dou-lhe for ligado.</p>`:'')}</section>
+         :(!META.bot&&!off?`<p class="nota" style="margin-top:12px">Seguir lote e preço-alvo no Telegram ficam disponíveis quando o bot do Olho no Lote for ligado.</p>`:'')}</section>
      </div>
    </div>`;
   foto();if(c.custo_total)calc();
@@ -746,13 +855,105 @@ function calc(){
     $('k_rv').textContent=brl(x.ref);$('k_arr').textContent=brl(x.lance*(1+x.com)+x.patio);$('k_tot').textContent=brl(tot);$('k_rev').textContent=brl(rev);
     $('k_mg').textContent=mg!=null?brl(mg):'Informe a FIPE';$('k_mg').className=mg==null?'':mg>=0?'bom':'ruim';
     $('k_pct').textContent=mg!=null?`${(100*mg/tot).toFixed(0)}% sobre o custo`:'';
-    const pe=rev!=null?(rev-x.patio-x.doc-x.frete-x.ref)/(1+x.com):null;$('k_pe').textContent=pe!=null?brl(Math.max(0,pe)):'—'};
+    const pe=rev!=null?(rev-x.patio-x.doc-x.frete-x.ref)/(1+x.com):null;$('k_pe').textContent=pe!=null?brl(Math.max(0,pe)):'—';pintaRegua(l,x.lance,pe,mg,tot,x.base)};
   $('conta').querySelectorAll('input').forEach(e=>e.addEventListener('input',upd));upd();
   $('k_base').addEventListener('change',()=>{const v=+$('k_base').value||0,orig=l.fipe||l.valor_ref||0;if(v&&v!==orig)FIPE_MINHA[chave(l)]=v;else delete FIPE_MINHA[chave(l)];pref('fipe',JSON.stringify(FIPE_MINHA))});
   if($('fipe-volta'))$('fipe-volta').onclick=()=>{delete FIPE_MINHA[chave(l)];pref('fipe',JSON.stringify(FIPE_MINHA));calc()};
 }
+function pintaRegua(l,lance,teto,mg,tot,base){
+  const el=$('regua');if(!el)return;
+  if(mg==null||!base){el.innerHTML='<p class="nota">Informe a FIPE na conta abaixo para ver até quanto vale pagar.</p>';return}
+  const v=valor(l)||0,off=l.status==='encerrado',t=Math.max(0,teto),mx=Math.max(base,lance,v,t)*1.02,w=x=>Math.max(0,Math.min(100,100*x/mx)).toFixed(1),pc=mg/tot;
+  const q=mg<0?['Não fecha','ruim',`Nesse lance falta ${brl(-mg)} para empatar.`]:pc<.12?['Apertado','',`Sobra ${brl(mg)}, e qualquer imprevisto na reforma come isso.`]:grave(l).length?['Fecha só no papel','',`Sobra ${brl(mg)} na conta, mas com defeito grave a reforma pode passar muito disso.`]:['Fecha','bom',`Sobra ${brl(mg)} depois de todos os custos.`];
+  if(grave(l).length)q[2]+=` O leiloeiro aponta: ${esc(grave(l).join(', ').toLowerCase())}.`;
+  el.innerHTML=`<div class="vered"><b class="${q[1]}">${q[0]}</b><span>${q[2]}</span></div>
+    <div class="rg" role="img" aria-label="Lance da conta ${brl(lance)}, teto ${brl(t)}, FIPE ${brl(base)}"><div class="zona" style="width:${w(t)}%"></div><div class="at" style="width:${w(v)}%"></div><div class="mk" style="left:${w(lance)}%"></div><div class="mk teto" style="left:${w(t)}%"></div></div>
+    <div class="rg-l"><span style="--k:var(--acao)">${off?'Último lance':'Lance agora'}<b>${v?brl(v):'—'}</b></span><span style="--k:var(--tx)">Lance da conta<b>${brl(lance)}</b></span><span style="--k:var(--bom)">Seu teto<b>${brl(t)}</b></span><span style="--k:var(--linha2)">FIPE<b>${brl(base)}</b></span></div>
+    <p class="nota" style="margin-top:10px">Mexa nos valores abaixo e a régua acompanha.${soCondic(l)?' <b class="ruim">A estimativa usa lances ainda sem aprovação do dono: o preço real pode ser mais alto.</b>':''}</p>`;
+}
 function toggle(l){const k=chave(l);MEUS.has(k)?MEUS.delete(k):MEUS.add(k);pref('meus',JSON.stringify([...MEUS]));leF();contaOpcoes()}
 function pintaLote(l){const el=document.querySelector(`.lote[data-l="${CSS.escape(chave(l))}"]`);if(el)el.outerHTML=linha(l)}
+
+/* ===== início: o olho é desenhado com os fechamentos reais ===== */
+let OG='',RISCOS=[];
+const OX=380,OY=300,RI=104,RE=262;
+function desenhaOlho(xs){
+  const c=[...xs].filter(x=>x.f).slice(0,260),n=c.length,s=resumo(xs),la=n?Math.max(1.4,Math.min(9,2*Math.PI*175/n*.56)):0;
+  RISCOS=c.map((x,i)=>({a:-Math.PI/2+2*Math.PI*(i+.5)/n,r:RI+8+(RE-RI-8)*Math.min(1.08,x.p/x.f),d:x}));
+  const P=(a,r)=>`${(OX+r*Math.cos(a)).toFixed(1)} ${(OY+r*Math.sin(a)).toFixed(1)}`,pc=s.pct!=null?Math.round(s.pct):null;
+  const cs=['sem_sinistro','pequena_monta','media_monta'].filter(k=>c.some(x=>x.c===k)),ou=c.some(x=>!CORC[x.c]);
+  $('olho').innerHTML=`<svg viewBox="0 0 760 600" role="img" aria-label="${pc!=null?`Mediana de fechamento em ${pc}% da FIPE, com ${n} carros`:'Sem fechamentos com FIPE'}">
+    <path d="M8 300Q380 -272 752 300Q380 872 8 300Z" fill="var(--sup)" stroke="var(--linha2)" stroke-width="2"/>
+    <g class="iris"><circle cx="${OX}" cy="${OY}" r="${RE}" fill="none" stroke="var(--acao)" stroke-width="2.5"/>
+      <g stroke-linecap="round" stroke-width="${la.toFixed(2)}">${RISCOS.map(k=>`<path d="M${P(k.a,RI+8)}L${P(k.a,k.r)}" stroke="${CORC[k.d.c]||'var(--c4)'}"/>`).join('')}</g>
+      <path id="o-mira" stroke="var(--tx)" stroke-width="${(la+3).toFixed(1)}" stroke-linecap="round" visibility="hidden"/>
+      <circle cx="${OX}" cy="${OY}" r="${RI-6}" fill="var(--topo-bg)" stroke="var(--linha2)"/><circle cx="${OX+50}" cy="${OY-58}" r="9" fill="#E9F0FA" opacity=".9"/>
+      <text x="${OX}" y="${OY+17}" text-anchor="middle" style="fill:#fff;font-size:${pc!=null?58:22}px;font-weight:650;letter-spacing:-.05em">${pc!=null?pc+'%':'sem dados'}</text>
+      <text x="${OX}" y="${OY+44}" text-anchor="middle" style="fill:#94A5C1;font-size:17px;font-family:var(--f)">da FIPE</text></g></svg>
+    <div class="leg">${cs.map(k=>`<span><i style="background:${CORC[k]}"></i>${COND[k]}</span>`).join('')}${ou?'<span><i style="background:var(--c4)"></i>Outros</span>':''}<span><i style="background:none;border:2px solid var(--acao)"></i>Anel: 100% da FIPE</span></div>
+    <p class="nota" style="text-align:center">Cada risco é um carro que fechou${xs.filter(x=>x.f).length>n?` (os ${n} mais recentes)`:''}. Quanto mais curto, maior o desconto.</p>`;
+}
+function olha(g,semPiscar){
+  OG=g;const xs=MK.f.filter(x=>x.q&&(!g||x.g===g)),s=resumo(xs),ab=D.filter(l=>l.status!=='encerrado'&&(!g||l.grupo===g)),nome=esc(g?modeloDe(g):'');
+  const pinta=()=>{desenhaOlho(xs);$('olho').classList.remove('pisca')};
+  if(semPiscar||matchMedia('(prefers-reduced-motion:reduce)').matches)pinta();else{$('olho').classList.add('pisca');setTimeout(()=>{desenhaOlho(xs);$('olho').classList.add('pisca');requestAnimationFrame(()=>requestAnimationFrame(()=>$('olho').classList.remove('pisca')))},170)}
+  $('diz').innerHTML=!g?`<p>Metade dos carros fecha entre <b>${Math.round(s.r25)}% e ${Math.round(s.r75)}% da FIPE</b>. O número no centro do olho é a mediana de ${int(s.r.length)} fechamentos.</p>`
+    :(s.n>=5?`<p>Metade dos <b>${nome}</b> fecha entre <b>${mil(s.p25)} e ${mil(s.p75)}</b>. ${s.pct!=null?`A mediana é ${Math.round(s.pct)}% da FIPE, em ${plural(s.n,'carro','carros')}.`:''}</p>`
+      :s.n?`<p>Só ${plural(s.n,'fechamento','fechamentos')} de <b>${nome}</b> até agora${s.md?`, com mediana de ${brl(s.md)}`:''}. Ainda é pouco para confiar.</p>`:`<p>Ainda não vimos <b>${nome}</b> fechar.</p>`)
+      +`<div class="acoes">${ab.length?`<button class="b pri" data-vermod="${esc(g)}">Ver ${plural(ab.length,'aberto','abertos')}</button>`:''}${s.n?`<a class="b" href="#mercado?m=${encodeURIComponent(g)}">Abrir o mercado dele</a>`:''}</div>`;
+  $('rapidos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.olha===g));
+}
+const barras=ls=>`<div class="duo">${ls.map(([t,v,k])=>`<div><span>${esc(t)}</span><i><u style="width:${Math.min(100,v).toFixed(0)}%;--k:${k||'var(--acao)'}"></u></i><span>${Math.round(v)}%</span></div>`).join('')}</div>`;
+function sacadas(){
+  const q=MK.f.filter(x=>x.q),pf=xs=>med(xs.filter(x=>x.f).map(x=>100*x.p/x.f)),out=[],cf=q.filter(x=>x.f),pc=por(cf,x=>x.c),ss=pc.sem_sinistro||[],mm=pc.media_monta||[];
+  if(ss.length>=20&&mm.length>=20){const a=pf(ss),b=pf(mm),d=Math.round(a)-Math.round(b);if(d>0)out.push([`${d} pontos a menos`,`É quanto a <b>média monta</b> derruba o preço frente a um carro sem sinistro.`,barras([['Sem sinistro',a,CORC.sem_sinistro],['Média monta',b,CORC.media_monta]]),'#mercado'])}
+  const gs=por(ss,x=>x.g),ms=Object.keys(gs).filter(k=>gs[k].length>=6).map(k=>({k,v:pf(gs[k]),n:gs[k].length})).sort((a,b)=>a.v-b.v);
+  if(ms.length>=4){const a=ms[0],z=ms[ms.length-1];
+    out.push([modeloDe(a.k),`É o que mais perde valor no leilão entre os sem sinistro: <b>${Math.round(a.v)}% da FIPE</b> em ${plural(a.n,'carro','carros')}.`,barras([[modeloDe(a.k),a.v],['Todos',pf(ss),'var(--c4)']]),'#mercado?m='+encodeURIComponent(a.k)]);
+    out.push([modeloDe(z.k),`É o que mais segura preço: fecha em <b>${Math.round(z.v)}% da FIPE</b>, contando ${plural(z.n,'carro','carros')} sem sinistro.`,barras([[modeloDe(z.k),z.v],['Todos',pf(ss),'var(--c4)']]),'#mercado?m='+encodeURIComponent(z.k)])}
+  const vd=q.filter(ehVenda).length,cd=q.filter(ehCondic).length;
+  if(cd+vd>50){const p=100*cd/(cd+vd);out.push([`${Math.round(p)}% em espera`,'Dos lances finais com situação informada, tantos ainda <b>dependiam do dono do carro</b>. Dar o maior lance nem sempre leva.',barras([['Em aprovação',p,'var(--c2)'],['Venda certa',100-p,'var(--c1)']]),'#mercado'])}
+  const hs=Object.entries(por(ss,x=>x.l)).filter(([,v])=>v.length>=30).map(([k,v])=>[SITES[k],pf(v)]).sort((a,b)=>a[1]-b[1]);
+  if(hs.length>=2)out.push([hs[0][0],`Tem os sem sinistro mais baratos: mediana de <b>${Math.round(hs[0][1])}% da FIPE</b>, contra ${Math.round(hs[hs.length-1][1])}% na ${hs[hs.length-1][0]}.`,barras(hs.slice(0,4)),'#mercado']);
+  const b=D.filter(l=>l.status!=='encerrado'&&l.mercado&&l.mercado.suficiente&&!soCondic(l)&&l.lance&&l.lance<l.mercado.mediana*.6&&ehMeu(l)).length;
+  if(b)out.push([plural(b,'carro','carros'),'Dos <b>seus modelos</b>, com lance de agora abaixo de 60% do que parecidos costumam fechar. O lance ainda sobe até o fim.','','#lotes?meus=1']);
+  return out;
+}
+const falta=d=>{const m=Math.round((d-new Date())/6e4);return m<60?`${m} min`:m<1440?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`:plural(Math.round(m/1440),'dia','dias')};
+function proximos(){
+  const g={};D.forEach(l=>{if(l.status==='encerrado'||!l.data_leilao||l.data_leilao.endsWith('00:00'))return;const k=l.site+'|'+l.data_leilao.slice(0,10),t=new Date(l.data_leilao.replace(' ','T')+':00-03:00');if(t<new Date())return;const o=g[k]=g[k]||{k,t,n:0};o.n++;if(t<o.t)o.t=t});
+  return Object.values(g).sort((a,b)=>a.t-b.t);
+}
+function renderInicio(){
+  if(!MK){carregaMK().then(()=>{if(TAB==='inicio')renderInicio()}).catch(()=>{$('diz').innerHTML='<p>Os fechamentos não carregaram. Recarregue a página.</p>'});return}
+  const at=D.filter(l=>l.status!=='encerrado'),q=MK.f.filter(x=>x.q),pr=proximos(),ud=q.map(x=>x.d).sort().pop(),nd=q.filter(x=>x.d===ud),cont=por(q,x=>x.g);
+  const top=Object.keys(cont).sort((a,b)=>cont[b].length-cont[a].length),meusG=top.filter(temMod);
+  $('rapidos').innerHTML=[['','Todos'],...[...new Set([...meusG,...top])].slice(0,6).map(g=>[g,modeloDe(g)])].map(([g,t])=>`<button data-olha="${esc(g)}">${esc(t)}</button>`).join('');
+  olha(OG,true);
+  $('faixa').innerHTML=`<div><b>${int(at.length)}</b>carros abertos agora</div><div><b>${int(q.length)}</b>valores finais lidos</div><div><b>${ud===hoje()?'Hoje':dmy(ud).slice(0,5)}: ${int(nd.length)}</b>fecharam, somando R$ ${(nd.reduce((a,x)=>a+x.p,0)/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} milhões</div><div><b>${pr[0]?falta(pr[0].t):'—'}</b>${pr[0]?`para o próximo pregão: ${SITES[pr[0].k.split('|')[0]]}`:'sem pregão marcado'}</div>`;
+  $('sacs').innerHTML=sacadas().map(([a,b,v,h])=>`<a class="sac" href="${h}"><b>${esc(a)}</b><p>${b}</p>${v}</a>`).join('');
+  $('prox').innerHTML=pr.slice(0,5).map(p=>{const[s,d]=p.k.split('|');return `<button data-verdia="${p.k}"><small>${SITES[s]}</small><b>em ${falta(p.t)}</b><small>${p.t.toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}</small><small>${plural(p.n,'carro','carros')}</small></button>`}).join('')||'<p class="nota">Nenhum pregão com horário marcado.</p>';
+  const firme=l=>l.mercado&&l.mercado.suficiente&&(l.mercado.lista||[]).filter(x=>x.situacao==='Vendido').length>=2&&!(l.alertas||[]).length&&(l.calc||{}).margem_provavel>1500&&(l.fotos||[]).length&&!jaPassou(l);
+  let vs=at.filter(firme).sort((a,b)=>b.calc.margem_provavel-a.calc.margem_provavel);const mv=vs.filter(ehMeu);if(mv.length>=4){vs=mv;$('vit-t').textContent='Dos seus modelos, vale abrir primeiro'}
+  $('vit').innerHTML=vs.slice(0,4).map(l=>`<button class="vc" data-l="${esc(chave(l))}"><img src="${esc(l.fotos[0])}" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="this.style.visibility='hidden'"><div><strong>${esc(l.titulo)} ${l.ano_mod||''}</strong><small>${SITES[l.site]}, ${esc(quando(l.data_leilao).txt)}</small><small>${labLance(l)}: ${brl(valor(l))}</small>${regua(l)}<small>Deve fechar perto de ${mil(l.calc.lance_provavel)}</small>${etiqueta(l)}</div></button>`).join('')||'<p class="nota">Nenhum lote com base suficiente agora.</p>';
+}
+function sugere(){
+  const q=norm($('hq').value.trim()),el=$('sug');if(!q||!MK){el.hidden=true;return}
+  const n={};MK.f.forEach(x=>{if(x.q)(n[x.g]=n[x.g]||[0,0])[0]++});D.forEach(l=>{if(l.grupo&&l.status!=='encerrado')(n[l.grupo]=n[l.grupo]||[0,0])[1]++});
+  const a=Object.keys(n).filter(g=>q.split(/\s+/).every(w=>norm(g.replace('|',' ')).includes(w)||kc(g).includes(kc(w)))).sort((x,y)=>n[y][0]+n[y][1]-n[x][0]-n[x][1]).slice(0,6);
+  el.innerHTML=a.map((g,i)=>`<button data-olha="${esc(g)}" aria-selected="${!i}"><span>${esc(g.replace('|',' '))}</span><small>${plural(n[g][0],'fechado','fechados')}, ${plural(n[g][1],'aberto','abertos')}</small></button>`).join('')||'<p class="nota" style="padding:14px 18px">Nenhum modelo com esse nome por enquanto.</p>';el.hidden=false;
+}
+$('hq').addEventListener('input',sugere);$('hq').addEventListener('focus',sugere);
+$('hq').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('sug').querySelector('[data-olha]');if(b)b.click()}if(e.key==='Escape')$('sug').hidden=true});
+$('olho').addEventListener('pointermove',e=>{
+  const sv=e.target.closest('svg'),m=$('o-mira');if(!sv||!RISCOS.length)return;const b=sv.getBoundingClientRect(),k=760/b.width,x=(e.clientX-b.left)*k-OX,y=(e.clientY-b.top)*k-OY,r=Math.hypot(x,y);
+  if(r<RI||r>RE+14){m.setAttribute('visibility','hidden');$('dica').hidden=true;return}
+  let a=Math.atan2(y,x)+Math.PI/2;if(a<0)a+=2*Math.PI;const z=RISCOS[Math.min(RISCOS.length-1,Math.floor(a/(2*Math.PI)*RISCOS.length))],v=z.d;
+  m.setAttribute('d',`M${OX+(RI+8)*Math.cos(z.a)} ${OY+(RI+8)*Math.sin(z.a)}L${OX+z.r*Math.cos(z.a)} ${OY+z.r*Math.sin(z.a)}`);m.setAttribute('visibility','visible');
+  dica(`${brl(v.p)}, ${Math.round(100*v.p/v.f)}% da FIPE`,`${v.t} ${v.a||''}. ${COND[v.c]||''}. ${SITES[v.l]}, ${dmy(v.d)}.`,e)});
+$('olho').addEventListener('pointerleave',()=>{$('dica').hidden=true;if($('o-mira'))$('o-mira').setAttribute('visibility','hidden')});
+setInterval(()=>{if(TAB==='inicio'&&MK&&!document.hidden){const p=proximos()[0];if(p&&$('faixa').lastElementChild)$('faixa').lastElementChild.firstElementChild.textContent=falta(p.t)}},3e4);
+$('tema').onclick=()=>{const t=document.documentElement.dataset.tema==='claro'?'escuro':'claro';document.documentElement.dataset.tema=t;pref('tema',t)};
 
 /* ===== agenda: calendário + blocos ===== */
 let AGD='';
@@ -775,10 +976,10 @@ function renderAgenda(){
   $('ag-sob').innerHTML=AGD?`<span style="margin-bottom:10px" class="fchip dia">${new Date(AGD+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}<button data-agd="" aria-label="Ver todos os dias">×</button></span>`:'';
   const ks=Object.keys(g).filter(k=>!AGD||k.endsWith(AGD)).sort((a,b)=>a.split('|')[1].localeCompare(b.split('|')[1])||g[b].length-g[a].length);
   $('dias').innerHTML=ks.length?ks.map(k=>{const[s,d]=k.split('|'),ls=g[k],ini=ls.map(l=>l.data_leilao).filter(x=>!x.endsWith('00:00')).sort()[0];
-    const top=[...ls].sort((a,b)=>(((b.calc||{}).margem_provavel)??-1e9)-(((a.calc||{}).margem_provavel)??-1e9)).slice(0,4);
+    const top=[...ls].sort((a,b)=>(mp(b)??-1e9)-(mp(a)??-1e9)).slice(0,4);
     return `<div class="dia"><div class="d"><b>${dmy(d).slice(0,5)}</b><span>${SITES[s]}</span></div>
       <div class="nota">${new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'})}${ini?`, a partir das ${ini.slice(11,16)}`:''}. ${plural(ls.length,'carro','carros')}.</div>
-      <ul>${top.map(l=>`<li><button data-l="${esc(chave(l))}"><span>${esc(l.titulo)} ${l.ano_mod||''}</span><span>${(l.calc||{}).margem_provavel!=null?mil(l.calc.margem_provavel)+' de margem':brl(valor(l))}</span></button></li>`).join('')}</ul>
+      <ul>${top.map(l=>`<li><button data-l="${esc(chave(l))}"><span>${esc(l.titulo)} ${l.ano_mod||''}</span><span>${mp(l)!=null?mil(mp(l))+' de margem':brl(valor(l))}</span></button></li>`).join('')}</ul>
       <div class="acoes"><button class="b" data-verdia="${k}">Ver ${plural(ls.length,'carro','carros')}</button>${META.bot?`<a class="b" href="${tg(`d_${COD[s]}_${d.replace(/-/g,'')}`)}" target="_blank" rel="noopener">Seguir o dia</a>`:''}</div></div>`}).join('')
     :'<div class="vazio">Nenhum leilão com data marcada.</div>';
 }
@@ -888,7 +1089,7 @@ function visaoGeral(){
 }
 function paginaModelo(){
   const g=MOD,tudo=MK.f.filter(x=>x.g===g),todos=tudo.filter(mPassa),xs=todos.filter(x=>x.q),s=resumo(xs),W1=larg(1),W2=larg(2);
-  const ab=D.filter(l=>l.grupo===g&&l.status!=='encerrado').sort((a,b)=>(((b.calc||{}).margem_provavel)??-1e9)-(((a.calc||{}).margem_provavel)??-1e9)),m=temMod(g);
+  const ab=D.filter(l=>l.grupo===g&&l.status!=='encerrado').sort((a,b)=>(mp(b)??-1e9)-(mp(a)??-1e9)),m=temMod(g);
   $('mk-topo').innerHTML=`<a href="#mercado">‹ Todos os modelos</a><div class="m-cab"><h1>${esc(marcaDe(g))} ${esc(modeloDe(g))}</h1><button class="sv" data-mod="${esc(g)}" aria-pressed="${m}">${m?'★ Nos meus modelos':'☆ Pôr nos meus modelos'}</button></div>`;
   const abertos=ab.length?`<h2>${plural(ab.length,'aberto','abertos')} agora</h2><div class="ab">${ab.slice(0,8).map(l=>`<button data-l="${esc(chave(l))}">${(l.fotos||[])[0]?`<img src="${esc(l.fotos[0])}" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="this.style.visibility='hidden'">`:'<span class="sf"></span>'}<span><b>${esc(l.titulo)} ${l.ano_mod||''}</b><small>${SITES[l.site]}, ${COND[l.condicao]||''}</small><small>${valor(l)?`${labLance(l)}: ${brl(valor(l))}`:'Sem lance'}</small></span></button>`).join('')}</div>${ab.length>8?`<button class="b" style="margin-top:10px" data-vermod="${esc(g)}">Ver os ${int(ab.length)} em Lotes</button>`:''}`:'';
   if(!xs.length){$('mk').innerHTML=`<div class="vazio">${tudo.length?'Nenhum fechamento confiável com esses filtros. <button class="lnk" data-mlimpa>Limpar filtros</button>':'Ainda não vimos este modelo fechar. O primeiro valor entra depois do próximo pregão.'}</div>${abertos}${todos.length?'<h2>Últimos lances vistos</h2>'+tabFech(todos):''}`;return}
@@ -921,8 +1122,8 @@ $('mk').addEventListener('pointermove',e=>{
 $('mk').addEventListener('pointerleave',()=>$('dica').hidden=true);
 
 /* ===== navegação: cada tela tem endereço, então o voltar do navegador funciona ===== */
-let TAB='lotes',CHAVE='',GRP='',pronto=false;const ROL={};
-const leEnd=()=>{const[t,p]=location.hash.slice(1).split('?'),q=new URLSearchParams(p||'');return{t:['lotes','agenda','mercado','como'].includes(t)?t:'lotes',dia:q.get('dia')||'',m:q.get('m')||'',d:q.get('d')||'',l:q.get('l')||''}};
+let TAB='inicio',CHAVE='',GRP='',pronto=false;const ROL={};
+const leEnd=()=>{const[t,p]=location.hash.slice(1).split('?'),q=new URLSearchParams(p||'');return{t:['inicio','lotes','agenda','mercado','como'].includes(t)?t:'inicio',dia:q.get('dia')||'',m:q.get('m')||'',meus:q.get('meus')||'',d:q.get('d')||'',l:q.get('l')||''}};
 const fazEnd=o=>{const q=Object.entries(o).filter(([k,v])=>k!=='t'&&v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');return '#'+o.t+(q?'?'+q:'')};
 const rolador=()=>matchMedia('(min-width:961px)').matches?(TAB==='lotes'?$('rola'):$('s-'+TAB)):document.scrollingElement;
 function ir(o,troca){history[troca?'replaceState':'pushState']({app:1},'',fazEnd(o));aplica()}
@@ -932,8 +1133,9 @@ function aplica(){
     if(CHAVE)ROL[CHAVE]={y:rolador().scrollTop,lim};
     CHAVE=ch;TAB=o.t;const v=ROL[ch];
     document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===TAB));
-    ['lotes','agenda','mercado','como'].forEach(x=>$('s-'+x).hidden=x!==TAB);
-    if(TAB==='lotes'){const muda=!pronto||DIA!==o.dia||GRP!==o.m;DIA=o.dia;GRP=o.m;if(muda){PAUSA=!!(DIA||GRP);lim=v?v.lim:40;render()}pronto=true}
+    ['inicio','lotes','agenda','mercado','como'].forEach(x=>$('s-'+x).hidden=x!==TAB);
+    if(TAB==='inicio')renderInicio();
+    if(TAB==='lotes'){if(o.meus&&!$('meusm').checked){$('meusm').checked=true;pronto=false}const muda=!pronto||DIA!==o.dia||GRP!==o.m;DIA=o.dia;GRP=o.m;if(muda){PAUSA=!!(DIA||GRP);lim=v?v.lim:40;render()}pronto=true}
     if(TAB==='agenda'){AGD=o.d;renderAgenda()}
     if(TAB==='mercado'){if(MOD!==o.m){MOD=o.m;TLIM=50}renderMercado()}
     rolador().scrollTop=v?v.y:0;
@@ -951,6 +1153,8 @@ $('topo-fav').onclick=()=>{const on=!(TAB==='lotes'&&F.meus&&!DIA);$('meus').che
 document.addEventListener('click',e=>{
   const T=s=>e.target.closest(s);let x;
   if(!T('#p-onde')&&!T('#onde')&&!$('p-onde').hidden)abreOnde(false);
+  if(!T('.busca'))$('sug').hidden=true;
+  if(x=T('[data-olha]')){$('hq').value='';$('sug').hidden=true;olha(x.dataset.olha);return}
   if(x=T('[data-star]')){e.stopPropagation();const l=PORK.get(x.dataset.star);toggle(l);pintaLote(l);return}
   if(x=T('[data-mod]')){e.preventDefault();trocaMod(x.dataset.mod);renderMercado();return}
   if(x=T('[data-l]')){ir({...leEnd(),l:x.dataset.l});return}
@@ -972,7 +1176,6 @@ document.addEventListener('click',e=>{
   if(T('#mais')){lim+=40;render(true);return}
   if(T('#veu')||T('#ver-res'))return fechar();
   if(T('#abre-filtros')){$('filtros').classList.add('on');$('veu').classList.add('on');return}
-  if(T('#fecha-intro')){$('intro').hidden=true;pref('intro','0')}
 });
 document.addEventListener('keydown',e=>{
   const ent=/INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
@@ -988,11 +1191,8 @@ fetch('lotes.json?'+Date.now()).then(r=>r.json()).then(j=>{
   META=j;D=j.lotes||[];D.forEach(l=>PORK.set(chave(l),l));
   if(MODELOS===null)MODELOS=(j.favoritos||[]).slice();refazMod();
   const[d,h]=j.atualizado.split(' ');
-  $('upd').textContent=`Atualizado em ${dmy(d).slice(0,5)} às ${h}`;
+  $('upd').textContent=`Atualizado ${d===hoje()?'hoje':'em '+dmy(d).slice(0,5)} às ${h}`;
   const at=D.filter(l=>l.status!=='encerrado'),sites=new Set(D.map(l=>l.site));
-  const bons=at.filter(l=>((l.calc||{}).margem_provavel||0)>=5000).length;
-  $('intro-p').textContent=`${int(at.length)} carros abertos em ${new Set(at.map(l=>l.site)).size} leiloeiros agora, ${int(bons)} com margem provável acima de R$ 5 mil. Taxas, reforma e FIPE já na conta.`;
-  if(pref('intro')==='0')$('intro').hidden=true;
   Object.keys(SITES).filter(s=>sites.has(s)).forEach(s=>$('site').add(new Option(SITES[s],s)));
   $('fontes').innerHTML=Object.keys(SITES).map(s=>`<li>${SITES[s]}</li>`).join('');
   [...CAMPOS,...MC].forEach(k=>{const v=pref(k);if(v!==null&&v!==undefined&&k!=='ml')$(k).value=v});
@@ -1000,7 +1200,7 @@ fetch('lotes.json?'+Date.now()).then(r=>r.json()).then(j=>{
   LIGAS.forEach(k=>$(k).checked=!!pref(k));$('mm').checked=!!pref('mm');
   CAMPOS.forEach(k=>$(k).addEventListener('input',k==='q'||$(k).type==='number'?calmo(mudou):mudou));LIGAS.forEach(k=>$(k).addEventListener('input',mudou));
   leF();aplica();
-}).catch(e=>{console.error(e);$('upd').textContent='Não carregou';$('lista').innerHTML='<div class="vazio">Os dados não carregaram. Recarregue a página.</div>'});
+}).catch(e=>{console.error(e);$('upd').textContent='Não carregou';$('diz').innerHTML='<p>Os dados não carregaram. Recarregue a página.</p>';$('lista').innerHTML='<div class="vazio">Os dados não carregaram. Recarregue a página.</div>'});
 </script>
 </body>
 </html>

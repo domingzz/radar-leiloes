@@ -1,4 +1,4 @@
-# Dou-lhe (antes Pátio e Radar de Leilões)
+# Olho no Lote (antes Pátio, Radar de Leilões e Dou-lhe)
 
 Nome da marca: `marca` em `config.yaml`. Páginas: `painel_template.html` e `marca_template.html` (as de `docs/` são geradas).
 Nomes padronizados dos carros: `nomes.py`.

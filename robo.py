@@ -1396,6 +1396,9 @@ def coletar_palacio(ctx, db):
 ALERTAS = [
     ("Incêndio", r"incendi|\bqueimad"),
     ("Dano estrutural", r"(?<!sem )(?<!sem avarias e )danos? estrutura|longarina[^/.]{0,30}(?:danif|amass|cortad|reparad|avaria)|long (?:diant|tras|dia)"),
+    ("Não funciona", r"(?:veiculo|motor) nao funciona|nao funcionando na entrada|(?<!do )\bmotor(?::| com)? ?(?:danificad|avariad|quebrad|desmontad|fundid|travad|sucata|defeito|queimando oleo)"),
+    ("Chassi remarcado", r"\bremarcados?\b|remarcacao (?:do |- ?)chassi"),
+    ("Pode faltar peça", r"falta(?:r|ndo) pecas|ausencia de pecas"),
     ("Circulação vedada", r"circul\w*\.? (?:vedada|proibida)"),
     ("Sem motor ou câmbio", r"(?<!motor: )(?:sem|falta(?:ndo)?|ausencia de) (?:o )?(?:motor|cambio)\b|(?:motor|cambio): ausente"),
     ("Airbag danificado", r"air ?bags?[^/.]{0,40}(?:danific|acionad|deflagrad|estourad)|(?:sem|faltando) air ?bag"),

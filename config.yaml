@@ -1,5 +1,5 @@
 # Nome que aparece no painel (dá para trocar aqui a qualquer momento)
-marca: "Dou-lhe"
+marca: "Olho no Lote"
 
 # ===== RADAR DE LEILÕES — CRITÉRIOS =====
 # Edite à vontade: o robô relê este arquivo a cada execução.
@@ -92,6 +92,10 @@ custos:
     incendiado: 2.0
     adulterado: 1.0
   # por quanto dá pra revender, em fração da FIPE (carro com passagem por leilão desvaloriza)
+  # estimativas nossas: motor que não funciona e peça faltando somam à reforma (% da FIPE); chassi remarcado derruba a revenda
+  motor_pct_fipe: [8, 20]
+  pecas_pct_fipe: [2, 6]
+  fator_chassi_remarcado: 0.8
   revenda_fator_fipe:
     sem_sinistro: 0.88
     pequena_monta: 0.78

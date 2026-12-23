@@ -72,6 +72,11 @@ def estimar(l, cfg):
     ref = base_valor or lance * 2.5
     ref_lo = max(piso, ref * faixa[0] / 100 * fator_dano)
     ref_hi = max(piso * 1.5, ref * faixa[1] / 100 * fator_dano)
+    al = l.get("alertas") or []
+    for nome, chave in (("Não funciona", "motor_pct_fipe"), ("Sem motor ou câmbio", "motor_pct_fipe"), ("Pode faltar peça", "pecas_pct_fipe")):
+        if nome in al and not (nome == "Sem motor ou câmbio" and "Não funciona" in al):
+            a, b = c.get(chave, [8, 20] if chave == "motor_pct_fipe" else [2, 6])
+            ref_lo, ref_hi = ref_lo + ref * a / 100, ref_hi + ref * b / 100
     reforma_mid = (ref_lo + ref_hi) / 2
 
     fixos = comissao + patio + logistica_leiloeiro + documentacao + frete
@@ -84,6 +89,8 @@ def estimar(l, cfg):
 
     if base_valor:
         fator = c.get("revenda_fator_fipe", {}).get(cond, 0.72)
+        if "Chassi remarcado" in al:      # remarcado vale menos na revenda e muita seguradora recusa
+            fator = round(fator * c.get("fator_chassi_remarcado", 0.8), 2)
         revenda = base_valor * fator
         out.update(revenda=round(revenda), revenda_fator=fator,
                    margem=round(revenda - out["custo_total"]),
