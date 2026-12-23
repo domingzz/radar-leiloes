@@ -1158,6 +1158,28 @@ JS_PAL_FICHA = r"""
 """
 
 
+def palacio_versao(obs, titulo):
+    """Versão e ano escritos na descrição: "MARCH SV 16 16V FLEX 4P 2013 / IPVA ...", "ONIX LTZ 2022 (modelo 2023) de cor Branca", "BIN: ... | Ano 2025/2026"."""
+    chaves = [w for w in re.split(r"[^a-z0-9]+", norm(titulo))[1:] if len(w) > 1] or [norm(titulo)]
+    achou = {}
+    obs = re.sub(r"IPVA \d{4}[^/|]*?(?:PAGO|BANCO HONDA|ARREMATANTE)[.!]*\s*[/-]\s*", " / ", obs or "", flags=re.I)
+    for l in re.split(r"\s+/\s+", obs):
+        cab = re.sub(r"^\s*(?:BIN:|RETOMAD[OA]\b)\s*", "", l, flags=re.I)
+        if not any(k in norm(cab) for k in chaves[:1]) or re.search(r"ipva|debito|multa|conta do", norm(cab)):
+            continue
+        ano = re.search(r"\b((?:19|20)\d{2})\s*/\s*((?:19|20)\d{2})\b", cab) or re.search(r"\b((?:19|20)\d{2})\b(?:\s*\(modelo ((?:19|20)\d{2})\))?", cab)
+        ver = re.split(r"\s*\|\s*", cab[:ano.start()] if ano else cab)[0].strip(" -,.")
+        if ano and not 1950 < int(ano[2] or ano[1]) < 2030:
+            ano = None
+        if 4 < len(ver) <= 70 and len(ver.split()) > 1:
+            achou["versao"] = ver
+        if ano:
+            achou.update(ano_fab=int(ano[1]), ano_mod=int(ano[2] or ano[1]))
+        if achou:
+            break
+    return achou
+
+
 def palacio_ficha(d):
     """Transforma a janela do lote (descrição, checklist, grade) nos campos do painel."""
     g, txt = d["grade"], " / ".join(d["linhas"])
@@ -1172,16 +1194,6 @@ def palacio_ficha(d):
     if cor:
         e["cor"] = cor[1].capitalize()
     ano = re.match(r"((?:19|20)\d{2})/((?:19|20)\d{2})", g.get("Ano", ""))
-    # a versão costuma vir numa linha terminada no ano ("MARCH SV 16 16V FLEX 4P 2013", "ONIX PLUS LTZ 2022 (modelo 2023)") ou depois de "BIN:"
-    for l in d["linhas"]:
-        l = re.split(r"\s*\|\s*", re.sub(r"^\s*BIN:\s*", "", l))[0]
-        m = re.search(r"^(.{4,60}?)\s*,?\s*((?:19|20)\d{2})(?:\s*/\s*((?:19|20)\d{2})|\s*\(modelo ((?:19|20)\d{2})\))?(?:\s*(?:de cor .*|\.)?)?$", l, re.I)
-        if m and not re.search(r"ipva|licenc|debito|multa|conta do", norm(m[1])):
-            e["versao"] = m[1].strip(" -,")
-            ano = ano or re.match(r"(\d{4})/(\d{4})", f"{m[2]}/{m[3] or m[4] or m[2]}")
-        elif "| Ano" in " ".join(d["linhas"]) and not re.search(r"ipva|conta do", norm(l)) and "versao" not in e and 4 < len(l) < 60 \
-                and any(x.strip().startswith("BIN:") and l in x for x in d["linhas"]):
-            e["versao"] = l.strip()
     if not ano:
         ano = re.search(r"\bAno (\d{4})/(\d{4})", txt)
     if ano:
@@ -1394,6 +1406,13 @@ def aplica_ext(l):
     for k in ("versao", "km", "combustivel", "func", "obs", "chave", "local_veiculo", "origem", "ano_mod", "ano_fab", "vaga", "cambio", "cor", "comitente", "valor_ref", "avarias", "itens"):
         if e.get(k) not in (None, ""):
             l[k] = e[k]
+    if l["site"] == "palacio" and e.get("obs"):
+        for k, v in palacio_versao(e["obs"], l["titulo"]).items():
+            if k == "versao" or not e.get(k):
+                l[k] = v
+    if l["site"] == "palacio" and l.get("condicao") == "a_classificar" and re.search(r"bom estado|financiamento", norm(l.get("leilao"))) \
+            and re.search(r"banco|consorcio|locadora|particular|empresa", norm(e.get("origem"))):
+        l["condicao"] = "sem_sinistro"      # o texto do lote ainda pode mudar isso logo abaixo
     if len(e.get("fotos") or []) > len(l.get("fotos") or []):
         l["fotos"] = e["fotos"]
     if e.get("hora") and (l.get("data_leilao") or "").endswith("00:00"):
