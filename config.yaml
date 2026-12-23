@@ -1,3 +1,6 @@
+# Nome que aparece no painel (dá para trocar aqui a qualquer momento)
+marca: "Dou-lhe"
+
 # ===== RADAR DE LEILÕES — CRITÉRIOS =====
 # Edite à vontade: o robô relê este arquivo a cada execução.
 

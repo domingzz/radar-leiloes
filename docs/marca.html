@@ -1,102 +1,54 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pátio — marca</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231C2329'/%3E%3Cpath d='M9 24 15 8h4l-6 16z' fill='%23F2C230'/%3E%3Cpath d='M17 24 23 8h2l-6 16z' fill='%23F2C230' opacity='.55'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dou-lhe: guia de marca</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E3B2E'/%3E%3Cg fill='none' stroke-linecap='round' stroke-width='3.6'%3E%3Cpath d='M8 9v15M14 9v15' stroke='%23fff'/%3E%3Cpath d='M19 24l5.2-13M20.4 7.8l8 3.2' stroke='%23FF8A1F'/%3E%3C/g%3E%3C/svg%3E">
 <style>
-:root{--asfalto:#1C2329;--concreto:#E7E9EA;--papel:#F7F8F8;--linha:#D3D7DA;--cinza:#5E676E;--faixa:#F2C230;--placa:#1F4E9C;--bom:#2E7D4F;--ruim:#B3261E;
---disp:"Barlow Semi Condensed","Barlow",system-ui,sans-serif;--corpo:"Barlow",system-ui,sans-serif}
+@font-face{font-family:Archivo;src:url(fontes/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 *{box-sizing:border-box}
-body{margin:0;background:var(--concreto);color:var(--asfalto);font:17px/1.55 var(--corpo)}
-.topo{background:var(--asfalto);color:#E9ECEE}
-.topo .in{max-width:1000px;margin:auto;padding:0 20px;height:60px;display:flex;align-items:center;gap:12px}
-.topo a{color:#E9ECEE;text-decoration:none;display:flex;align-items:center;gap:10px;font:700 26px var(--disp)}
-.topo span{margin-left:auto;color:#AEB7BD;font-size:14px}
-main{max-width:1000px;margin:auto;padding:36px 20px 80px}
-h1{font:700 56px/1 var(--disp);margin:0 0 12px}
-h2{font:700 30px/1.1 var(--disp);margin:56px 0 12px;padding-top:16px;border-top:3px solid var(--asfalto)}
-h3{font:700 20px var(--disp);margin:0 0 6px}
-p{max-width:64ch;margin:0 0 12px}
-.mut{color:var(--cinza)}
-.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
-.logo-box{border-radius:6px;padding:36px 24px;display:flex;align-items:center;justify-content:center;gap:14px;font:700 48px/1 var(--disp);min-height:150px}
-.logo-box svg{width:56px;height:56px}
-.cor{border-radius:6px;overflow:hidden;border:1px solid var(--linha);background:var(--papel)}
-.cor div{height:96px}
-.cor p{margin:0;padding:10px 12px;font-size:14px}
-.cor b{display:block;font:700 18px var(--disp)}
-.tipo{background:var(--papel);border:1px solid var(--linha);border-radius:6px;padding:22px}
-.voz{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.voz div{background:var(--papel);border:1px solid var(--linha);border-radius:6px;padding:16px}
-.voz .sim{border-top:4px solid var(--bom)}.voz .nao{border-top:4px solid var(--ruim)}
-.voz ul{margin:6px 0 0;padding-left:18px}
-.etq{display:inline-flex;align-items:baseline;gap:6px;background:var(--faixa);color:var(--asfalto);padding:7px 16px 7px 22px;font:700 26px/1.1 var(--disp);clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);position:relative}
-.etq::before{content:"";position:absolute;left:9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--concreto)}
-.etq small{font:500 15px var(--corpo)}
-@media (max-width:700px){h1{font-size:42px}.voz{grid-template-columns:1fr}}
+body{margin:0;background:#EDF1EF;color:#14211C;font:400 17px/1.55 Archivo,system-ui,sans-serif}
+.topo{background:#0E3B2E;color:#A9C2B8;height:56px;display:flex;align-items:center;gap:16px;padding:0 24px;font-size:14px}
+.topo a{display:flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font-weight:750;font-stretch:118%;font-size:21px;letter-spacing:-.02em;margin-right:auto}
+.topo svg{width:30px}
+main{max-width:1080px;margin:auto;padding:40px 24px 90px}
+h1{font-stretch:118%;font-weight:750;font-size:clamp(44px,8vw,88px);line-height:1;letter-spacing:-.035em;margin:0 0 18px}
+h2{font-stretch:112%;font-size:26px;letter-spacing:-.015em;margin:56px 0 12px}
+p{max-width:68ch;margin:0 0 12px} .mut{color:#55655E}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.lg{border-radius:12px;min-height:170px;display:flex;align-items:center;justify-content:center;gap:14px;font-weight:750;font-stretch:118%;font-size:38px;letter-spacing:-.03em}
+.lg svg{width:58px}
+.cor{border-radius:12px;overflow:hidden;background:#fff;border:1px solid #D6DEDA} .cor div{height:92px} .cor p{margin:0;padding:10px 14px;font-size:14px;color:#55655E} .cor b{display:block;font-size:16px;color:#14211C}
+.cx{background:#fff;border:1px solid #D6DEDA;border-radius:12px;padding:20px 22px}
+.voz{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px} ul{margin:6px 0 0;padding-left:18px}
+.etq{background:#FF8A1F;color:#1B1206;padding:6px 13px;border-radius:7px;font-weight:750;font-size:22px;display:inline-block} .etq small{font-weight:500;font-size:15px}
 </style>
 </head>
 <body>
-<header class="topo"><div class="in">
-  <a href="./"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#2B343B"/><path d="M9 24 15 8h4l-6 16z" fill="#F2C230"/><path d="M17 24 23 8h2l-6 16z" fill="#F2C230" opacity=".55"/></svg>pátio</a>
-  <span>Guia de marca, versão 0.1</span>
-</div></header>
+<header class="topo"><a href="./"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="3.8"><path d="M4 8v17M11 8v17" stroke="#fff"/><path d="M17.5 25 23 11M19 7.4l9.4 3.8" stroke="#FF8A1F"/></svg>Dou-lhe</a>Guia de marca, versão 1</header>
 <main>
-  <h1>Pátio</h1>
-  <p>Ferramenta pra quem compra carro em leilão: junta os lotes dos leiloeiros num lugar só e faz a conta antes do lance. O público é revendedor, repassador, dono de oficina e quem compra o próprio carro em leilão. Gente prática, que decide por número.</p>
-  <p class="mut">Nome provisório, a validar com o público e no registro de marca.</p>
-
-  <h2>Por que "Pátio"</h2>
-  <p>É onde todo carro de leilão espera o martelo. Palavra que o comprador já usa todo dia ("o carro está no pátio de Guarulhos"), curta, fácil de falar e de lembrar. O nome promete o que a ferramenta entrega: todos os pátios num lugar só.</p>
-
-  <h2>Logo</h2>
-  <p>As duas faixas inclinadas são a pintura amarela do chão de pátio, que marca a vaga de cada lote. O nome vai em minúsculas, na Barlow Semi Condensed Bold.</p>
-  <div class="grade">
-    <div class="logo-box" style="background:var(--asfalto);color:#E9ECEE"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#2B343B"/><path d="M9 24 15 8h4l-6 16z" fill="#F2C230"/><path d="M17 24 23 8h2l-6 16z" fill="#F2C230" opacity=".55"/></svg>pátio</div>
-    <div class="logo-box" style="background:var(--papel);border:1px solid var(--linha)"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#1C2329"/><path d="M9 24 15 8h4l-6 16z" fill="#F2C230"/><path d="M17 24 23 8h2l-6 16z" fill="#F2C230" opacity=".55"/></svg>pátio</div>
-    <div class="logo-box" style="background:var(--faixa)"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#1C2329"/><path d="M9 24 15 8h4l-6 16z" fill="#F2C230"/><path d="M17 24 23 8h2l-6 16z" fill="#F2C230" opacity=".55"/></svg>pátio</div>
-  </div>
-
-  <h2>Cores</h2>
-  <p>Tiradas do próprio pátio: asfalto, concreto, a faixa amarela pintada no chão e o azul da placa Mercosul. O amarelo é raro de propósito. Ele aparece no logo e na etiqueta de margem, pra que o olho vá direto pro número que importa.</p>
-  <div class="grade">
-    <div class="cor"><div style="background:#1C2329"></div><p><b>Asfalto</b>#1C2329. Texto, topo, logo.</p></div>
-    <div class="cor"><div style="background:#E7E9EA"></div><p><b>Concreto</b>#E7E9EA. Fundo.</p></div>
-    <div class="cor"><div style="background:#F7F8F8"></div><p><b>Papel</b>#F7F8F8. Superfícies e cards.</p></div>
-    <div class="cor"><div style="background:#F2C230"></div><p><b>Faixa</b>#F2C230. Só logo e etiqueta de margem.</p></div>
-    <div class="cor"><div style="background:#1F4E9C"></div><p><b>Placa</b>#1F4E9C. Ações e links.</p></div>
-    <div class="cor"><div style="background:linear-gradient(90deg,#2E7D4F 50%,#B3261E 50%)"></div><p><b>Bom e ruim</b>#2E7D4F e #B3261E. Só pra margem e condição.</p></div>
-  </div>
-
-  <h2>Tipografia</h2>
-  <p>Uma família só, a Barlow, em duas larguras. Ela nasceu das placas de sinalização e rodovia, e tem números largos e fáceis de ler, que é o que mais aparece na tela.</p>
-  <div class="tipo">
-    <div style="font:700 44px/1 var(--disp)">R$ 27.951</div>
-    <p class="mut" style="margin:6px 0 18px">Barlow Semi Condensed, 600 e 700. Títulos, preços, números.</p>
-    <div style="font:400 18px/1.5 var(--corpo)">Pequena monta, frente batida, 2019/2020, 61 mil km. Leilão sexta às 10h em Guarulhos.</div>
-    <p class="mut" style="margin:6px 0 0">Barlow, 400 a 600. Texto corrido, rótulos, formulários.</p>
-  </div>
-
-  <h2>O elemento marcante</h2>
-  <p>A etiqueta de lote. É a etiqueta amarela presa no carro do pátio, com o furo do barbante, e carrega a margem provável de cada lote. Ela é o único elemento chamativo da interface e não se usa pra mais nada.</p>
-  <p><span class="etq">R$ 17,6 mil<small>de margem</small></span></p>
-
-  <h2>Como o Pátio fala</h2>
-  <p>Como um comprador experiente falando com outro: direto, com número, sem promessa. Usa o vocabulário do pátio (lance, monta, comitente, edital) e explica o que é conta nossa e o que é dado do leiloeiro.</p>
-  <div class="voz">
-    <div class="sim"><h3>Assim</h3><ul><li>Deve fechar perto de R$ 28 mil.</li><li>Margem provável de R$ 17 mil, pela FIPE.</li><li>Estimativa, não orçamento.</li><li>Nenhum lote com esses filtros. Limpar filtros.</li></ul></div>
-    <div class="nao"><h3>Assim não</h3><ul><li>Oportunidade imperdível!</li><li>Lucro garantido.</li><li>Ops! Algo deu errado :(</li><li>Desbloqueie o poder dos leilões.</li></ul></div>
-  </div>
-
-  <h2>Princípios de interface</h2>
-  <p><b>O número primeiro.</b> Em cada lote, o que vem antes de tudo é lance, lance provável e margem.</p>
-  <p><b>Comparar, não folhear.</b> A lista é em linhas, como uma tabela de revendedor, pra bater um lote no outro rápido.</p>
-  <p><b>Tudo do lote num lugar.</b> Fotos, conta, alerta e ficha abrem na mesma gaveta, sem sair da lista.</p>
-  <p><b>Honesto com a estimativa.</b> Todo valor calculado diz de onde veio e pode ser ajustado.</p>
+  <h1>Dou-lhe</h1>
+  <p>Mostra por quanto os carros realmente fecham em leilão e faz a conta antes do lance. Para revendedor, repassador, dono de oficina e quem compra o próprio carro em leilão: gente prática, que decide por número.</p>
+  <p class="mut">Nome de trabalho. Falta conferir registro no INPI e domínio antes de usar comercialmente.</p>
+  <h2>O nome</h2>
+  <p>"Dou-lhe uma, dou-lhe duas, dou-lhe três" é a frase que todo brasileiro associa a leilão, e o que vem depois dela é o valor final. É exatamente o que a ferramenta guarda e os outros não mostram.</p>
+  <h2>O símbolo</h2>
+  <p>Uma, duas, três: dois traços em pé e o terceiro é o martelo descendo. O laranja fica só no terceiro, porque é ele que fecha o negócio.</p>
+  <div class="g"><div class="lg" style="background:#0E3B2E;color:#fff"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="3.8"><path d="M4 8v17M11 8v17" stroke="#fff"/><path d="M17.5 25 23 11M19 7.4l9.4 3.8" stroke="#FF8A1F"/></svg>Dou-lhe</div><div class="lg" style="background:#fff;border:1px solid #D6DEDA"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="3.8"><path d="M4 8v17M11 8v17" stroke="#0E3B2E"/><path d="M17.5 25 23 11M19 7.4l9.4 3.8" stroke="#FF8A1F"/></svg>Dou-lhe</div><div class="lg" style="background:#FF8A1F;color:#1B1206"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="3.8"><path d="M4 8v17M11 8v17" stroke="#1B1206"/><path d="M17.5 25 23 11M19 7.4l9.4 3.8" stroke="#1B1206"/></svg>Dou-lhe</div></div>
+  <h2>As cores</h2>
+  <p>Quase todo leiloeiro usa azul, vermelho ou amarelo. O verde escuro separa a ferramenta deles, e o laranja da seta do carro chama o olho para uma coisa só: a margem.</p>
+  <div class="g"><div class="cor"><div style="background:#0E3B2E"></div><p><b>Garagem</b>#0E3B2E<br>Topo, logo e destaques grandes.</p></div><div class="cor"><div style="background:#FF8A1F"></div><p><b>Pisca</b>#FF8A1F<br>Terceiro traço do logo, margem e aba ativa. Mais nada.</p></div><div class="cor"><div style="background:#12604A"></div><p><b>Ação</b>#12604A<br>Botões, links e filtros ligados.</p></div><div class="cor"><div style="background:#EDF1EF"></div><p><b>Névoa</b>#EDF1EF<br>Fundo da página.</p></div><div class="cor"><div style="background:#14211C"></div><p><b>Tinta</b>#14211C<br>Texto e números.</p></div></div>
+  <h2>Cores da condição</h2>
+  <p>Sempre as mesmas na lista, nos gráficos e nas tabelas, e sempre com o nome escrito ao lado. Foram testadas para quem não distingue cores.</p>
+  <div class="g"><div class="cor"><div style="background:#0F7F5F"></div><p><b>Sem sinistro</b>#0F7F5F<br></p></div><div class="cor"><div style="background:#D9730D"></div><p><b>Pequena monta</b>#D9730D<br></p></div><div class="cor"><div style="background:#6A4FCF"></div><p><b>Média monta</b>#6A4FCF<br></p></div><div class="cor"><div style="background:#7C8A84"></div><p><b>Outros casos</b>#7C8A84<br>Sinistro, apreendido, sem classificação.</p></div></div>
+  <h2>A letra</h2>
+  <p>Archivo, uma família só. Mais larga e pesada nos nomes e preços, normal no texto.</p>
+  <div class="cx"><div style="font-weight:750;font-stretch:112%;font-size:44px;line-height:1.1;letter-spacing:-.025em">R$ 23.150</div><p style="margin:8px 0 0">Onix 2018, média monta, 61 mil km. Leilão sexta às 10h em Guarulhos.</p></div>
+  <h2>O destaque</h2>
+  <p>A margem provável é o único bloco laranja da tela. Se tudo chama atenção, nada chama.</p>
+  <p><span class="etq">R$ 17,6 mil <small>de margem</small></span></p>
+  <h2>Como fala</h2>
+  <div class="voz"><div class="cx"><b>Assim</b><ul><li>Deve fechar perto de R$ 28 mil.</li><li>Metade fecha entre R$ 18 mil e R$ 26 mil.</li><li>Lances ainda sem aprovação.</li></ul></div><div class="cx"><b>Assim não</b><ul><li>Oportunidade imperdível!</li><li>Lucro garantido.</li><li>Ops! Algo deu errado.</li></ul></div></div>
 </main>
 </body>
 </html>

@@ -17,6 +17,7 @@ from playwright.sync_api import sync_playwright
 from custos import estimar
 from fipe import Fipe
 from vendidos import Vendidos
+from nomes import chave_modelo
 from telegram_bot import Bot
 
 ROOT = Path(__file__).parent
@@ -1600,6 +1601,7 @@ def main():
 
     DB_PATH.parent.mkdir(exist_ok=True)
     DB_PATH.write_text(json.dumps(db, ensure_ascii=False, indent=0), encoding="utf-8")
+    vend.completa_fipe(db)
     vend.salvar()
     bot.salvar()
     gerar_saidas(db, vend, bot.username)
@@ -1680,18 +1682,33 @@ def enriquecer(db, vend):
                                  margem_provavel=c2["margem"], custo_provavel=c2["custo_total"])
 
 
+def monta_paginas():
+    """Põe o nome da marca (config.yaml) nas páginas."""
+    for origem, destino in (("painel_template.html", "index.html"), ("marca_template.html", "marca.html")):
+        if (ROOT / origem).exists():
+            (ROOT / "docs" / destino).write_text((ROOT / origem).read_text(encoding="utf-8").replace("{{MARCA}}", CFG.get("marca") or "Leilões"), encoding="utf-8")
+
+
 def gerar_saidas(db, vend, bot_user=""):
     docs = ROOT / "docs"
     docs.mkdir(exist_ok=True)
-    linhas = [{k: v for k, v in r.items() if not k.startswith("_")} for r in db.values() if not r.get("fora_filtro")]
-    meta = {"atualizado": HOJE, "bot": bot_user, "custos": CFG.get("custos", {}), "favoritos": CFG.get("favoritos", []), "lotes": linhas}
-    (docs / "lotes.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    fora = {"ultima_vez", "fora_filtro", "martelo", "marca", "leilao"}      # o painel não usa: menos peso para abrir
+    linhas = []
+    for r in db.values():
+        if r.get("fora_filtro"):
+            continue
+        l = {k: v for k, v in r.items() if not k.startswith("_") and k not in fora and v not in (None, "", [])}
+        l["grupo"] = chave_modelo(r.get("titulo"), r.get("versao"), r.get("marca"))
+        if r.get("status") == "encerrado":
+            l.pop("mercado", None)
+            l["fotos"] = (r.get("fotos") or [])[:6]
+        linhas.append(l)
+    meta = {"atualizado": HOJE, "bot": bot_user, "custos": CFG.get("custos", {}), "favoritos": CFG.get("favoritos", []), "marca": CFG.get("marca", ""), "lotes": linhas}
+    (docs / "lotes.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     import zlib
     painel = zlib.crc32((ROOT / "painel_template.html").read_bytes())
     (docs / "versao.json").write_text(json.dumps({"atualizado": HOJE, "painel": painel}))      # o painel aberto usa isto para avisar que há dados novos
-    (docs / "mercado.json").write_text(json.dumps({"atualizado": HOJE, "resumo": vend.resumo_mercado(),
-                                                   "recentes": sorted(vend.lista, key=lambda v: v["data"], reverse=True)[:400]},
-                                                  ensure_ascii=False), encoding="utf-8")
+    (docs / "mercado.json").write_text(json.dumps({"atualizado": HOJE, "f": vend.fechamentos()}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     cols = ["site", "status", "data_leilao", "titulo", "versao", "ano_fab", "ano_mod", "km", "condicao_txt", "dano",
             "lance", "lance_tipo", "lance_inicial", "valor_ref", "fipe", "custo_total", "margem", "local", "uf",
             "comitente", "favorito", "primeira_vez", "url"]
@@ -1700,7 +1717,7 @@ def gerar_saidas(db, vend, bot_user=""):
         w.writeheader()
         for r in sorted(linhas, key=lambda r: (r.get("data_leilao") or "9999")):
             w.writerow({**r, "custo_total": (r.get("calc") or {}).get("custo_total"), "margem": (r.get("calc") or {}).get("margem")})
-    (docs / "index.html").write_text((ROOT / "painel_template.html").read_text(encoding="utf-8"), encoding="utf-8")
+    monta_paginas()
 
 
 if __name__ == "__main__":

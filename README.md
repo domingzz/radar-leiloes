@@ -1,6 +1,7 @@
-# Pátio (antigo Radar de Leilões)
+# Dou-lhe (antes Pátio e Radar de Leilões)
 
-Marca e interface: veja `docs/marca.html` (publicado em /marca.html).
+Nome da marca: `marca` em `config.yaml`. Páginas: `painel_template.html` e `marca_template.html` (as de `docs/` são geradas).
+Nomes padronizados dos carros: `nomes.py`.
 
 Robô que lê **Sodré Santoro, Freitas, Copart, VIP Leilões, Sold e Palácio dos Leilões** de hora em hora (07h17 às 22h17) e publica um painel com os carros dentro da sua faixa de valor.
 

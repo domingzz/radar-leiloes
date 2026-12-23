@@ -9,6 +9,8 @@ Só valores de confiança alta entram na mediana de "vendidos parecidos".
 import json, re, statistics, unicodedata
 from pathlib import Path
 
+from nomes import chave_modelo
+
 PATH = Path(__file__).parent / "data" / "vendidos.json"
 MIN_PARECIDOS = 3
 
@@ -39,6 +41,7 @@ class Vendidos:
         for v in self.lista:
             v.setdefault("confianca", "alta" if "vendido" in norm(v.get("fonte")) or "martelo" in norm(v.get("fonte")) else "baixa")
             v.setdefault("motor", "")
+            v["grupo"] = chave_modelo(v.get("titulo"), v.get("versao"), v.get("marca"))      # sempre refeito: a regra de nomes pode melhorar
         self.chaves = {f"{v['site']}|{v['id']}" for v in self.lista}
 
     def registrar(self, l, valor, fonte, data, confianca="baixa", situacao=""):
@@ -55,7 +58,8 @@ class Vendidos:
         self.chaves.add(chave)
         self.lista.append({
             "site": l["site"], "id": l["id"], "titulo": l.get("titulo"), "versao": l.get("versao"), "marca": l.get("marca"),
-            "modelo": l.get("modelo"), "base": modelo_base(l), "motor": motor(l), "ano": l.get("ano_mod") or l.get("ano_fab"),
+            "modelo": l.get("modelo"), "base": modelo_base(l), "motor": motor(l),
+            "grupo": chave_modelo(l.get("titulo"), l.get("versao"), l.get("marca")), "ano": l.get("ano_mod") or l.get("ano_fab"),
             "km": l.get("km"), "condicao": l.get("condicao"), "dano": l.get("dano"), "uf": l.get("uf"), "valor": valor,
             "fipe": l.get("valor_ref") or l.get("fipe"), "fonte": fonte, "confianca": confianca, "situacao": situacao,
             "data": data, "url": l.get("url"),
@@ -66,8 +70,8 @@ class Vendidos:
         """Fechamentos de confiança alta do mesmo carro em condição parecida.
         Regras: mesma marca e modelo, mesmo motor quando os dois informam, ano até 1 de diferença,
         MESMA condição, km até 60% de diferença quando os dois informam."""
-        marca, base, ano = norm(l.get("marca")), modelo_base(l), l.get("ano_mod") or l.get("ano_fab")
-        if not (base and ano):
+        grupo, ano = l.get("grupo") or chave_modelo(l.get("titulo"), l.get("versao"), l.get("marca")), l.get("ano_mod") or l.get("ano_fab")
+        if not (grupo and ano):
             return None
         mot, km, cond = motor(l), l.get("km"), l.get("condicao")
         eu = f"{l['site']}|{l['id']}"
@@ -75,7 +79,7 @@ class Vendidos:
         for v in self.lista:
             if v.get("confianca") != "alta" or f"{v['site']}|{v['id']}" == eu:
                 continue
-            if v["base"] != base or norm(v.get("marca")) != marca or not v.get("ano") or abs(v["ano"] - ano) > 1:
+            if v.get("grupo") != grupo or not v.get("ano") or abs(v["ano"] - ano) > 1:
                 continue
             if v.get("condicao") != cond:
                 continue
@@ -87,7 +91,7 @@ class Vendidos:
         if not xs:
             return None
         xs.sort(key=lambda v: v["data"], reverse=True)
-        lista = [{k: v.get(k) for k in ("titulo", "versao", "ano", "km", "condicao", "valor", "fipe", "situacao", "data", "url", "site")} for v in xs[:10]]
+        lista = [{k: v.get(k) for k in ("titulo", "versao", "ano", "km", "condicao", "valor", "fipe", "situacao", "data", "url", "site")} for v in xs[:8]]
         if len(xs) < MIN_PARECIDOS:
             return {"n": len(xs), "suficiente": False, "lista": lista}
         vals = sorted(v["valor"] for v in xs)
@@ -99,21 +103,23 @@ class Vendidos:
         PATH.parent.mkdir(exist_ok=True)
         PATH.write_text(json.dumps(self.lista, ensure_ascii=False), encoding="utf-8")
 
-    def resumo_mercado(self):
-        """Por marca + modelo + ano + condição exata, só confiança alta; guarda os lotes de cada grupo."""
-        grupos = {}
+    def completa_fipe(self, db):
+        """O valor final muitas vezes chega antes da consulta da FIPE: preenche depois, com a do próprio lote."""
         for v in self.lista:
-            if v.get("confianca") != "alta":
-                continue
-            k = (v.get("marca") or "", v["base"], v.get("ano"), v.get("condicao") or "")
-            grupos.setdefault(k, []).append(v)
+            if not v.get("fipe"):
+                l = db.get(f"{v['site']}|{v['id']}") or {}
+                if l.get("valor_ref") or l.get("fipe"):
+                    v["fipe"] = l.get("valor_ref") or l.get("fipe")
+
+    def fechamentos(self):
+        """Lista enxuta para a aba Mercado; o painel agrupa por modelo, ano, condição e leiloeiro.
+        q=1: valor final confiável. q=0: último lance visto, não entra em nenhuma mediana."""
         out = []
-        for (marca, base, ano, cond), xs in grupos.items():
-            vals = sorted(x["valor"] for x in xs)
-            pct = [100 * x["valor"] / x["fipe"] for x in xs if x.get("fipe")]
-            out.append({"marca": marca, "modelo": base.upper(), "ano": ano, "condicao": cond, "n": len(vals),
-                        "mediana": round(statistics.median(vals)), "min": round(vals[0]), "max": round(vals[-1]),
-                        "pct_fipe": round(statistics.median(pct)) if pct else None, "ultimo": max(x["data"] for x in xs),
-                        "lotes": [{k: x.get(k) for k in ("titulo", "versao", "km", "valor", "situacao", "data", "url", "site")} for x in xs]})
-        out.sort(key=lambda r: (-r["n"], r["marca"], r["modelo"]))
+        for v in sorted(self.lista, key=lambda v: v.get("data") or "", reverse=True):
+            if not v.get("grupo"):
+                continue
+            x = {"g": v["grupo"], "t": v.get("titulo"), "v": v.get("versao"), "a": v.get("ano"), "k": v.get("km"), "c": v.get("condicao"), "p": round(v["valor"]),
+                 "f": round(v["fipe"]) if v.get("fipe") else None, "s": v.get("situacao"), "d": v.get("data"), "u": v.get("url"), "l": v["site"],
+                 "q": 1 if v.get("confianca") == "alta" else 0}
+            out.append({k: y for k, y in x.items() if y not in (None, "")})
         return out

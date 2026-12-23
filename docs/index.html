@@ -4,199 +4,224 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Pátio — leilões de carro com a conta feita</title>
-<meta name="description" content="Todos os leilões de carro num lugar só, com custo total, lance provável e margem estimada.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231C2329'/%3E%3Cpath d='M9 24 15 8h4l-6 16z' fill='%23F2C230'/%3E%3Cpath d='M17 24 23 8h2l-6 16z' fill='%23F2C230' opacity='.55'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<title>Dou-lhe: leilões de carro com a conta feita</title>
+<meta name="description" content="Veja por quanto os carros realmente fecham em leilão antes de dar o seu lance.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E3B2E'/%3E%3Cg fill='none' stroke-linecap='round' stroke-width='3.6'%3E%3Cpath d='M8 9v15M14 9v15' stroke='%23fff'/%3E%3Cpath d='M19 24l5.2-13M20.4 7.8l8 3.2' stroke='%23FF8A1F'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="fontes/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:Archivo;src:url(fontes/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{
-  --asfalto:#1C2329; --concreto:#E7E9EA; --papel:#F7F8F8; --linha:#D3D7DA; --cinza:#5E676E;
-  --faixa:#F2C230; --faixa-esc:#C99A0B; --placa:#1F4E9C; --placa-claro:#E6EDF8;
-  --bom:#2E7D4F; --ruim:#B3261E; --alerta:#9A6A00;
-  --bg:var(--concreto); --sup:var(--papel); --tx:var(--asfalto); --mut:var(--cinza);
-  --r:6px; --disp:"Barlow Semi Condensed","Barlow",system-ui,sans-serif; --corpo:"Barlow",system-ui,sans-serif;
+  color-scheme:light;
+  --garagem:#0E3B2E; --garagem-2:#175242; --pisca:#FF8A1F; --pisca-esc:#A64B00;
+  --bg:#EDF1EF; --sup:#FFFFFF; --sup2:#F5F8F6; --tx:#14211C; --mut:#55655E; --linha:#D6DEDA; --linha2:#B9C5BF;
+  --acao:#12604A; --acao-tx:#FFFFFF; --acao-claro:#DFEDE7;
+  --bom:#0F7F5F; --ruim:#B8291F; --alerta:#9A4E00;
+  --c1:#0F7F5F; --c2:#D9730D; --c3:#6A4FCF; --c4:#7C8A84;
+  --r:8px; --pad:clamp(12px,1.6vw,32px); --topo:56px;
+  --f:Archivo,system-ui,"Segoe UI",Roboto,sans-serif;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#14191D; --sup:#1C2329; --tx:#E9ECEE; --mut:#99A3AA; --linha:#2E373E; --placa:#7FA7E8; --placa-claro:#1D2A3D;
-  --bom:#5CC18A; --ruim:#F08A80; --alerta:#E8B54A; --faixa-esc:#F2C230}}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --garagem:#0B2C22; --garagem-2:#1B4B3C; --bg:#0F1814; --sup:#15211C; --sup2:#1A2822; --tx:#E8EFEB; --mut:#9DADA5; --linha:#293831; --linha2:#3D4F46;
+  --acao:#4DBD95; --acao-tx:#08130E; --acao-claro:#1C3A2F; --bom:#4DBD95; --ruim:#F2887D; --alerta:#F0A65A; --pisca-esc:#FFAE63;
+  --c1:#2FA87C; --c2:#D9822B; --c3:#8C7BEA; --c4:#7F8E87}}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 var(--corpo);-webkit-font-smoothing:antialiased}
-a{color:var(--placa)}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 15px/1.45 var(--f);-webkit-font-smoothing:antialiased}
+a{color:var(--acao)}
 button{font:inherit;color:inherit;cursor:pointer}
-:focus-visible{outline:3px solid var(--placa);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
-.num{font-family:var(--disp);font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--f);font-stretch:112%;font-weight:700;letter-spacing:-.012em;margin:0}
+:focus-visible{outline:3px solid var(--pisca);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 [hidden]{display:none!important}
+.tab{font-variant-numeric:tabular-nums}
 
-.topo{background:var(--asfalto);color:#E9ECEE}
-.topo .in{max-width:1320px;margin:auto;padding:0 20px;height:60px;display:flex;align-items:center;gap:28px}
-.marca{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.topo{background:var(--garagem);color:#E7F0EC;flex:none;height:var(--topo);display:flex;align-items:center;gap:clamp(12px,2.4vw,36px);padding:0 var(--pad)}
+.marca{display:flex;align-items:center;gap:9px;text-decoration:none;color:#fff;flex:none}
 .marca svg{width:30px;height:30px}
-.marca b{font:700 26px/1 var(--disp);letter-spacing:.01em}
-.nav{display:flex;gap:4px;height:100%}
-.nav button{background:none;border:0;padding:0 14px;height:100%;font:600 16px var(--disp);color:#AEB7BD;border-bottom:3px solid transparent}
-.nav button[aria-selected=true]{color:#fff;border-color:var(--faixa)}
-.topo .upd{margin-left:auto;font-size:13px;color:#AEB7BD;white-space:nowrap}
-@media (max-width:860px){.topo .upd{display:none}.nav{overflow-x:auto}.topo .in{gap:12px;padding:0 12px}.nav button{padding:0 10px}}
+.marca b{font-weight:750;font-stretch:118%;font-size:21px;letter-spacing:-.02em}
+.nav{display:flex;height:100%;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.nav button{background:none;border:0;padding:0 14px;height:100%;font-weight:600;color:#A9C2B8;box-shadow:inset 0 0 0 transparent;white-space:nowrap}
+.nav button:hover{color:#fff}
+.nav button[aria-selected=true]{color:#fff;box-shadow:inset 0 -3px var(--pisca)}
+.topo .dir{margin-left:auto;display:flex;align-items:center;gap:16px;font-size:13px;color:#A9C2B8;white-space:nowrap}
+.topo .fav{border:1px solid #3A6455;background:none;border-radius:99px;padding:5px 12px;color:#fff;font-weight:600}
+.topo .fav[aria-pressed=true]{background:var(--pisca);border-color:var(--pisca);color:#1B1206}
+@media (max-width:960px){.topo .upd{display:none}.topo{gap:8px}.nav button{padding:0 10px}.marca b{font-size:19px}}
+@media (max-width:560px){.marca b{display:none}.topo .fav span{display:none}}
 
-.intro{max-width:1320px;margin:20px auto 0;padding:0 20px}
-.intro .box{background:var(--sup);border:1px solid var(--linha);border-left:6px solid var(--faixa);border-radius:var(--r);padding:20px 24px;display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:center;position:relative}
-.intro h1{font:700 clamp(28px,3.4vw,40px)/1.05 var(--disp);margin:0 0 8px;letter-spacing:-.005em}
-.intro p{margin:0;color:var(--mut);max-width:52ch}
-.intro .feats{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin:0;padding:0;list-style:none;font-size:15px}
-.intro .feats li{padding-left:14px;border-left:2px solid var(--linha)}
-.intro .feats b{display:block;font:600 16px var(--disp)}
-.intro .feats span{color:var(--mut);font-size:14px}
-.intro .fechar{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--mut);font-size:22px;width:36px;height:36px;border-radius:50%}
-@media (max-width:860px){.intro{padding:0 12px;margin-top:12px}.intro .box{grid-template-columns:1fr;padding:16px 44px 16px 16px;gap:0}.intro .feats{display:none}.intro h1{font-size:26px}.intro p{font-size:15px}}
-
-.lay{max-width:1320px;margin:auto;padding:20px;display:grid;grid-template-columns:270px 1fr;gap:24px;align-items:start}
-.filtros{position:sticky;top:12px;background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 24px);overflow:auto}
-.filtros h2{font:700 20px var(--disp);margin:0}
-.fg{display:flex;flex-direction:column;gap:6px}
-.fg>label,.fg>span{font-size:14px;font-weight:600}
-.dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-select,input[type=search],input[type=number],input[type=text]{width:100%;padding:9px 10px;border:1px solid var(--linha);border-radius:var(--r);background:var(--bg);color:var(--tx);font:inherit;font-size:15px}
-.chk{display:flex;gap:8px;align-items:center;font-size:15px}
-.chk input{width:18px;height:18px;accent-color:var(--placa);flex:none}
-.limpar{border:1px solid var(--linha);background:none;border-radius:var(--r);padding:8px;font-size:14px}
-.lnk{border:0;background:none;padding:0;color:var(--placa);text-decoration:underline;text-align:left;font-size:14px}
-.patios{border:1px solid var(--linha);border-radius:var(--r);background:var(--bg);max-height:260px;overflow:auto}
-.patios input[type=search]{border:0;border-bottom:1px solid var(--linha);border-radius:0;position:sticky;top:0;z-index:1;background:var(--bg)}
-.uf{border-bottom:1px solid var(--linha)}
-.uf:last-child{border-bottom:0}
-.uf summary{display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;list-style:none;font-size:15px}
-.uf summary::-webkit-details-marker{display:none}
-.uf summary .n,.pt .n{margin-left:auto;color:var(--mut);font-size:13px}
-.uf summary::after{content:"▸";color:var(--mut);font-size:12px}
-.uf[open] summary::after{content:"▾"}
-.pt{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 34px;font-size:14px}
-.pt input,.uf summary input{width:16px;height:16px;accent-color:var(--placa);flex:none}
-.sel-resumo{font-size:13px;color:var(--mut);font-weight:400!important}
-
-.barra{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-.barra input[type=search]{flex:1;min-width:200px;font-size:16px;padding:11px 12px;background:var(--sup)}
-.barra select{width:auto;background:var(--sup)}
-.cont{color:var(--mut);font-size:14px;margin:0 0 10px}
-.btn-filtros{display:none;border:1px solid var(--linha);background:var(--sup);border-radius:var(--r);padding:10px 14px;font-weight:600}
-@media (max-width:960px){
-  .lay{grid-template-columns:1fr;padding:12px}
-  .filtros{position:fixed;inset:auto 0 0 0;top:auto;max-height:85vh;border-radius:14px 14px 0 0;z-index:42;transform:translateY(105%);transition:transform .25s;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
-  .filtros.on{transform:none}
-  .btn-filtros{display:inline-block}
+/* a página cabe na tela: só as listas rolam */
+@media (min-width:961px){
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;overflow:hidden}
+  body>section{flex:1;min-height:0}
+  .pag{overflow:auto}
+  .lay{height:100%}
 }
 
-.lista{display:flex;flex-direction:column;gap:10px}
-.lote{display:grid;grid-template-columns:200px 1fr 230px;gap:16px;background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);padding:10px;cursor:pointer;position:relative}
-.lote:hover{border-color:var(--cinza)}
-.lote.off{opacity:.65}
-.foto{position:relative;aspect-ratio:4/3;border-radius:4px;overflow:hidden;background:var(--linha)}
+select,input[type=search],input[type=number],input[type=text]{width:100%;min-width:0;height:38px;padding:0 10px;border:1px solid var(--linha2);border-radius:var(--r);background:var(--sup);color:var(--tx);font:inherit}
+input::placeholder{color:var(--mut)}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;border-radius:var(--r);border:1px solid var(--linha2);background:var(--sup);font-weight:600;text-decoration:none;color:var(--tx)}
+.b:hover{border-color:var(--mut)}
+.b.pri{background:var(--acao);border-color:var(--acao);color:var(--acao-tx)}
+.lnk{border:0;background:none;padding:0;color:var(--acao);text-decoration:underline;text-align:left;font-size:14px}
+.nota{font-size:13px;color:var(--mut);margin:0}
+.bom{color:var(--bom)!important}.ruim{color:var(--ruim)!important}
+
+/* ---------- lotes ---------- */
+.lay{display:grid;grid-template-columns:276px minmax(0,1fr)}
+.filtros{background:var(--sup);border-right:1px solid var(--linha);padding:16px 18px;display:flex;flex-direction:column;gap:clamp(8px,1.5vh,14px);min-height:0}
+.f-cab{display:flex;align-items:center;justify-content:space-between;min-height:28px}
+.f-cab h2{font-size:18px}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg>label,.fg>span{font-size:13px;font-weight:600;color:var(--mut)}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.onde{display:flex;align-items:center;justify-content:space-between;gap:8px;height:38px;padding:0 10px;border:1px solid var(--linha2);border-radius:var(--r);background:var(--sup);text-align:left;width:100%}
+.onde span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onde[aria-expanded=true]{border-color:var(--acao);box-shadow:0 0 0 1px var(--acao)}
+.liga{display:flex;align-items:center;gap:10px;min-height:30px;cursor:pointer}
+.liga input{appearance:none;width:34px;height:20px;border-radius:99px;background:var(--linha2);position:relative;margin:0;flex:none;transition:background .15s;cursor:pointer}
+.liga input::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;left:3px;top:3px;transition:transform .15s}
+.liga input:checked{background:var(--acao)}.liga input:checked::after{transform:translateX(14px)}
+.liga small{margin-left:auto;color:var(--mut);font-size:13px}
+.ligas{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--linha);padding-top:10px}
+.painel-onde{position:fixed;z-index:43;width:360px;max-width:calc(100vw - 24px);background:var(--sup);border:1px solid var(--linha2);border-radius:12px;box-shadow:0 16px 44px rgba(10,30,22,.24);display:flex;flex-direction:column;max-height:min(560px,80vh);overflow:hidden}
+.painel-onde .cab{padding:12px;border-bottom:1px solid var(--linha);display:flex;gap:8px}
+.painel-onde .rol{overflow:auto;padding:4px 0}
+.uf summary{display:flex;align-items:center;gap:10px;padding:7px 14px;cursor:pointer;list-style:none}
+.uf summary::-webkit-details-marker{display:none}
+.uf summary::after{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 2px 0 4px}
+.uf[open] summary::after{transform:rotate(-135deg);margin-top:3px}
+.uf summary:hover,.pt:hover{background:var(--sup2)}
+.uf .n,.pt .n{margin-left:auto;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.pt{display:flex;align-items:center;gap:10px;padding:5px 32px 5px 40px;font-size:14px}
+.pt input,.uf summary input{width:17px;height:17px;accent-color:var(--acao);flex:none;margin:0}
+.zero{opacity:.45}
+
+.palco{min-width:0;min-height:0;display:flex;flex-direction:column}
+.barra{flex:none;padding:14px var(--pad) 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.barra input[type=search]{flex:1;min-width:200px;height:42px}
+.barra select{width:auto;height:42px;max-width:100%}
+.sob{flex:none;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px var(--pad);min-height:46px}
+.sob b{font-weight:700;margin-right:6px}
+.fchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--linha2);background:var(--sup);border-radius:99px;padding:2px 4px 2px 11px;font-size:13px;font-weight:600}
+.fchip button{border:0;background:none;width:22px;height:22px;border-radius:50%;line-height:1;font-size:16px;color:var(--mut)}
+.fchip button:hover{background:var(--linha)}
+.fchip.dia{background:var(--garagem);color:#fff;border-color:var(--garagem)}.fchip.dia button{color:#fff}
+.rola{flex:1;min-height:0;overflow:auto;padding:2px var(--pad) 40px}
+.btn-filtros{display:none}
+.lista{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:1700px){.lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:2500px){.lista{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.lista>.vazio,.lista>.mais{grid-column:1/-1}
+.intro{background:var(--garagem);color:#fff;border-radius:12px;padding:18px 52px 18px 22px;margin-bottom:12px;position:relative;display:flex;gap:8px 32px;align-items:baseline;flex-wrap:wrap}
+.intro h1{font-size:clamp(20px,2vw,27px);line-height:1.12;max-width:26ch}
+.intro p{margin:0;color:#BFD4CB;max-width:60ch;flex:1;min-width:260px}
+.intro button{position:absolute;top:8px;right:8px;border:0;background:none;color:#BFD4CB;font-size:22px;width:36px;height:36px}
+
+.lote{display:grid;grid-template-columns:196px minmax(0,1fr) auto;gap:16px;background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:10px 16px 10px 10px;cursor:pointer;position:relative}
+.lote:hover{border-color:var(--linha2);box-shadow:0 2px 10px rgba(10,30,22,.07)}
+.lote.off .foto{opacity:.65}
+.foto{position:relative;aspect-ratio:4/3;border-radius:7px;overflow:hidden;background:var(--linha)}
 .foto img{width:100%;height:100%;object-fit:cover;display:block}
 .sem{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--mut);text-align:center;padding:8px}
-.foto .qt{position:absolute;right:6px;bottom:6px;background:rgba(28,35,41,.78);color:#fff;font-size:12px;padding:1px 7px;border-radius:3px}
-.meio{min-width:0;display:flex;flex-direction:column;gap:6px;padding-top:2px}
-.tit{font:700 21px/1.1 var(--disp);margin:0}
-.ver{color:var(--mut);font-size:14px;margin-top:-4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fatos{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mut)}
-.fatos b{color:var(--tx);font-weight:600}
-.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:auto}
-.tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:3px;border:1px solid currentColor;line-height:1.4}
-.c-sem_sinistro{color:var(--bom)}.c-pequena_monta{color:var(--placa)}.c-media_monta,.c-sinistro,.c-apreendido{color:var(--alerta)}.c-a_classificar{color:var(--mut)}
-.st{font-size:13px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--placa-claro);color:var(--placa)}
-.st.ao_vivo{background:var(--ruim);color:#fff}.st.encerrado{background:var(--linha);color:var(--mut)}.st.aguardando{background:none;border:1px dashed var(--linha);color:var(--mut)}
-.meu{font-size:13px;font-weight:600;color:var(--faixa-esc)}
-.quando{font-size:14px}
-.quando b{font-weight:600}
-.site{font-size:13px;color:var(--mut)}
-.leil{font-size:14px;color:var(--mut);display:flex;gap:4px 8px;align-items:center;flex-wrap:wrap}
-.leil b{font:700 15px/1.2 var(--disp);color:var(--placa);background:var(--placa-claro);padding:3px 9px;border-radius:3px}
-.alerta{font-size:13px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--ruim);color:#fff;line-height:1.4}
-.valores .fipe{font-size:15px;color:var(--mut);white-space:nowrap}
-.valores .fipe b{color:var(--tx);font-weight:700}
-.txs{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
-.txs li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--linha)}
-.txs li:last-child{border:0;font-weight:700}
-.valores{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right;padding:2px 4px 2px 0}
+.foto .qt{position:absolute;right:6px;bottom:6px;background:rgba(9,24,18,.78);color:#fff;font-size:12px;padding:1px 7px;border-radius:4px}
+.meio{min-width:0;display:flex;flex-direction:column;gap:5px;padding:2px 0}
+.leil{font-size:14px;color:var(--mut);display:flex;gap:2px 10px;flex-wrap:wrap}
+.leil b{color:var(--tx);font-weight:700}
+.tit{font-size:19px;line-height:1.15}
+.ver{color:var(--mut);font-size:14px;margin-top:-3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fatos{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px}
+.fatos b{font-weight:700}
+.quando{font-size:14px}.quando b{font-weight:600}.quando span{color:var(--mut)}
+.tags{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:auto;font-size:13px;font-weight:600}
+.cond{display:inline-flex;align-items:center;gap:6px}
+.cond::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--cc)}
+.c-sem_sinistro{--cc:var(--c1)}.c-pequena_monta{--cc:var(--c2)}.c-media_monta{--cc:var(--c3)}.c-sinistro,.c-apreendido,.c-a_classificar,.c-grande_monta{--cc:var(--c4)}
+.st{color:var(--mut)}.st.aberto{color:var(--acao)}.st.ao_vivo{color:var(--ruim)}
+.alerta{padding:1px 8px;border-radius:4px;background:var(--ruim);color:#fff}
+.meu{color:var(--pisca-esc)}
+.valores{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right;min-width:178px;padding:2px 0}
 .valores .lab{font-size:13px;color:var(--mut)}
-.valores .lance{font:700 28px/1 var(--disp)}
-.valores .prov{font-size:14px;color:var(--mut)}
-.valores .prov b{color:var(--tx)}
-.etq{margin-top:auto;display:inline-flex;align-items:baseline;gap:6px;background:var(--faixa);color:#1C2329;padding:5px 12px 5px 18px;font:700 18px/1.1 var(--disp);clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 50%);position:relative}
-.etq::before{content:"";position:absolute;left:8px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--sup)}
-.etq small{font:500 13px var(--corpo)}
+.valores .lance{font-size:26px;line-height:1.05;font-weight:750;font-stretch:108%;letter-spacing:-.02em}
+.valores .prov,.valores .fipe{font-size:14px;color:var(--mut)}
+.valores .prov b,.valores .fipe b{color:var(--tx);font-weight:700}
+.valores .aviso{color:var(--ruim);font-size:13px;font-weight:600}
+.etq{margin-top:auto;background:var(--pisca);color:#1B1206;padding:5px 11px;border-radius:6px;font-weight:750;font-size:16px;line-height:1.15}
+.etq small{font-weight:500;font-size:13px;margin-left:5px}
 .etq.neg{background:var(--linha);color:var(--ruim)}
-.etq.nd{background:none;color:var(--mut);font:500 13px var(--corpo);clip-path:none;padding:0}
-.etq.nd::before{display:none}
-.estrela{position:absolute;top:16px;left:16px;z-index:2;width:34px;height:34px;border-radius:50%;border:0;background:rgba(28,35,41,.6);color:#fff;font-size:17px;line-height:1}
-.estrela[aria-pressed=true]{color:var(--faixa)}
-.mais{display:block;margin:14px auto;padding:11px 22px;border:1px solid var(--linha);background:var(--sup);border-radius:var(--r);font-weight:600}
-.vazio{background:var(--sup);border:1px dashed var(--linha);border-radius:var(--r);padding:32px;text-align:center;color:var(--mut)}
+.etq.nd{background:none;color:var(--mut);font-weight:400;font-size:13px;padding:0;max-width:22ch}
+.estrela{position:absolute;top:16px;left:16px;z-index:2;width:34px;height:34px;border-radius:50%;border:0;background:rgba(9,24,18,.62);color:#fff;font-size:17px;line-height:1}
+.estrela[aria-pressed=true]{color:var(--pisca)}
+.mais{display:flex;margin:12px auto;justify-self:center}
+.vazio{background:var(--sup);border:1px dashed var(--linha2);border-radius:12px;padding:32px;text-align:center;color:var(--mut)}
+@media (max-width:1180px){.lote{grid-template-columns:168px minmax(0,1fr) auto}.valores{min-width:150px}}
+@media (max-width:960px){
+  .lay{grid-template-columns:1fr}
+  .filtros{position:fixed;inset:auto 0 0 0;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;border:0;z-index:42;transform:translateY(105%);visibility:hidden;transition:transform .25s,visibility .25s;padding-bottom:22px}
+  .filtros.on{transform:none;visibility:visible;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+  .btn-filtros{display:inline-flex}
+  .barra{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:8px}
+  .painel-onde{left:12px!important;right:12px;top:auto!important;bottom:12px;width:auto;max-height:80vh}
+}
 @media (max-width:760px){
-  .lote{grid-template-columns:120px 1fr;gap:10px}
+  .lote{grid-template-columns:118px minmax(0,1fr);gap:10px;padding:8px}
   .valores{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;text-align:left;border-top:1px solid var(--linha);padding-top:8px;flex-wrap:wrap}
-  .valores .lance{font-size:24px}
-  .valores .etq{margin-top:0}
-  .tit{font-size:18px}.fatos{font-size:13px;gap:2px 10px}
-  .estrela{width:30px;height:30px;font-size:15px;top:14px;left:14px}
+  .valores .lance{font-size:22px}.tit{font-size:17px}.fatos,.quando,.leil{font-size:13px}
+  .estrela{top:12px;left:12px;width:30px;height:30px;font-size:15px}
 }
 
-.veu{position:fixed;inset:0;background:rgba(20,25,29,.55);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+@media (min-width:961px) and (max-height:690px){.filtros{gap:6px;padding:10px 16px}.filtros select,.filtros input[type=number],.onde{height:34px}.liga{min-height:27px}.ligas{padding-top:6px}}
+
+/* ---------- gaveta ---------- */
+.veu{position:fixed;inset:0;background:rgba(9,24,18,.5);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
 .veu.on{opacity:1;pointer-events:auto}
-.gaveta{position:fixed;top:0;right:0;bottom:0;width:min(1120px,100vw);background:var(--sup);z-index:41;transform:translateX(102%);transition:transform .25s;display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(0,0,0,.25)}
-.gaveta.on{transform:none}
-.g-cab{border-bottom:1px solid var(--linha);padding:12px 20px 14px;display:flex;flex-direction:column;gap:10px;flex:none}
+.gaveta{position:fixed;top:0;right:0;bottom:0;width:min(1160px,100vw);background:var(--sup);z-index:41;transform:translateX(102%);visibility:hidden;transition:transform .25s,visibility .25s;display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(0,0,0,.25)}
+.gaveta.on{transform:none;visibility:visible}
+.g-cab{border-bottom:1px solid var(--linha);padding:14px 22px;display:flex;flex-direction:column;gap:10px;flex:none}
 .g-l1{display:flex;align-items:flex-start;gap:12px}
-.g-l1 h2{font:700 26px/1.05 var(--disp);margin:0}
+.g-l1 h2{font-size:24px;line-height:1.1}
 .g-l1 .x{margin-left:auto;border:0;background:none;font-size:28px;width:40px;height:40px;flex:none;line-height:1}
-.g-l2{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap}
-.g-l2 .big{font:700 32px/1 var(--disp)}
+.g-l2{display:flex;align-items:flex-end;gap:26px;flex-wrap:wrap}
+.g-l2 .big{font-size:28px;line-height:1;font-weight:750;font-stretch:108%;letter-spacing:-.02em}
 .g-l2 .acoes{margin-left:auto}
-.g-abas{display:none;gap:4px;border-top:1px solid var(--linha);margin:0 -20px -14px;padding:0 12px;overflow-x:auto}
-.g-abas button{border:0;background:none;padding:10px 12px;font:600 15px var(--disp);color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}
-.g-abas button[aria-selected=true]{color:var(--tx);border-color:var(--faixa)}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+.g-abas{display:none;gap:4px;border-top:1px solid var(--linha);margin:0 -22px -14px;padding:0 12px;overflow-x:auto}
+.g-abas button{border:0;background:none;padding:10px 12px;font-weight:600;color:var(--mut);white-space:nowrap}
+.g-abas button[aria-selected=true]{color:var(--tx);box-shadow:inset 0 -3px var(--pisca)}
 .g-corpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
-.g-esq{overflow:auto;padding:16px 20px 40px;display:flex;flex-direction:column;gap:22px;border-right:1px solid var(--linha)}
-.g-dir{overflow:auto;padding:16px 20px 40px;background:var(--bg);display:flex;flex-direction:column;gap:18px}
-.g-corpo h3{font:700 19px var(--disp);margin:0 0 8px}
-.g-foto{position:relative;aspect-ratio:4/3;background:#0f1316;border-radius:4px;overflow:hidden}
+.g-esq{overflow:auto;padding:16px 22px 40px;display:flex;flex-direction:column;gap:24px;border-right:1px solid var(--linha)}
+.g-dir{overflow:auto;padding:16px 22px 40px;background:var(--sup2);display:flex;flex-direction:column;gap:18px}
+.g-corpo h3{font-size:17px;margin:0 0 8px}
+.g-foto{position:relative;aspect-ratio:4/3;background:#0b1410;border-radius:8px;overflow:hidden}
 .g-foto img{width:100%;height:100%;object-fit:contain;cursor:zoom-in}
-.g-foto .nv{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:22px}
+.g-foto .nv{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px}
 .g-foto .p{left:10px}.g-foto .n{right:10px}
-.g-foto .qt{position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;padding:2px 8px;border-radius:3px}
-.g-foto .sem{color:#9aa3a9}
+.g-foto .qt{position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;padding:2px 8px;border-radius:4px}
 .miniaturas{display:flex;gap:6px;overflow-x:auto;padding-top:8px}
-.miniaturas img{width:72px;height:54px;flex:none;object-fit:cover;border-radius:3px;opacity:.6;cursor:pointer;border:2px solid transparent}
-.miniaturas img[aria-current=true]{opacity:1;border-color:var(--faixa)}
+.miniaturas img{width:72px;height:54px;flex:none;object-fit:cover;border-radius:5px;opacity:.6;cursor:pointer;border:2px solid transparent}
+.miniaturas img[aria-current=true]{opacity:1;border-color:var(--pisca)}
 .ficha{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--linha)}
 .ficha div{padding:7px 0;border-bottom:1px solid var(--linha);display:flex;flex-direction:column;min-width:0}
 .ficha div:nth-child(odd){padding-right:12px}
+.ficha div.largo{grid-column:1/-1}
 .ficha span{font-size:13px;color:var(--mut)}
 .parec{display:flex;flex-direction:column}
 .parec a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--linha);text-decoration:none;color:var(--tx)}
 .parec a small{color:var(--mut);font-size:13px;grid-column:1}
-.parec a b{font:700 18px var(--disp);grid-row:1/3;grid-column:2;align-self:center}
-.acoes{display:flex;gap:8px;flex-wrap:wrap}
-.b{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:var(--r);border:1px solid var(--linha);background:var(--sup);font-weight:600;text-decoration:none;color:var(--tx);font-size:15px}
-.b.pri{background:var(--placa);border-color:var(--placa);color:#fff}
-.conta{background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);padding:12px 16px}
-.conta .l{display:grid;grid-template-columns:1fr 128px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--linha);font-size:15px}
+.parec a b{font-weight:700;font-size:16px;grid-row:1/3;grid-column:2;align-self:center}
+.conta{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:8px 16px 12px}
+.conta .l{display:grid;grid-template-columns:1fr 128px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--linha)}
 .conta .l small{display:block;color:var(--mut);font-size:13px}
-.conta input{text-align:right;background:var(--bg)}
-.conta input[type=range]{width:100%;accent-color:var(--placa)}
-.res{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--linha);border:1px solid var(--linha);border-radius:var(--r);overflow:hidden;margin-top:12px}
+.conta input[type=number]{text-align:right}
+.conta input[type=range]{width:100%;accent-color:var(--acao)}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--linha);border:1px solid var(--linha);border-radius:10px;overflow:hidden;margin-top:12px}
 .res div{background:var(--sup);padding:10px 12px;font-size:13px;color:var(--mut)}
 .res div:first-child:nth-last-child(odd){grid-column:1/-1}
-.res b{display:block;font:700 24px var(--disp);color:var(--tx)}
-.bom{color:var(--bom)!important}.ruim{color:var(--ruim)!important}
-.nota{font-size:13px;color:var(--mut);margin:0}
-.selo{font-size:12px;font-weight:600;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-left:6px}
+.res b{display:block;font-weight:750;font-stretch:106%;font-size:22px;color:var(--tx)}
 details.det summary{cursor:pointer;font-weight:600}
 details.det p{color:var(--mut);font-size:14px}
 @media (max-width:900px){
-  .gaveta{width:100vw}
-  .g-cab{padding:10px 14px 12px}.g-l1 h2{font-size:22px}.g-l2 .big{font-size:26px}.g-l2 .acoes{margin-left:0;width:100%}
+  .g-cab{padding:10px 14px 12px}.g-l1 h2{font-size:20px}.g-l2{gap:16px}.g-l2 .big{font-size:23px}.g-l2 .acoes{margin-left:0;width:100%}
   .g-abas{display:flex;margin:0 -14px -12px}
   .g-corpo{display:block;overflow:auto}
   .g-esq,.g-dir{overflow:visible;border:0;padding:14px}
@@ -205,198 +230,275 @@ details.det p{color:var(--mut);font-size:14px}
   .gaveta [data-p].ativa{display:flex;flex-direction:column;gap:10px}
 }
 
-.modal{position:fixed;inset:0;display:none;place-items:center;z-index:50;background:rgba(20,25,29,.55);padding:16px}
-.modal.on{display:grid}
-.modal .cx{background:var(--sup);border-radius:10px;max-width:480px;width:100%;padding:20px;display:flex;flex-direction:column;gap:12px}
-.modal h2{font:700 24px var(--disp);margin:0}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--linha);border-radius:99px;padding:3px 6px 3px 12px;font-weight:600}
-.chip button{border:0;background:none;font-size:16px;line-height:1;width:22px;height:22px;border-radius:50%}
-
-.pag{max-width:1100px;margin:auto;padding:24px 20px 60px}
-.pag h1{font:700 34px/1.1 var(--disp);margin:0 0 6px}
-.pag h2{font:700 24px var(--disp);margin:28px 0 8px}
-.pag .lead{color:var(--mut);margin:0 0 20px;max-width:62ch}
+/* ---------- páginas ---------- */
+.pag{padding:22px var(--pad) 60px}
+.pag h1{font-size:clamp(24px,2.2vw,32px);line-height:1.1}
+.pag h2{font-size:20px;margin:32px 0 10px}
+.lead{color:var(--mut);margin:6px 0 16px;max-width:105ch}
+.ag{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:24px;align-items:start}
+.cal{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:14px;position:sticky;top:0;display:flex;flex-direction:column;gap:18px}
+.mes h3{font-size:16px;margin-bottom:8px}.mes h3::first-letter{text-transform:uppercase}
+.gr{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.gr i{font-style:normal;font-size:12px;color:var(--mut);text-align:center;padding-bottom:2px}
+.gr span,.gr button{min-height:44px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;border:1px solid transparent;background:none;padding:0;color:var(--mut)}
+.gr button{background:var(--acao-claro);color:var(--tx);font-weight:700}
+.gr button small{font-weight:500;font-size:12px;color:var(--mut)}
+.gr button:hover{border-color:var(--acao)}
+.gr button[aria-pressed=true]{background:var(--acao);color:var(--acao-tx)}.gr button[aria-pressed=true] small{color:inherit}
+.gr .hoje{box-shadow:inset 0 0 0 2px var(--pisca)}
 .dias{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.dia{background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.dia{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
 .dia .d{display:flex;align-items:baseline;gap:10px}
-.dia .d b{font:700 34px/1 var(--disp)}
-.dia .d span{font:600 17px var(--disp)}
-.dia ul{margin:0;padding:0;list-style:none;font-size:14px}
-.dia li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed var(--linha)}
+.dia .d b{font-size:28px;line-height:1;font-weight:750;font-stretch:110%;letter-spacing:-.02em}
+.dia .d span{font-weight:600;font-size:16px}
+.dia ul{margin:0;padding:0;list-style:none;font-size:14px;flex:1}
+.dia li button{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border:0;border-bottom:1px solid var(--linha);background:none;width:100%;text-align:left}
+.dia li button:hover span:first-child{text-decoration:underline}
 .dia li span:last-child{white-space:nowrap;color:var(--mut)}
-table{width:100%;border-collapse:collapse;background:var(--sup);font-size:15px}
-th,td{padding:9px 12px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top}
-th{font-size:13px;color:var(--mut);font-weight:600;background:var(--bg)}
-tr.grp{cursor:pointer}
-tr.grp:hover td{background:var(--bg)}
-tr.abre td{background:var(--bg);padding:0 12px 10px}
-tr.abre ul{margin:0;padding:6px 0 0;list-style:none;font-size:14px}
-tr.abre li{display:flex;gap:12px;justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--linha)}
-.r{text-align:right}
-.tw{overflow-x:auto;border:1px solid var(--linha);border-radius:var(--r)}
-.passos{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:8px 0 12px;padding:0;list-style:none;counter-reset:p}
-.passos li{counter-increment:p;border-top:3px solid var(--tx);padding-top:12px}
-.passos li::before{content:counter(p);font:700 40px/1 var(--disp);color:var(--faixa-esc);display:block;margin-bottom:6px}
-.passos b{font:700 20px var(--disp);display:block;margin-bottom:4px}
+@media (max-width:900px){.ag{grid-template-columns:1fr}.cal{position:static}}
+
+.mf{position:sticky;top:-22px;z-index:4;background:var(--bg);display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 0;margin:0 0 6px}
+.mf input[type=search]{flex:1 1 220px;max-width:420px}
+.mf select{width:auto}.mf input[type=number]{width:92px}
+@media (max-width:960px){.mf{position:static}.mf>*{flex:1 1 150px}.mf input[type=number]{flex:1 1 110px}.mf input[type=search]{flex:1 1 100%;max-width:none}.mf .lnk{flex:none}}
+.seg{display:inline-flex;border:1px solid var(--linha2);border-radius:var(--r);overflow:hidden;background:var(--sup)}
+.seg button{border:0;background:none;height:36px;padding:0 14px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--acao);color:var(--acao-tx)}
+.liga.cx{border:1px solid var(--linha2);border-radius:var(--r);background:var(--sup);height:38px;padding:0 12px}
+.paineis{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;container-type:normal}
+@media (min-width:960px){.paineis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.quadro{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:16px 18px;min-width:0}
+.quadro.inteiro{grid-column:1/-1}
+.quadro h3{font-size:16px}
+.quadro .nota{margin:2px 0 10px;max-width:80ch}
+.quadro svg{display:block;width:100%;overflow:visible}
+.quadro svg text{font-family:var(--f);font-size:12.5px;fill:var(--mut)}
+.quadro svg .forte{fill:var(--tx);font-weight:700}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin:0 0 6px}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:10px;height:10px;border-radius:50%;flex:none}.leg i.ln{width:18px;height:0;border-radius:0;border-top:2px solid var(--tx)}.leg i.ln.tr{border-top:1.5px dashed var(--mut)}
+.dica{position:fixed;z-index:70;pointer-events:none;background:var(--tx);color:var(--bg);border-radius:8px;padding:8px 11px;font-size:13px;line-height:1.35;max-width:280px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.dica b{display:block;font-size:15px}
+.modelos{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:12px}
+.mod{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;position:relative;cursor:pointer;text-decoration:none;color:var(--tx)}
+.mod:hover{border-color:var(--acao);box-shadow:0 2px 10px rgba(10,30,22,.07)}
+.mod .mm{font-size:13px;color:var(--mut)}
+.mod h3{font-size:20px;line-height:1.15;padding-right:34px}
+.mod .pc{font-size:30px;font-weight:750;font-stretch:110%;letter-spacing:-.025em;line-height:1.1;margin-top:8px}
+.mod .pc small{font-size:14px;font-weight:500;letter-spacing:0;color:var(--mut);font-stretch:100%}
+.mod .md{font-size:14px}
+.mod svg{width:100%;height:26px;margin:6px 0 2px;overflow:visible}
+.fx{position:relative;height:18px;margin:8px 0 4px;border-bottom:1px solid var(--linha2)}
+.fx i{position:absolute;bottom:0;width:1px;height:8px;background:var(--mut);opacity:.4}
+.fx u{position:absolute;bottom:4px;height:8px;border-radius:4px;background:var(--acao);opacity:.28}
+.fx b{position:absolute;bottom:2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--acao);border:2px solid var(--sup)}
+.mod .pe{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut);margin-top:auto;padding-top:4px}
+.mod .pe b{color:var(--acao)}
+.sv{position:absolute;top:10px;right:10px;border:0;background:none;width:34px;height:34px;font-size:19px;color:var(--mut);line-height:1;border-radius:50%}
+.sv:hover{background:var(--sup2)}.sv[aria-pressed=true]{color:var(--pisca-esc)}
+.m-cab{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin:6px 0 2px}
+.m-cab .sv{position:static;border:1px solid var(--linha2);border-radius:var(--r);width:auto;padding:0 12px;height:38px;font-size:15px;font-weight:600;background:var(--sup)}
+.num4{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--linha);border:1px solid var(--linha);border-radius:12px;overflow:hidden;margin:6px 0 12px}
+.num4 div{background:var(--sup);padding:12px 16px;font-size:13px;color:var(--mut)}
+.num4 b{display:block;font-size:24px;font-weight:750;font-stretch:108%;letter-spacing:-.02em;color:var(--tx);line-height:1.2}
+table{width:100%;border-collapse:collapse;background:var(--sup);font-size:14px}
+th,td{padding:8px 12px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:13px;color:var(--mut);font-weight:600;background:var(--sup2);white-space:nowrap}
+td small{color:var(--mut);display:block}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto;border:1px solid var(--linha);border-radius:12px}
+.ab{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:620px){.ab{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (min-width:1200px){.ab{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ab button{display:grid;grid-template-columns:86px 1fr;gap:10px;text-align:left;border:1px solid var(--linha);background:var(--sup);border-radius:10px;padding:7px}
+.ab button:hover{border-color:var(--acao)}
+.ab img,.ab .sf{width:86px;height:64px;object-fit:cover;border-radius:6px;background:var(--linha)}
+.ab b{display:block;line-height:1.2}.ab small{color:var(--mut);font-size:13px;display:block}
+
+.passos{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:8px 0 12px;padding:0;list-style:none}
+.passos li{border-top:4px solid var(--garagem);padding-top:12px}.passos li:last-child{border-color:var(--pisca)}
+.passos b{font-weight:700;font-size:18px;display:block;margin-bottom:4px}
 .passos p{margin:0;color:var(--mut)}
-.recursos{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}
+.recursos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 32px}
 .recursos div{padding:14px 0;border-bottom:1px solid var(--linha)}
-.recursos b{font:700 19px var(--disp)}
 .recursos p{margin:4px 0 0;color:var(--mut)}
-.planos{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.plano{background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:10px}
-.plano.dest{border:2px solid var(--tx)}
-.plano h3{font:700 24px var(--disp);margin:0}
-.plano .preco{font:700 32px var(--disp)}
-.plano .preco small{font:500 15px var(--corpo);color:var(--mut)}
-.plano ul{margin:0;padding-left:18px;color:var(--mut);font-size:15px}
+.planos{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:1100px}
+.plano{background:var(--sup);border:1px solid var(--linha);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.plano.dest{border:2px solid var(--acao)}
+.plano h3{font-size:20px}.plano .preco{font-size:28px;font-weight:750}.plano .preco small{font-weight:500;font-size:15px;color:var(--mut)}
+.plano ul{margin:0;padding-left:18px;color:var(--mut)}
 .fontes{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
 .fontes li{background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);padding:6px 12px;font-weight:600}
-@media (max-width:760px){.passos,.recursos,.planos{grid-template-columns:1fr}.pag{padding:18px 12px 48px}}
+@media (max-width:760px){.passos,.planos{grid-template-columns:1fr}.pag{padding:16px 12px 48px}}
+
+.modal{position:fixed;inset:0;display:none;place-items:center;z-index:50;background:rgba(9,24,18,.5);padding:16px}
+.modal.on{display:grid}
+.modal .cx{background:var(--sup);border-radius:16px;width:min(960px,100%);max-height:min(760px,92vh);display:flex;flex-direction:column;overflow:hidden}
+.mo-cab{padding:20px 22px 14px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--linha)}
+.mo-cab h2{font-size:22px}
+.mo-rol{overflow:auto;padding:16px 22px;flex:1}
+.mo-rol h3{font-size:15px;margin:0 0 8px}.mo-rol h3:not(:first-child){margin-top:20px}
+.mo-pe{padding:12px 22px;border-top:1px solid var(--linha);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.telhas{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.telha{border:1px solid var(--linha2);background:var(--sup);border-radius:10px;padding:9px 12px;text-align:left;position:relative;line-height:1.25}
+.telha small{color:var(--mut);display:block;font-size:13px}.telha b{font-weight:700;font-size:16px}
+.telha:hover{border-color:var(--acao)}
+.telha[aria-pressed=true]{background:var(--acao-claro);border-color:var(--acao);box-shadow:inset 0 0 0 1px var(--acao)}
+.telha[aria-pressed=true]::after{content:"★";position:absolute;right:10px;top:8px;color:var(--pisca-esc)}
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;place-items:center;z-index:60}
 #lb.on{display:grid}#lb img{max-width:96vw;max-height:90vh}
 #lb button{position:absolute;top:14px;right:14px;border:0;background:rgba(255,255,255,.15);color:#fff;width:44px;height:44px;border-radius:50%;font-size:24px}
+#novo{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:45;background:var(--pisca);color:#1B1206;border:0;border-radius:99px;padding:12px 22px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
-<header class="topo"><div class="in">
-  <a class="marca" href="#" aria-label="Pátio, início">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#2B343B"/><path d="M9 24 15 8h4l-6 16z" fill="#F2C230"/><path d="M17 24 23 8h2l-6 16z" fill="#F2C230" opacity=".55"/></svg>
-    <b>pátio</b></a>
+<header class="topo">
+  <a class="marca" href="#lotes" aria-label="Dou-lhe, início">
+    <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="3.8"><path d="M4 8v17M11 8v17" stroke="#fff"/><path d="M17.5 25 23 11M19 7.4l9.4 3.8" stroke="#FF8A1F"/></svg>
+    <b>Dou-lhe</b></a>
   <nav class="nav" role="tablist" aria-label="Seções">
     <button role="tab" data-t="lotes" aria-selected="true">Lotes</button>
     <button role="tab" data-t="agenda" aria-selected="false">Agenda</button>
     <button role="tab" data-t="mercado" aria-selected="false">Mercado</button>
     <button role="tab" data-t="como" aria-selected="false">Como funciona</button>
   </nav>
-  <span class="upd" id="upd">Carregando…</span>
-</div></header>
+  <div class="dir"><span class="upd" id="upd">Carregando…</span><button class="fav" id="topo-fav" aria-pressed="false">★ <span>Favoritos</span> <b id="n-fav">0</b></button></div>
+</header>
 
 <section id="s-lotes">
-  <div class="intro" id="intro"><div class="box">
-    <div><h1>Todos os leilões de carro num lugar só, com a conta feita.</h1>
-      <p id="intro-p">Carregando os lotes…</p></div>
-    <ul class="feats">
-      <li><b>Custo total</b><span>Lance, comissão, pátio, documentação, frete e reforma somados.</span></li>
-      <li><b>Lance provável</b><span>Quanto o lote deve fechar, pelos fechamentos de carros parecidos.</span></li>
-      <li><b>Margem estimada</b><span>Revenda pela FIPE menos o custo total, em cada lote.</span></li>
-      <li><b>Alertas no Telegram</b><span>Novo lance, preço-alvo e lembrete antes do leilão.</span></li>
-    </ul>
-    <button class="fechar" id="fecha-intro" aria-label="Fechar apresentação">×</button>
-  </div></div>
-
   <div class="lay">
     <aside class="filtros" id="filtros" aria-label="Filtros">
-      <h2>Filtros</h2>
-      <div class="fg"><label for="st">Situação</label><select id="st"><option value="ativos">Abertos e aguardando</option><option value="aberto">Com lances abertos</option><option value="aguardando">Aguardando data</option><option value="encerrado">Só encerrados</option><option value="">Todos</option></select></div>
-      <div class="fg"><label for="cond">Condição</label><select id="cond"><option value="">Qualquer</option><option value="sem_sinistro">Sem sinistro</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro, monta não informada</option><option value="apreendido">Apreendido</option><option value="a_classificar">Ainda sem classificação</option></select></div>
-      <div class="fg"><span>Ano-modelo</span><div class="dupla"><input type="number" id="anoMin" placeholder="De" min="1990" max="2030" aria-label="Ano-modelo de"><input type="number" id="anoMax" placeholder="Até" min="1990" max="2030" aria-label="Ano-modelo até"></div></div>
-      <div class="fg"><label for="max">Lance até (R$)</label><input type="number" id="max" step="1000" min="0"></div>
-      <div class="fg"><label for="mmin">Margem provável a partir de (R$)</label><input type="number" id="mmin" step="1000"></div>
-      <div class="fg"><span>Onde está o carro</span><span class="sel-resumo" id="pt-resumo">Todos os pátios</span>
-        <div class="patios"><input type="search" id="pt-busca" placeholder="Buscar cidade ou pátio" aria-label="Buscar pátio"><div id="pt-lista"></div></div>
-        <button class="lnk" id="pt-limpar" hidden>Limpar pátios</button></div>
+      <div class="f-cab"><h2>Filtros</h2><button class="lnk" data-limpar hidden id="limpar">Limpar filtros</button></div>
+      <div class="fg"><label for="st">Situação</label><select id="st"><option value="ativos">Abertos e aguardando</option><option value="aberto">Com lances abertos</option><option value="aguardando">Aguardando data</option><option value="encerrado">Encerrados</option><option value="">Todas</option></select></div>
+      <div class="fg"><label for="cond">Condição</label><select id="cond"><option value="">Qualquer</option><option value="sem_sinistro">Sem sinistro</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro, monta não informada</option><option value="apreendido">Apreendido</option><option value="a_classificar">Sem classificação</option></select></div>
       <div class="fg"><label for="site">Leiloeiro</label><select id="site"><option value="">Todos</option></select></div>
-      <label class="chk"><input type="checkbox" id="meusm"> Só meus modelos</label>
-      <button class="lnk" id="abre-modelos">Escolher meus modelos</button>
-      <label class="chk"><input type="checkbox" id="meus"> Só os que eu marquei</label>
-      <label class="chk"><input type="checkbox" id="foto"> Só com foto</label>
-      <input type="hidden" id="dia">
-      <button class="limpar" id="limpar">Limpar filtros</button>
-    </aside>
-    <main>
-      <div class="barra">
-        <input type="search" id="q" placeholder="Buscar modelo, versão ou cidade" aria-label="Buscar">
-        <select id="ord" aria-label="Ordenar"><option value="margem">Maior margem provável</option><option value="data">Leilão mais próximo</option><option value="preco">Menor lance</option><option value="ano">Mais novo</option><option value="novo">Chegaram por último</option></select>
-        <button class="btn-filtros" id="abre-filtros">Filtros</button>
+      <div class="fg"><span id="r-onde">Onde está o carro</span><button class="onde" id="onde" aria-labelledby="r-onde onde" aria-expanded="false"><span id="pt-resumo">Todo o Brasil</span><span aria-hidden="true">▾</span></button></div>
+      <div class="fg"><span>Ano-modelo</span><div class="dupla"><input type="number" id="anoMin" placeholder="De" min="1950" max="2030" aria-label="Ano-modelo de"><input type="number" id="anoMax" placeholder="Até" min="1950" max="2030" aria-label="Ano-modelo até"></div></div>
+      <div class="dupla"><div class="fg"><label for="max">Lance até</label><input type="number" id="max" step="1000" min="0" placeholder="R$"></div><div class="fg"><label for="mmin">Margem mínima</label><input type="number" id="mmin" step="1000" placeholder="R$"></div></div>
+      <div class="ligas">
+        <label class="liga"><input type="checkbox" id="meus"> Favoritos <small id="n-meus"></small></label>
+        <label class="liga"><input type="checkbox" id="meusm"> Meus modelos <small id="n-meusm"></small></label>
+        <button class="lnk" data-modelos style="padding-left:44px">Escolher modelos</button>
+        <label class="liga"><input type="checkbox" id="foto"> Só com foto <small id="n-foto"></small></label>
       </div>
-      <p class="cont" id="cont"></p>
-      <div class="lista" id="lista"></div>
+      <button class="b pri btn-filtros" id="ver-res">Ver resultados</button>
+    </aside>
+    <main class="palco">
+      <div class="barra">
+        <input type="search" id="q" placeholder="Buscar modelo, versão, cidade ou comitente" aria-label="Buscar">
+        <select id="ord" aria-label="Ordenar"><option value="margem">Maior margem provável</option><option value="data">Leilão mais próximo</option><option value="preco">Menor lance</option><option value="ano">Mais novo</option><option value="novo">Chegaram por último</option></select>
+        <button class="b btn-filtros" id="abre-filtros">Filtros</button>
+      </div>
+      <div class="sob" id="sob" aria-live="polite"></div>
+      <div class="rola" id="rola">
+        <div class="intro" id="intro"><h1>Saiba por quanto fecha antes de dar o lance.</h1><p id="intro-p">Carregando os lotes…</p><button id="fecha-intro" aria-label="Fechar apresentação">×</button></div>
+        <div class="lista" id="lista"></div>
+      </div>
     </main>
   </div>
 </section>
+<div class="painel-onde" id="p-onde" role="dialog" aria-label="Onde está o carro" hidden>
+  <div class="cab"><input type="search" id="pt-busca" placeholder="Buscar estado, cidade ou pátio" aria-label="Buscar estado, cidade ou pátio"><button class="b" id="pt-limpar">Limpar</button></div>
+  <div class="rol" id="pt-lista"></div>
+</div>
 
 <section id="s-agenda" class="pag" hidden>
   <h1>Agenda de leilões</h1>
-  <p class="lead">Cada leilão com data, com os lotes que passam no seu filtro e os de melhor margem provável. Siga um dia inteiro no Telegram pra receber o resumo na véspera e na manhã do leilão.</p>
-  <div class="dias" id="dias"></div>
+  <p class="lead">Escolha um dia no calendário ou role os leilões em ordem de data. Cada bloco mostra os carros de maior margem provável.</p>
+  <div class="ag"><div class="cal" id="cal"></div><div><div id="ag-sob"></div><div class="dias" id="dias"></div></div></div>
 </section>
 
-<section id="s-mercado" class="pag" hidden>
-  <h1>Mercado</h1>
-  <p class="lead">Por quanto os carros fecharam. Na tabela por modelo entram só valores confiáveis: o martelo lido na página do lote depois do pregão ou a venda confirmada pelo leiloeiro. Toque numa linha pra ver os carros que formam a mediana.</p>
-  <div class="barra"><input type="search" id="mq" placeholder="Filtrar modelo, ex.: onix, fiorino" aria-label="Filtrar modelo"><select id="mg" aria-label="Condição"><option value="">Todas as condições</option><option value="sem_sinistro">Sem sinistro</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro</option><option value="apreendido">Apreendido</option><option value="a_classificar">Sem classificação</option></select></div>
-  <h2>Fechamento por modelo, ano e condição</h2>
-  <div class="tw"><table><thead><tr><th>Modelo</th><th>Ano</th><th>Condição</th><th class="r">Carros</th><th class="r">Mediana</th><th class="r">Menor e maior</th><th class="r">Da FIPE</th></tr></thead><tbody id="mres"></tbody></table></div>
-  <h2>Últimos fechamentos</h2>
-  <div class="tw"><table><thead><tr><th>Data</th><th>Carro</th><th>Ano</th><th>Condição</th><th class="r">Valor</th><th>Situação</th></tr></thead><tbody id="mrec"></tbody></table></div>
+<section id="s-mercado" class="pag" hidden><div id="mk-topo"></div>
+  <div class="mf" id="mf">
+    <input type="search" id="mq" placeholder="Buscar marca ou modelo" aria-label="Buscar marca ou modelo">
+    <select id="mc" aria-label="Condição"><option value="">Todas as condições</option><option value="sem_sinistro">Sem sinistro</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro</option><option value="apreendido">Apreendido</option><option value="a_classificar">Sem classificação</option></select>
+    <select id="ml" aria-label="Leiloeiro"><option value="">Todos os leiloeiros</option></select>
+    <select id="ms" aria-label="Situação da venda"><option value="">Todas as situações</option><option value="v">Venda confirmada</option><option value="c">Dependia de aprovação</option></select>
+    <input type="number" id="ma0" placeholder="Ano de" aria-label="Ano-modelo de"><input type="number" id="ma1" placeholder="até" aria-label="Ano-modelo até">
+    <label class="liga cx"><input type="checkbox" id="mm"> Meus modelos</label>
+    <select id="mo" aria-label="Ordenar modelos"><option value="n">Mais fechamentos</option><option value="pct">Mais barato frente à FIPE</option><option value="preco">Menor preço</option><option value="ab">Mais abertos agora</option><option value="az">Ordem alfabética</option></select>
+    <button class="lnk" id="mlimpa" hidden>Limpar filtros</button>
+  </div>
+  <div id="mk"></div>
 </section>
 
 <section id="s-como" class="pag" hidden>
-  <h1>Como o Pátio funciona</h1>
-  <p class="lead">O Pátio lê os sites dos leiloeiros várias vezes por dia, junta os lotes de carro num lugar só e faz a conta que todo comprador faz no papel antes de dar lance.</p>
+  <h1>Como o Dou-lhe funciona</h1>
+  <p class="lead">O Dou-lhe lê os sites dos leiloeiros várias vezes por dia, junta os carros num lugar só, guarda por quanto cada um fechou e faz a conta que todo comprador faz no papel antes de dar lance.</p>
   <ol class="passos">
-    <li><b>Junta os lotes</b><p>Lê os leilões abertos e organiza fotos, ano, km, condição, pátio, data e lance de cada lote.</p></li>
-    <li><b>Faz a conta</b><p>Soma comissão, pátio, documentação, frete e uma faixa de reforma. Busca a FIPE da versão e estima o lance final pelos fechamentos parecidos.</p></li>
-    <li><b>Avisa você</b><p>No Telegram, quando um lote que você segue recebe lance, passa do seu alvo ou está perto de fechar.</p></li>
+    <li><b>Dou-lhe uma: junta os lotes</b><p>Fotos, ano, km, condição, pátio, data e lance de cada carro, todos no mesmo formato.</p></li>
+    <li><b>Dou-lhe duas: faz a conta</b><p>Comissão, taxas, documentação, frete e uma faixa de reforma. Busca a FIPE da versão e estima o lance final.</p></li>
+    <li><b>Dou-lhe três: mostra por quanto fechou</b><p>Depois do pregão, guarda o valor final. É isso que alimenta o Mercado e melhora a próxima estimativa.</p></li>
   </ol>
-  <h2>O que tem em cada lote</h2>
+  <h2>O que você encontra</h2>
   <div class="recursos">
-    <div><b>Calculadora de custo</b><p>Todos os custos já preenchidos e editáveis, sempre visível ao lado das fotos. A reforma vem numa faixa pela condição e pelo dano, e você ajusta pro seu caso.</p></div>
+    <div><b>Mercado</b><p>Por quanto cada modelo fechou, por ano, condição e leiloeiro, com o link de cada carro.</p></div>
+    <div><b>Calculadora de custo</b><p>Todos os custos já preenchidos e editáveis. A reforma vem numa faixa pela condição e pelo dano, e você ajusta ao seu caso.</p></div>
     <div><b>Lance provável</b><p>Mediana de pelo menos 3 fechamentos do mesmo modelo, motor e condição, ano próximo e km parecida. Sem isso, um percentual da FIPE típico daquela condição.</p></div>
-    <div><b>FIPE da versão</b><p>Vale a FIPE informada pelo leiloeiro. Quando ele não informa, buscamos na tabela pela versão e pelo motor do lote. Cada lote diz de onde veio o valor, e você pode corrigir.</p></div>
-    <div><b>Alertas no Telegram</b><p>Seguir lote, preço-alvo, seguir um dia de leilão e aviso de lote novo dos seus modelos com boa margem.</p></div>
-    <div><b>Agenda</b><p>Os leilões por dia, com os melhores lotes de cada um.</p></div>
-    <div><b>Mercado</b><p>Por quanto cada modelo fechou, por ano e condição, com o link de cada carro.</p></div>
+    <div><b>FIPE da versão</b><p>Vale a FIPE informada pelo leiloeiro. Quando ele não informa, buscamos na tabela pela versão e pelo motor. Cada lote diz de onde veio o valor, e você pode corrigir.</p></div>
+    <div><b>Agenda</b><p>Os leilões num calendário, com os melhores carros de cada dia.</p></div>
+    <div><b>Alertas no Telegram</b><p>Seguir lote, preço-alvo, seguir um dia de leilão e aviso de lote novo dos seus modelos.</p></div>
   </div>
   <h2>Leiloeiros acompanhados</h2>
-  <p class="lead" style="margin-bottom:10px">Só sites oficiais, lidos no ritmo que cada um permite.</p>
   <ul class="fontes" id="fontes"></ul>
   <h2>Planos</h2>
   <p class="lead">Proposta em validação. Nada é cobrado hoje.</p>
   <div class="planos">
-    <div class="plano"><h3>Olhar</h3><div class="preco">Grátis</div><ul><li>Todos os lotes e filtros</li><li>Agenda e mercado</li><li>Calculadora com valores padrão</li></ul></div>
-    <div class="plano dest"><h3>Comprar</h3><div class="preco">R$ 49 <small>por mês</small></div><ul><li>Alertas no Telegram sem limite</li><li>Lance provável e margem em todos os lotes</li><li>Seus custos de reforma e frete salvos</li><li>Planilha dos lotes para Excel</li></ul></div>
-    <div class="plano"><h3>Revenda</h3><div class="preco">R$ 149 <small>por mês</small></div><ul><li>Tudo do Comprar</li><li>Até 5 pessoas da loja</li><li>Relatório semanal de mercado por modelo</li><li>Créditos pra consulta de placa e débitos</li></ul></div>
+    <div class="plano"><h3>Olhar</h3><div class="preco">Grátis</div><ul><li>Todos os lotes e filtros</li><li>Agenda</li><li>Calculadora com valores padrão</li></ul></div>
+    <div class="plano dest"><h3>Comprar</h3><div class="preco">R$ 49 <small>por mês</small></div><ul><li>Mercado completo por modelo</li><li>Lance provável e margem em todos os lotes</li><li>Alertas no Telegram sem limite</li><li>Planilha dos lotes para Excel</li></ul></div>
+    <div class="plano"><h3>Revenda</h3><div class="preco">R$ 149 <small>por mês</small></div><ul><li>Tudo do Comprar</li><li>Até 5 pessoas da loja</li><li>Relatório semanal de mercado por modelo</li><li>Créditos para consulta de placa e débitos</li></ul></div>
   </div>
   <p class="nota" style="margin-top:20px">Os valores são estimativas, não orçamento. Confira edital, condições de venda e débitos de cada lote no site do leiloeiro antes de dar lance.</p>
-  <p class="nota" style="margin-top:8px"><a href="marca.html">Guia de marca do Pátio</a></p>
+  <p class="nota" style="margin-top:8px"><a href="marca.html">Guia de marca</a></p>
 </section>
 
 <div class="veu" id="veu"></div>
 <aside class="gaveta" id="gaveta" aria-label="Detalhe do lote" aria-hidden="true"></aside>
-<div class="modal" id="m-modelos" role="dialog" aria-label="Meus modelos"><div class="cx">
-  <h2>Meus modelos</h2>
-  <p class="nota">Os lotes desses modelos ganham destaque e um filtro próprio. Fica salvo neste navegador. Pro aviso de lote novo no Telegram, mande <b>/modelos</b> com a lista pro bot.</p>
-  <div style="display:flex;gap:8px"><input type="text" id="mod-in" placeholder="Ex.: onix, fiorino, renegade" aria-label="Adicionar modelo"><button class="b" id="mod-add">Adicionar</button></div>
-  <div class="chips" id="mod-chips"></div>
-  <button class="b pri" id="mod-ok" style="justify-content:center">Pronto</button>
+<div class="modal" id="m-modelos" role="dialog" aria-modal="true" aria-label="Meus modelos"><div class="cx">
+  <div class="mo-cab"><h2>Quais carros você procura?</h2>
+    <p class="nota">Eles ganham destaque nos lotes e um filtro próprio em Lotes e Mercado. Fica salvo neste navegador.</p>
+    <input type="search" id="mod-in" placeholder="Buscar marca ou modelo" aria-label="Buscar marca ou modelo"></div>
+  <div class="mo-rol" id="mod-rol"></div>
+  <div class="mo-pe"><span class="nota" id="mod-n"></span><button class="b pri" id="mod-ok">Pronto</button></div>
 </div></div>
 <div id="lb" role="dialog" aria-label="Foto ampliada"><img alt=""><button aria-label="Fechar foto">×</button></div>
-
+<div class="dica" id="dica" hidden></div>
 <script>
 const $=id=>document.getElementById(id);
 const SITES={sodre_santoro:'Sodré Santoro',freitas:'Freitas',copart:'Copart',vip:'VIP Leilões',sold:'Sold',palacio:'Palácio dos Leilões'};
 const COD={sodre_santoro:'sd',freitas:'fr',copart:'cp',vip:'vp',sold:'so',palacio:'pa'};
 const ST={aberto:'Lances abertos',ao_vivo:'Ao vivo agora',aguardando:'Aguardando data',encerrado:'Encerrado'};
-const COND={sem_sinistro:'Sem sinistro',pequena_monta:'Pequena monta',media_monta:'Média monta',sinistro:'Sinistro',apreendido:'Apreendido',a_classificar:'Sem classificação'};
+const COND={sem_sinistro:'Sem sinistro',pequena_monta:'Pequena monta',media_monta:'Média monta',sinistro:'Sinistro',apreendido:'Apreendido',a_classificar:'Sem classificação',grande_monta:'Grande monta'};
+const CORC={sem_sinistro:'var(--c1)',pequena_monta:'var(--c2)',media_monta:'var(--c3)'};
 const brl=v=>v||v===0?Math.round(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}):'—';
 const mil=v=>v==null?'—':(Math.abs(v)>=1000?`${v<0?'−':''}R$ ${(Math.abs(v)/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})} mil`:brl(v));
+const int=n=>n.toLocaleString('pt-BR');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const plural=(n,a,b)=>`${int(n)} ${n===1?a:b}`;
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem('patio_'+k);localStorage.setItem('patio_'+k,v)}catch(e){return null}};
 const prefJ=(k,d)=>{try{return JSON.parse(pref(k)||'null')??d}catch(e){return d}};
-let D=[],META={},shown=[],lim=40,atual=null,fotoK=0;
+let D=[],PORK=new Map(),META={},shown=[],lim=40,atual=null,fotoK=0,MK=null;
 let MEUS=new Set(prefJ('meus',[])),PT=new Set(prefJ('patios',[])),MODELOS=prefJ('modelos',null),FIPE_MINHA=prefJ('fipe',{});
 const chave=l=>l.site+'|'+l.id;
 const tg=p=>META.bot?`https://t.me/${META.bot}?start=${p}`:'';
 const valor=l=>l.lance||l.lance_inicial;
 const anoTxt=l=>(l.ano_fab&&l.ano_mod&&l.ano_fab!=l.ano_mod)?`${l.ano_fab}/${l.ano_mod}`:(l.ano_mod||l.ano_fab||'');
 const hoje=()=>new Date().toLocaleString('sv-SE',{timeZone:'America/Sao_Paulo'}).slice(0,10);
+const dmy=d=>d.split('-').reverse().join('/');
 const patio=l=>{const s=(l.local||'').trim();return s&&!/^[A-Z]{2}$/.test(s)?s:''};
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-const ehMeu=l=>(MODELOS||[]).some(m=>new RegExp('\\b'+reEsc(norm(m))+'\\b').test(norm(l.titulo+' '+(l.modelo||''))));
+const marcaDe=g=>g.split('|')[0],modeloDe=g=>g.split('|')[1]||'';
+/* um modelo guardado bate pelo nome padronizado ou pela palavra no título */
+const kc=s=>norm(s).replace(/[^a-z0-9]/g,'');
+let reMod=null;
+const refazMod=()=>{const t=(MODELOS||[]).map(norm).filter(Boolean);reMod={s:new Set(t.map(kc)),r:t.length?new RegExp('(?:^|[^a-z0-9])(?:'+t.map(reEsc).join('|')+')(?![a-z0-9])'):null}};
+const bateMod=(g,txt)=>reMod.s.has(kc(modeloDe(g||'')))||!!(reMod.r&&reMod.r.test(norm(txt)));
+const ehMeu=l=>l._m??(l._m=bateMod(l.grupo,l.titulo+' '+(l.modelo||'')));
+const salvaMod=()=>{pref('modelos',JSON.stringify(MODELOS));refazMod();D.forEach(l=>l._m=undefined)};
+const temMod=g=>reMod.s.has(kc(modeloDe(g)));
+function trocaMod(g){const k=norm(modeloDe(g));MODELOS=temMod(g)?MODELOS.filter(m=>kc(m)!==kc(k)):[...(MODELOS||[]),k];salvaMod()}
 
 const jaPassou=l=>l.data_leilao&&!l.data_leilao.endsWith('00:00')&&new Date(l.data_leilao.replace(' ','T')+':00-03:00')<new Date();
 const sit=l=>l.status==='aguardando'&&l.data_leilao?(jaPassou(l)?'Em pregão, sem resultado':'Aguardando leilão'):ST[l.status]||l.status;
@@ -411,119 +513,180 @@ function quando(s){
 function etiqueta(l){
   if(l.status==='encerrado')return '';
   const m=(l.calc||{}).margem_provavel;
-  if(m==null)return `<span class="etq nd">${l.fipe||l.valor_ref?'Sem lance pra estimar a margem':'Margem aparece quando a FIPE for consultada'}</span>`;
+  if(m==null)return `<span class="etq nd">${l.fipe||l.valor_ref?'Sem lance para estimar a margem':'A margem aparece quando houver FIPE'}</span>`;
   return `<span class="etq ${m<0?'neg':''}">${mil(m)}<small>de margem</small></span>`;
 }
+const soCondic=l=>{const m=l.mercado;return !!(m&&m.suficiente&&m.lista&&m.lista.length&&m.lista.every(x=>/^Condicional/.test(x.situacao||'')))};
 const alertas=l=>(l.alertas||[]).map(a=>`<span class="alerta">${esc(a)}</span>`).join('');
 const fipeDe=l=>FIPE_MINHA[chave(l)]||l.fipe||l.valor_ref||0;
 const pctFipe=l=>{const f=fipeDe(l),v=valor(l);return f&&v?Math.round(100*v/f):0};
 const fipeTag=l=>FIPE_MINHA[chave(l)]?'ajustada':l.fipe_tipo==='aproximada'?'aprox.':'';
 const longe=l=>l.uf_veiculo&&l.uf&&l.uf_veiculo!==l.uf?l.local_veiculo:'';
-const labLance=l=>l.lance_tipo==='Martelo'?'Martelo':l.lance&&l.status==='encerrado'?'Último lance visto':l.lance?'Lance atual':l.lance_inicial?'Lance inicial':'Sem lance';
-function linha(l,i){
-  const f=l.fotos||[],w=quando(l.data_leilao),off=l.status==='encerrado',c=l.calc||{},v=valor(l);
-  const fatos=[anoTxt(l)&&`<span><b>${anoTxt(l)}</b></span>`,l.km&&`<span>${Math.round(l.km).toLocaleString('pt-BR')} km</span>`,l.dano&&`<span>Dano ${esc(l.dano.toLowerCase())}</span>`].filter(Boolean).join('');
-  const marcado=MEUS.has(chave(l));
-  return `<article class="lote ${off?'off':''}" data-i="${i}" tabindex="0" aria-label="${esc(l.titulo)}">
-    <button class="estrela" data-star="${i}" aria-pressed="${marcado}" aria-label="${marcado?'Desmarcar':'Marcar'} lote">${marcado?'★':'☆'}</button>
+const labLance=l=>l.lance_tipo==='Martelo'?'Valor final':l.lance&&l.status==='encerrado'?'Último lance visto':l.lance?'Lance atual':l.lance_inicial?'Lance inicial':'Sem lance';
+const condTag=c=>`<span class="cond c-${c}">${COND[c]||esc(c||'')}</span>`;
+function linha(l){
+  const f=l.fotos||[],w=quando(l.data_leilao),off=l.status==='encerrado',c=l.calc||{},v=valor(l),k=esc(chave(l));
+  const fatos=[anoTxt(l)&&`<b>${anoTxt(l)}</b>`,l.km&&`<span>${int(Math.round(l.km))} km</span>`,l.dano&&`<span>Dano ${esc(l.dano.toLowerCase())}</span>`].filter(Boolean).join('');
+  const m=MEUS.has(chave(l));
+  return `<article class="lote ${off?'off':''}" data-l="${k}" tabindex="0" aria-label="${esc(l.titulo)}">
+    <button class="estrela" data-star="${k}" aria-pressed="${m}" aria-label="${m?'Tirar dos favoritos':'Pôr nos favoritos'}">${m?'★':'☆'}</button>
     <div class="foto">${f.length?`<img src="${esc(f[0])}" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="this.outerHTML='<div class=sem>Foto indisponível</div>'">`:'<div class="sem">Sem foto</div>'}${f.length>1?`<span class="qt">${f.length} fotos</span>`:''}</div>
     <div class="meio">
       <div class="leil"><b>${SITES[l.site]||l.site}</b>${l.local||l.uf?`<span>${esc(l.local||l.uf)}</span>`:''}${longe(l)?`<span>carro em ${esc(longe(l))}</span>`:''}</div>
       <h3 class="tit">${esc(l.titulo)}</h3>${l.versao?`<div class="ver">${esc(l.versao)}</div>`:''}
       <div class="fatos">${fatos}</div>
-      <div class="quando">${off?esc(fimTxt(l)):`<b>${esc(w.txt)}</b> ${w.rel?`<span style="color:var(--mut)">${w.rel}</span>`:''}`}</div>
-      <div class="tags"><span class="st ${l.status}">${sit(l)}</span><span class="tag c-${l.condicao}">${COND[l.condicao]||esc(l.condicao)}</span>${alertas(l)}${ehMeu(l)?'<span class="meu">Seu modelo</span>':''}</div>
+      <div class="quando">${off?esc(fimTxt(l)):`<b>${esc(w.txt)}</b>${w.rel?` <span>${w.rel}</span>`:''}`}</div>
+      <div class="tags">${condTag(l.condicao)}<span class="st ${l.status}">${sit(l)}</span>${alertas(l)}${ehMeu(l)?'<span class="meu">Seu modelo</span>':''}</div>
     </div>
     <div class="valores">
-      <div><div class="lab">${labLance(l)}</div><div class="lance num">${v?brl(v):'A definir'}</div></div>
+      <div><div class="lab">${labLance(l)}</div><div class="lance">${v?brl(v):'A definir'}</div></div>
       ${off&&l.lance_tipo==='Martelo'&&c.com_taxas?`<div class="prov"><b>${brl(c.com_taxas)}</b> com taxas${c.taxas_origem==='site'?'':' (estimadas)'}</div>`:''}
-      <div class="fipe">${fipeDe(l)?`FIPE <b class="num">${brl(fipeDe(l))}</b>${fipeTag(l)?` ${fipeTag(l)}`:''}${pctFipe(l)?`, ${l.lance_tipo==='Martelo'?'fechou':off?'parou':'está'} em ${pctFipe(l)}%`:''}`:'FIPE não encontrada'}</div>
-      ${!off&&c.lance_provavel?`<div class="prov">Deve fechar perto de <b>${mil(c.lance_provavel)}</b></div>`:''}
+      <div class="fipe">${fipeDe(l)?`FIPE <b>${brl(fipeDe(l))}</b>${fipeTag(l)?` ${fipeTag(l)}`:''}${pctFipe(l)?`<br>${l.lance_tipo==='Martelo'?'fechou':off?'parou':'está'} em ${pctFipe(l)}% dela`:''}`:'FIPE não encontrada'}</div>
+      ${!off&&c.lance_provavel?`<div class="prov">Deve fechar perto de <b>${mil(c.lance_provavel)}</b></div>${soCondic(l)?'<div class="prov aviso" title="Os carros parecidos fecharam em condicional: o dono ainda podia recusar o lance. O preço real pode ser mais alto.">Base: lances ainda sem aprovação</div>':''}`:''}
       ${etiqueta(l)}
     </div></article>`;
 }
 
-function render(){
-  const q=norm($('q').value),st=$('st').value,site=$('site').value,cond=$('cond').value,dia=$('dia').value,
-    mx=+$('max').value||0,mmin=$('mmin').value===''?null:+$('mmin').value,a0=+$('anoMin').value||0,a1=+$('anoMax').value||0,
-    meusm=$('meusm').checked,meus=$('meus').checked,foto=$('foto').checked,ord=$('ord').value;
-  shown=D.filter(l=>{
-    if(st==='ativos'&&l.status==='encerrado')return false;
-    if(st==='aberto'&&!(l.status==='aberto'||l.status==='ao_vivo'))return false;
-    if(st==='aguardando'&&l.status!=='aguardando')return false;
-    if(st==='encerrado'&&l.status!=='encerrado')return false;
-    if(site&&l.site!==site)return false;if(cond&&l.condicao!==cond)return false;
-    if(PT.size&&!(PT.has('uf:'+(l.uf||'?'))||PT.has('p:'+patio(l))))return false;
-    if(dia&&(l.site+'|'+(l.data_leilao||'').slice(0,10))!==dia)return false;
-    const v=valor(l);if(mx&&v&&v>mx)return false;
-    const mg=(l.calc||{}).margem_provavel;if(mmin!==null&&(mg==null||mg<mmin))return false;
-    if(a0&&(l.ano_mod||0)<a0)return false;if(a1&&(l.ano_mod||9999)>a1)return false;
-    if(meusm&&!ehMeu(l))return false;if(meus&&!MEUS.has(chave(l)))return false;
-    if(foto&&!(l.fotos||[]).length)return false;
-    if(q&&!norm([l.titulo,l.versao,l.local,l.uf,l.descricao,l.comitente,SITES[l.site]].join(' ')).includes(q))return false;
-    return true});
-  const key={data:l=>l.data_leilao||'9999',preco:l=>valor(l)||1e9,ano:l=>-(l.ano_mod||0),
-    novo:l=>-(Date.parse((l.primeira_vez||'').replace(' ','T'))||0),margem:l=>-(((l.calc||{}).margem_provavel)??-1e9)}[ord];
+/* ===== filtros dos lotes: ficam guardados até a pessoa limpar ===== */
+const CAMPOS=['q','st','site','cond','max','mmin','anoMin','anoMax','ord'],LIGAS=['meusm','meus','foto'],PADRAO={st:'ativos',ord:'margem'};
+let DIA='',PAUSA=false,F={};
+function leF(){
+  const n=k=>$(k).value===''?null:+$(k).value;
+  F={q:norm($('q').value).split(/\s+/).filter(Boolean),st:$('st').value,site:$('site').value,cond:$('cond').value,mx:n('max'),mmin:n('mmin'),a0:n('anoMin'),a1:n('anoMax'),meusm:$('meusm').checked,meus:$('meus').checked,foto:$('foto').checked};
+}
+const ehSt=(l,st)=>st==='ativos'?l.status!=='encerrado':st==='aberto'?l.status==='aberto'||l.status==='ao_vivo':!st||l.status===st;
+const noPt=l=>!PT.size||PT.has('uf:'+(l.uf||'?'))||PT.has('p:'+patio(l));
+const txtDe=l=>l._q??(l._q=norm([l.titulo,l.versao,l.grupo,l.local,l.uf,l.descricao,l.comitente,SITES[l.site]].join(' ')));
+/* menos = filtro que fica de fora, para contar as opções dele mesmo */
+function passa(l,menos){
+  if(DIA&&(l.site+'|'+(l.data_leilao||'').slice(0,10))!==DIA)return false;
+  if(GRP&&l.grupo!==GRP)return false;
+  if(PAUSA)return l.status!=='encerrado'||(!!DIA&&DIA.slice(-10)<=hoje());
+  if(menos!=='st'&&!ehSt(l,F.st))return false;
+  if(menos!=='site'&&F.site&&l.site!==F.site)return false;
+  if(menos!=='cond'&&F.cond&&l.condicao!==F.cond)return false;
+  if(menos!=='pt'&&!noPt(l))return false;
+  const v=valor(l);if(F.mx&&v&&v>F.mx)return false;
+  if(F.mmin!==null){const m=(l.calc||{}).margem_provavel;if(m==null||m<F.mmin)return false}
+  if(F.a0&&(l.ano_mod||0)<F.a0)return false;if(F.a1&&(l.ano_mod||9999)>F.a1)return false;
+  if(menos!=='meusm'&&F.meusm&&!ehMeu(l))return false;if(menos!=='meus'&&F.meus&&!MEUS.has(chave(l)))return false;
+  if(menos!=='foto'&&F.foto&&!(l.fotos||[]).length)return false;
+  if(F.q.length){const t=txtDe(l);if(!F.q.every(w=>t.includes(w)))return false}
+  return true;
+}
+function contaOpcoes(){
+  const c={st:{},cond:{},site:{}},n={meus:0,meusm:0,foto:0};
+  for(const l of D){
+    if(passa(l,'st'))for(const o of $('st').options)if(ehSt(l,o.value))c.st[o.value]=(c.st[o.value]||0)+1;
+    if(passa(l,'cond')){c.cond['']=(c.cond['']||0)+1;c.cond[l.condicao]=(c.cond[l.condicao]||0)+1}
+    if(passa(l,'site')){c.site['']=(c.site['']||0)+1;c.site[l.site]=(c.site[l.site]||0)+1}
+    if(MEUS.has(chave(l))&&passa(l,'meus'))n.meus++;if(ehMeu(l)&&passa(l,'meusm'))n.meusm++;if((l.fotos||[]).length&&passa(l,'foto'))n.foto++;
+  }
+  for(const k in c)for(const o of $(k).options){o.dataset.t=o.dataset.t||o.textContent;o.textContent=`${o.dataset.t} (${int(c[k][o.value]||0)})`}
+  for(const k in n)$('n-'+k).textContent=int(n[k]);
+  $('n-fav').textContent=int(MEUS.size);$('topo-fav').setAttribute('aria-pressed',F.meus&&!DIA);
+}
+const nomeCampo={q:v=>`“${v}”`,site:v=>SITES[v],cond:v=>COND[v],max:v=>`Lance até ${brl(+v)}`,mmin:v=>`Margem de ${brl(+v)} ou mais`,anoMin:v=>`De ${v}`,anoMax:v=>`Até ${v}`,meusm:()=>'Meus modelos',meus:()=>'Favoritos',foto:()=>'Com foto',st:v=>({aberto:'Com lances abertos',aguardando:'Aguardando data',encerrado:'Encerrados','':'Todas as situações'}[v])};
+function chipsAtivos(){
+  const xs=[];
+  CAMPOS.forEach(k=>{const v=$(k).value;if(k!=='ord'&&v!==(PADRAO[k]||''))xs.push([k,nomeCampo[k](v)])});
+  LIGAS.forEach(k=>{if($(k).checked)xs.push([k,nomeCampo[k]()])});
+  if(PT.size)xs.push(['pt',[...PT].map(x=>x.slice(x.indexOf(':')+1)).slice(0,2).join(', ')+(PT.size>2?` e mais ${PT.size-2}`:'')]);
+  return xs;
+}
+function render(manterRol){
+  leF();
+  shown=D.filter(l=>passa(l));
+  const ord=$('ord').value,key={data:l=>l.data_leilao||'9999',preco:l=>valor(l)||1e9,ano:l=>-(l.ano_mod||0),novo:l=>-(Date.parse((l.primeira_vez||'').replace(' ','T'))||0),margem:l=>-(((l.calc||{}).margem_provavel)??-1e9)}[ord];
   shown.sort((a,b)=>{const x=key(a),y=key(b);return x<y?-1:x>y?1:0});
   if(ord==='data'){const n=hoje();shown=[...shown.filter(l=>!l.data_leilao||l.data_leilao.slice(0,10)>=n),...shown.filter(l=>l.data_leilao&&l.data_leilao.slice(0,10)<n)]}
-  $('cont').innerHTML=`${shown.length.toLocaleString('pt-BR')} lote${shown.length==1?'':'s'}`+(dia?` no leilão de ${SITES[dia.split('|')[0]]} em ${dia.slice(-2)}/${dia.slice(-5,-3)}. <a href="#" id="limpadia">Ver todos</a>`:'');
-  $('lista').innerHTML=shown.length?shown.slice(0,lim).map(linha).join('')+(shown.length>lim?`<button class="mais" id="mais">Mostrar mais ${Math.min(40,shown.length-lim)} de ${shown.length-lim}</button>`:'')
-    :`<div class="vazio">Nenhum lote com esses filtros. <a href="#" id="limpar2">Limpar filtros</a></div>`;
-  ['q','st','site','cond','max','mmin','anoMin','anoMax','ord'].forEach(k=>pref(k,$(k).value));['meusm','meus','foto'].forEach(k=>pref(k,$(k).checked?1:''));
+  const at=chipsAtivos();
+  $('sob').innerHTML=`<b>${plural(shown.length,'lote','lotes')}</b>`+
+    (DIA?`<span class="fchip dia">Leilão ${SITES[DIA.split('|')[0]]}, ${dmy(DIA.split('|')[1]).slice(0,5)}<button data-tira="dia" aria-label="Sair deste leilão">×</button></span>`:'')+
+    (GRP?`<span class="fchip dia">${esc(GRP.replace('|',' '))}<button data-tira="dia" aria-label="Sair deste modelo">×</button></span>`:'')+
+    (PAUSA&&at.length?`<span class="nota">Seus filtros estão guardados.</span> <button class="lnk" data-usafiltros>Usar aqui também</button>`:
+      at.map(([k,t])=>`<span class="fchip">${esc(t)}<button data-tira="${k}" aria-label="Tirar filtro ${esc(t)}">×</button></span>`).join('')+(at.length?'<button class="lnk" data-limpar>Limpar filtros</button>':''));
+  $('limpar').hidden=!at.length;
+  $('lista').innerHTML=shown.length?shown.slice(0,lim).map(linha).join('')+(shown.length>lim?`<button class="b mais" id="mais">Mostrar mais ${Math.min(40,shown.length-lim)} de ${int(shown.length-lim)}</button>`:'')
+    :`<div class="vazio">Nenhum carro com esses filtros. ${at.length?'<button class="lnk" data-limpar>Limpar filtros</button>':''}</div>`;
+  $('ver-res').textContent=`Ver ${plural(shown.length,'lote','lotes')}`;
+  if(!manterRol){$('rola').scrollTop=0}
+  contaOpcoes();montaPatios();
+  CAMPOS.forEach(k=>pref(k,$(k).value));LIGAS.forEach(k=>pref(k,$(k).checked?1:''));
+}
+function mudou(){PAUSA=false;lim=40;render()}
+function limpar(){CAMPOS.forEach(k=>{if(k!=='ord')$(k).value=PADRAO[k]||''});LIGAS.forEach(k=>$(k).checked=false);PT.clear();pref('patios','[]');mudou()}
+function tira(k){
+  if(k==='dia'){ir({t:'lotes'});return}
+  if(k==='pt'){PT.clear();pref('patios','[]')}else if(LIGAS.includes(k))$(k).checked=false;else $(k).value=PADRAO[k]||'';
+  mudou();
 }
 
-/* pátios */
+/* onde está o carro: a contagem segue todos os outros filtros */
 function montaPatios(){
-  const g={};D.filter(l=>l.status!=='encerrado').forEach(l=>{const uf=l.uf||'?';(g[uf]=g[uf]||{n:0,p:{}}).n++;const p=patio(l);if(p)g[uf].p[p]=(g[uf].p[p]||0)+1});
-  const q=norm($('pt-busca').value);
-  $('pt-lista').innerHTML=Object.keys(g).sort((a,b)=>g[b].n-g[a].n).map(uf=>{
-    const ps=Object.entries(g[uf].p).sort((a,b)=>b[1]-a[1]).filter(([p])=>!q||norm(p+' '+uf).includes(q));
+  const g={};
+  D.forEach(l=>{if(l.status==='encerrado'&&F.st!=='encerrado'&&F.st!=='')return;const ok=passa(l,'pt')?1:0,uf=l.uf||'?';const u=g[uf]=g[uf]||{n:0,p:{}};u.n+=ok;const p=patio(l);if(p)u.p[p]=(u.p[p]||0)+ok});
+  const q=norm($('pt-busca').value),abertos=new Set([...$('pt-lista').querySelectorAll('details[open]')].map(d=>d.dataset.uf));
+  $('pt-lista').innerHTML=Object.keys(g).sort((a,b)=>g[b].n-g[a].n||a.localeCompare(b)).map(uf=>{
+    const ps=Object.entries(g[uf].p).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).filter(([p])=>!q||norm(p+' '+uf).includes(q));
     if(q&&!ps.length&&!norm(uf).includes(q))return '';
-    const todo=PT.has('uf:'+uf),aberto=q||ps.some(([p])=>PT.has('p:'+p));
-    return `<details class="uf" ${aberto?'open':''}><summary><input type="checkbox" data-pt="uf:${uf}" ${todo?'checked':''} aria-label="Estado ${uf} inteiro"> ${uf==='?'?'Estado não informado':uf}<span class="n">${g[uf].n}</span></summary>
-      ${ps.map(([p,n])=>`<label class="pt"><input type="checkbox" data-pt="p:${esc(p)}" ${PT.has('p:'+p)||todo?'checked':''} ${todo?'disabled':''}> ${esc(p)}<span class="n">${n}</span></label>`).join('')}</details>`}).join('');
-  const n=PT.size;$('pt-resumo').textContent=n?`${n} seleç${n>1?'ões':'ão'}: ${[...PT].map(x=>x.slice(x.indexOf(':')+1)).slice(0,3).join(', ')}${n>3?'…':''}`:'Todos os pátios';
-  $('pt-limpar').hidden=!n;
+    const todo=PT.has('uf:'+uf),aberto=q||abertos.has(uf)||ps.some(([p])=>PT.has('p:'+p));
+    return `<details class="uf" data-uf="${esc(uf)}" ${aberto?'open':''}><summary class="${g[uf].n?'':'zero'}"><input type="checkbox" data-pt="uf:${esc(uf)}" ${todo?'checked':''} aria-label="Estado ${esc(uf)} inteiro"> ${uf==='?'?'Estado não informado':esc(uf)}<span class="n">${int(g[uf].n)}</span></summary>
+      ${ps.map(([p,n])=>`<label class="pt ${n?'':'zero'}"><input type="checkbox" data-pt="p:${esc(p)}" ${PT.has('p:'+p)||todo?'checked':''} ${todo?'disabled':''}> ${esc(p)}<span class="n">${int(n)}</span></label>`).join('')}</details>`}).join('')||'<p class="nota" style="padding:14px">Nada com esse nome.</p>';
+  $('pt-resumo').textContent=PT.size?[...PT].map(x=>x.slice(x.indexOf(':')+1)).join(', '):'Todo o Brasil';
 }
 $('pt-lista').addEventListener('click',e=>{if(e.target.matches('summary input'))e.stopPropagation()});
 $('pt-lista').addEventListener('change',e=>{const c=e.target.closest('[data-pt]');if(!c)return;const k=c.dataset.pt;c.checked?PT.add(k):PT.delete(k);
   if(k.startsWith('uf:')&&c.checked){const uf=k.slice(3);[...PT].forEach(x=>{if(x.startsWith('p:')&&D.some(l=>patio(l)===x.slice(2)&&l.uf===uf))PT.delete(x)})}
-  pref('patios',JSON.stringify([...PT]));montaPatios();lim=40;render()});
+  pref('patios',JSON.stringify([...PT]));mudou()});
 $('pt-busca').addEventListener('input',montaPatios);
-$('pt-limpar').onclick=()=>{PT.clear();pref('patios','[]');montaPatios();render()};
+$('pt-limpar').onclick=()=>{PT.clear();$('pt-busca').value='';pref('patios','[]');mudou()};
+function abreOnde(on){const p=$('p-onde');p.hidden=!on;$('onde').setAttribute('aria-expanded',on);if(on){const r=$('onde').getBoundingClientRect();p.style.left=r.right+14+'px';p.style.top=Math.max(12,Math.min(r.top-60,innerHeight-Math.min(560,innerHeight*.8)-12))+'px';$('pt-busca').focus()}}
+$('onde').onclick=e=>{e.stopPropagation();abreOnde($('p-onde').hidden)};
 
-/* meus modelos */
-function chipsModelos(){$('mod-chips').innerHTML=(MODELOS||[]).length?MODELOS.map((m,i)=>`<span class="chip">${esc(m)}<button data-rm="${i}" aria-label="Remover ${esc(m)}">×</button></span>`).join(''):'<span class="nota">Nenhum modelo ainda.</span>'}
-function addModelo(){const v=$('mod-in').value.split(/[,;]+/).map(s=>s.trim().toLowerCase()).filter(Boolean);MODELOS=[...new Set([...(MODELOS||[]),...v])];$('mod-in').value='';pref('modelos',JSON.stringify(MODELOS));chipsModelos()}
-$('abre-modelos').onclick=()=>{chipsModelos();$('m-modelos').classList.add('on');$('mod-in').focus()};
-$('mod-add').onclick=addModelo;$('mod-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addModelo()}});
-$('mod-chips').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){MODELOS.splice(+b.dataset.rm,1);pref('modelos',JSON.stringify(MODELOS));chipsModelos()}};
-$('mod-ok').onclick=()=>{if($('mod-in').value.trim())addModelo();$('m-modelos').classList.remove('on');render()};
-$('m-modelos').onclick=e=>{if(e.target.id==='m-modelos')$('m-modelos').classList.remove('on')};
-
+/* escolha dos modelos */
+function abreModelos(){$('mod-in').value='';telhas();$('m-modelos').classList.add('on');$('mod-in').focus()}
+function telhas(){
+  const n={};D.forEach(l=>{if(l.grupo&&l.status!=='encerrado')(n[l.grupo]=n[l.grupo]||[0,0])[0]++});((MK||{}).f||[]).forEach(x=>{if(x.q)(n[x.g]=n[x.g]||[0,0])[1]++});
+  const q=norm($('mod-in').value.trim()),gs=Object.keys(n).sort((a,b)=>n[b][0]+n[b][1]-n[a][0]-n[a][1]);
+  const T=g=>`<button class="telha" data-telha="${esc(g)}" aria-pressed="${temMod(g)}"><small>${esc(marcaDe(g))}</small><b>${esc(modeloDe(g))}</b><small>${[n[g][0]?plural(n[g][0],'aberto','abertos'):'',n[g][1]?plural(n[g][1],'fechado','fechados'):''].filter(Boolean).join(', ')||'nenhum agora'}</small></button>`;
+  const seus=gs.filter(temMod),conhecidos=new Set(seus.map(g=>kc(modeloDe(g)))),soltos=(MODELOS||[]).filter(m=>!conhecidos.has(kc(m)));
+  const acha=gs.filter(g=>!q||norm(g.replace('|',' ')).includes(q));
+  $('mod-rol').innerHTML=(q?'':`${seus.length||soltos.length?`<h3>Seus modelos</h3><div class="telhas">${seus.map(T).join('')}${soltos.map(m=>`<button class="telha" data-solto="${esc(m)}" aria-pressed="true"><small>Palavra no nome</small><b>${esc(m)}</b><small>toque para tirar</small></button>`).join('')}</div>`:''}`)+
+    `<h3>${q?'Resultados':'Mais comuns nos leilões'}</h3>`+(acha.length?`<div class="telhas">${(q?acha:acha.filter(g=>!temMod(g))).slice(0,60).map(T).join('')}</div>`:`<p class="nota">Nenhum modelo com esse nome nos leilões de agora.</p><button class="b" data-novomod style="margin-top:10px">Guardar “${esc($('mod-in').value.trim())}” mesmo assim</button>`);
+  $('mod-n').textContent=plural(new Set((MODELOS||[]).map(kc)).size,'modelo escolhido','modelos escolhidos');
+}
+$('mod-in').addEventListener('input',telhas);
+$('mod-rol').onclick=e=>{const t=e.target.closest('[data-telha]'),s=e.target.closest('[data-solto]');
+  if(t)trocaMod(t.dataset.telha);else if(s){MODELOS=MODELOS.filter(m=>m!==s.dataset.solto);salvaMod()}else if(e.target.closest('[data-novomod]')){MODELOS=[...(MODELOS||[]),norm($('mod-in').value.trim())];salvaMod();$('mod-in').value=''}else return;
+  const y=$('mod-rol').scrollTop;telhas();$('mod-rol').scrollTop=y};
+const fechaModelos=()=>{$('m-modelos').classList.remove('on');render(true);if(TAB==='mercado')renderMercado()};
+$('mod-ok').onclick=fechaModelos;
+$('m-modelos').onclick=e=>{if(e.target.id==='m-modelos')fechaModelos()};
 /* gaveta do lote */
-function abrir(i){
-  atual=shown[i];fotoK=0;const l=atual,c=l.calc||{},m=l.mercado,w=quando(l.data_leilao),off=l.status==='encerrado',fm=FIPE_MINHA[chave(l)];
+function abrir(l){
+  atual=l;fotoK=0;const c=l.calc||{},m=l.mercado,w=quando(l.data_leilao),off=l.status==='encerrado',fm=FIPE_MINHA[chave(l)];
   const ficha=[['Ano',anoTxt(l)],['Km',l.km?Math.round(l.km).toLocaleString('pt-BR')+' km':''],['Pátio',l.local||l.uf],['Carro está em',longe(l)],['Endereço do lote',l.site==='palacio'&&!longe(l)?l.local_veiculo:''],['Condição',COND[l.condicao]||l.condicao_txt],['No site consta',l.condicao_txt&&norm(l.condicao_txt)!==norm(COND[l.condicao]||'')?l.condicao_txt:''],
     ['Dano',l.dano],['Origem',l.tipo_perda],['Procedência',l.origem],['Itens danificados',l.avarias],['Checklist do leiloeiro',l.itens],['Funcionamento',l.func],['Chave',l.chave===true?'Sim':l.chave===false?'Não':''],['Câmbio',l.cambio],['Cor',l.cor],['Combustível',l.combustivel],['Vaga no pregão',l.vaga],['Já foi a leilão',l.anterior?`${l.anterior.data.split('-').reverse().slice(0,2).join('/')}: ${l.anterior.situacao||''}${l.anterior.valor?', '+brl(l.anterior.valor):''}`:''],['Comitente',l.comitente],['Lances dados',(String(l.lance_tipo||'').match(/\((\d+)\)/)||[])[1]],
     ['FIPE',fm?`${brl(fm)} (ajustada por você)`:l.fipe?`${brl(l.fipe)} (${l.fipe_tipo==='leiloeiro'?'informada pelo leiloeiro':l.fipe_tipo==='exata'?'versão exata':'aproximada'})`:''],
     ['FIPE do leiloeiro',fm&&l.valor_ref?brl(l.valor_ref):'']].filter(x=>x[1]);
+  const largos=new Set(['Checklist do leiloeiro','Itens danificados','Endereço do lote','No site consta']);
   const parec=!m?`<p class="nota">Nenhum fechamento confiável de carro parecido ainda. Contam só carros do mesmo modelo, motor e condição (${COND[l.condicao]||'—'}), com ano até 1 de diferença e km parecida.</p>`
-    :`<p class="nota">${m.suficiente?`Mediana de ${m.n}: <b style="color:var(--tx)">${brl(m.mediana)}</b>${m.pct_fipe?`, ${m.pct_fipe}% da FIPE`:''}. Faixa de ${brl(m.min)} a ${brl(m.max)}.`:`Só ${m.n} fechamento${m.n>1?'s':''} parecido${m.n>1?'s':''}: poucos dados pra uma mediana, por isso não entra no lance provável.`} Confira se é mesmo o mesmo carro:</p>
+    :`<p class="nota">${m.suficiente?`Mediana de ${m.n}: <b style="color:var(--tx)">${brl(m.mediana)}</b>${m.pct_fipe?`, ${m.pct_fipe}% da FIPE`:''}. Faixa de ${brl(m.min)} a ${brl(m.max)}.`:`Só ${m.n} fechamento${m.n>1?'s':''} parecido${m.n>1?'s':''}: poucos dados para uma mediana, por isso não entra no lance provável.`}${soCondic(l)?' <b class="ruim">Todos fecharam em condicional: o dono ainda podia recusar, então o preço real pode ser mais alto.</b>':''} Confira se é mesmo o mesmo carro:</p>
       <div class="parec">${m.lista.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener"><span>${esc(x.titulo)} ${x.ano||''}${x.versao?`, ${esc(x.versao)}`:''}</span><small>${[COND[x.condicao],x.km?Math.round(x.km).toLocaleString('pt-BR')+' km':'',x.data.split('-').reverse().join('/'),x.situacao,SITES[x.site]].filter(Boolean).map(esc).join(' · ')}</small><b>${brl(x.valor)}</b></a>`).join('')}</div>`;
   $('gaveta').innerHTML=`
    <div class="g-cab">
      <div class="g-l1"><div><h2>${esc(l.titulo)} ${anoTxt(l)}</h2>${l.versao?`<div class="ver" style="margin-top:4px">${esc(l.versao)}</div>`:''}</div><button class="x" id="g-x" aria-label="Fechar">×</button></div>
-     <div class="tags" style="margin:0"><span class="st ${l.status}">${sit(l)}</span><span class="leil"><b>${SITES[l.site]}</b></span><span class="tag c-${l.condicao}">${COND[l.condicao]||''}</span>${alertas(l)}<span class="site">Lote ${esc(l.id)}</span><span class="site">${off?esc(l.status_txt||''):`${esc(w.txt)} ${w.rel}`}</span></div>
+     <div class="tags" style="margin:0"><span>${SITES[l.site]}</span>${condTag(l.condicao)}<span class="st ${l.status}">${off?esc(fimTxt(l)):`${sit(l)}, ${esc(w.txt)} ${w.rel}`}</span>${alertas(l)}<span class="st">Lote ${esc(l.id)}</span></div>
      <div class="g-l2">
-       <div><div class="nota">${labLance(l)}</div><div class="big num">${brl(valor(l))}</div></div>
-       ${off&&l.lance_tipo==='Martelo'&&c.com_taxas?`<div><div class="nota">Com taxas do leilão${c.taxas_origem==='site'?'':' (estimadas)'}</div><div class="big num" style="color:var(--mut)">${brl(c.com_taxas)}</div></div>`:''}
-       ${fipeDe(l)?`<div><div class="nota">FIPE${fipeTag(l)?' '+fipeTag(l):''}</div><div class="big num" style="color:var(--mut)">${brl(fipeDe(l))}</div></div>`:''}
-       ${!off&&c.lance_provavel?`<div><div class="nota">Deve fechar perto de</div><div class="big num" style="color:var(--mut)">${mil(c.lance_provavel)}</div></div>`:''}
+       <div><div class="nota">${labLance(l)}</div><div class="big">${brl(valor(l))}</div></div>
+       ${off&&l.lance_tipo==='Martelo'&&c.com_taxas?`<div><div class="nota">Com taxas do leilão${c.taxas_origem==='site'?'':' (estimadas)'}</div><div class="big" style="color:var(--mut)">${brl(c.com_taxas)}</div></div>`:''}
+       ${fipeDe(l)?`<div><div class="nota">FIPE${fipeTag(l)?' '+fipeTag(l):''}</div><div class="big" style="color:var(--mut)">${brl(fipeDe(l))}</div></div>`:''}
+       ${!off&&c.lance_provavel?`<div><div class="nota">Deve fechar perto de</div><div class="big" style="color:var(--mut)">${mil(c.lance_provavel)}</div></div>`:''}
        <div class="acoes">
          <a class="b pri" href="${esc(l.url)}" target="_blank" rel="noopener">Abrir no site do leiloeiro</a>
          ${META.bot&&!off?`<a class="b" href="${tg(`s_${COD[l.site]}_${l.id}`)}" target="_blank" rel="noopener">Seguir no Telegram</a>`:''}
-         <button class="b" id="g-star" aria-pressed="${MEUS.has(chave(l))}">${MEUS.has(chave(l))?'★ Marcado':'☆ Marcar'}</button>
+         <button class="b" id="g-star" aria-pressed="${MEUS.has(chave(l))}">${MEUS.has(chave(l))?'★ Nos favoritos':'☆ Favoritar'}</button>
        </div>
      </div>
      <div class="g-abas" role="tablist"><button data-aba="conta">Conta</button><button data-aba="fotos">Fotos</button><button data-aba="ficha">Ficha</button><button data-aba="parec">Parecidos${m?` (${m.n})`:''}</button></div>
@@ -531,34 +694,33 @@ function abrir(i){
    <div class="g-corpo">
      <div class="g-esq">
        <section data-p="fotos"><div class="g-foto" id="g-foto"></div><div class="miniaturas" id="g-min"></div></section>
-       <section data-p="ficha"><h3>Ficha</h3><div class="ficha">${ficha.map(([a,b])=>`<div><span>${a}</span>${esc(b)}</div>`).join('')}</div>
+       <section data-p="ficha"><h3>Ficha</h3><div class="ficha">${ficha.map(([a,b])=>`<div${largos.has(a)?' class="largo"':''}><span>${a}</span>${esc(b)}</div>`).join('')}</div>
          ${l.condicao==='apreendido'?'<p class="nota" style="margin-top:10px"><b>Carro apreendido pelo trânsito.</b> O leiloeiro não fala em sinistro, mas o carro costuma ficar muito tempo parado. Confira no edital quem paga débitos e multas, se há chave e se o motor foi testado.</p>':''}
-         ${l.site==='vip'&&l.condicao==='a_classificar'?`<p class="nota" style="margin-top:10px;color:var(--ruim)"><b>Confira no site antes de dar lance:</b> na VIP, sinistro, monta e incêndio aparecem nos campos Procedência e Observações da página do lote. ${l.origem?`Lá consta: “${esc(l.origem)}”, e isso não diz a condição.`:'O Pátio ainda não leu a deste carro.'}</p>`:''}
+         ${l.site==='vip'&&l.condicao==='a_classificar'?`<p class="nota" style="margin-top:10px;color:var(--ruim)"><b>Confira no site antes de dar lance:</b> na VIP, sinistro, monta e incêndio aparecem nos campos Procedência e Observações da página do lote. ${l.origem?`Lá consta: “${esc(l.origem)}”, e isso não diz a condição.`:'O Dou-lhe ainda não leu a deste carro.'}</p>`:''}
          ${l.obs?`<p style="margin-top:10px"><b>Observações do leiloeiro:</b> ${esc(l.obs)}</p>`:''}
          <details class="det" style="margin-top:12px"><summary>Descrição, taxas e histórico</summary>
          ${l.descricao?`<p>${esc(l.descricao)}</p>`:''}${l.taxas?`<p><b>Taxas e condições:</b> ${esc(l.taxas)}</p>`:''}
          ${l.fipe_desc?`<p><b>FIPE usada:</b> ${esc(l.fipe_desc)}</p>`:''}${c.lance_provavel_fonte?`<p><b>Lance provável:</b> ${esc(c.lance_provavel_fonte)}</p>`:''}
          ${(l.historico_lance||[]).length>1?`<p><b>Lances vistos:</b> ${l.historico_lance.map(h=>`${h[0].slice(8,10)}/${h[0].slice(5,7)} ${h[0].slice(11,16)}, ${brl(h[1])}`).join('; ')}</p>`:''}
-         <p>No Pátio desde ${esc((l.primeira_vez||'').split(' ')[0].split('-').reverse().join('/'))}.</p></details></section>
-       <section data-p="parec"><h3>Fechamentos parecidos</h3>${parec}</section>
+         <p>No Dou-lhe desde ${esc((l.primeira_vez||'').split(' ')[0].split('-').reverse().join('/'))}.</p></details></section>
+       <section data-p="parec"><h3>Fechamentos parecidos</h3>${parec}${l.grupo?`<p style="margin:12px 0 0"><a class="b" href="#mercado?m=${encodeURIComponent(l.grupo)}">Ver o mercado do ${esc(modeloDe(l.grupo))}</a></p>`:''}</section>
      </div>
      <div class="g-dir">
-       <section data-p="conta">${c.custo_total?`<h3>Quanto pagar</h3><div class="conta" id="conta"></div>`:'<p class="nota">Sem lance nem FIPE pra montar a conta deste lote.</p>'}
+       <section data-p="conta">${c.custo_total?`<h3>Quanto pagar</h3><div class="conta" id="conta"></div>`:'<p class="nota">Sem lance nem FIPE para montar a conta deste lote.</p>'}
        ${META.bot&&!off?`<div style="margin-top:14px"><h3>Preço-alvo</h3><p class="nota" style="margin-bottom:8px">Aviso no Telegram quando o lance passar desse valor, e lembrete antes do leilão se ainda estiver abaixo.</p>
          <div style="display:flex;gap:8px"><input type="number" id="alvo" step="500" value="${Math.round((c.lance_provavel||(valor(l)||0)*1.3)/500)*500}" aria-label="Preço-alvo em reais" style="max-width:180px"><a class="b" id="alvo-go" target="_blank" rel="noopener">Criar alerta</a></div></div>`
-         :(!META.bot&&!off?`<p class="nota" style="margin-top:12px">Seguir lote e preço-alvo no Telegram ficam disponíveis quando o bot do Pátio for ligado.</p>`:'')}</section>
+         :(!META.bot&&!off?`<p class="nota" style="margin-top:12px">Seguir lote e preço-alvo no Telegram ficam disponíveis quando o bot do Dou-lhe for ligado.</p>`:'')}</section>
      </div>
    </div>`;
   foto();if(c.custo_total)calc();
   if($('alvo')){const set=()=>$('alvo-go').href=tg(`a_${COD[l.site]}_${l.id}_${Math.round(+$('alvo').value||0)}`);$('alvo').oninput=set;set()}
-  $('g-x').onclick=fechar;
-  $('g-star').onclick=()=>{toggle(l);const b=$('g-star'),on=MEUS.has(chave(l));b.setAttribute('aria-pressed',on);b.textContent=on?'★ Marcado':'☆ Marcar';const i2=shown.indexOf(l),el=document.querySelector(`.lote[data-i="${i2}"]`);if(el)el.outerHTML=linha(l,i2)};
+  $('g-x').onclick=()=>fechar();
+  $('g-star').onclick=()=>{toggle(l);const b=$('g-star'),on=MEUS.has(chave(l));b.setAttribute('aria-pressed',on);b.textContent=on?'★ Nos favoritos':'☆ Favoritar';pintaLote(l)};
   $('gaveta').querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>mostraAba(b.dataset.aba));mostraAba('conta');
   $('gaveta').classList.add('on');$('veu').classList.add('on');$('gaveta').setAttribute('aria-hidden','false');$('g-x').focus();
-  document.body.style.overflow='hidden';
 }
 function mostraAba(a){$('gaveta').querySelectorAll('[data-aba]').forEach(b=>b.setAttribute('aria-selected',b.dataset.aba===a));$('gaveta').querySelectorAll('[data-p]').forEach(s=>s.classList.toggle('ativa',s.dataset.p===a))}
-function fechar(){$('gaveta').classList.remove('on');$('veu').classList.remove('on');$('filtros').classList.remove('on');$('gaveta').setAttribute('aria-hidden','true');document.body.style.overflow=''}
+function escondeGaveta(){$('gaveta').classList.remove('on');$('gaveta').setAttribute('aria-hidden','true');if(!$('filtros').classList.contains('on'))$('veu').classList.remove('on')}
 function foto(){
   const f=atual.fotos||[];
   $('g-foto').innerHTML=f.length?`<img src="${esc(f[fotoK])}" referrerpolicy="no-referrer" alt="Foto ${fotoK+1} de ${f.length}" id="g-img" onerror="this.outerHTML='<div class=sem>Foto indisponível</div>'">${f.length>1?`<button class="nv p" data-f="-1" aria-label="Foto anterior">‹</button><button class="nv n" data-f="1" aria-label="Próxima foto">›</button>`:''}<span class="qt">${fotoK+1} de ${f.length}</span>`:'<div class="sem">Sem foto</div>';
@@ -576,7 +738,7 @@ function calc(){
     ['base',(l.fipe||fm?'FIPE':'Valor de referência')+' (R$)',fipeSub],['fator','Revenda (% da FIPE)','Carro de leilão vende abaixo da tabela']];
   $('conta').innerHTML=L.map(([k,a,b])=>`<div class="l"><label for="k_${k}">${a}<small>${b}</small></label><input type="number" id="k_${k}" value="${k==='fator'?Math.round(o.fator*100):o[k]}" step="${k==='fator'?1:k==='comissao'?'any':100}"></div>`).join('')+
    `<div class="l" style="grid-template-columns:1fr"><label for="k_reforma">Reforma: <b id="k_rv"></b><small>Sugerido de ${brl(c.reforma_min)} a ${brl(c.reforma_max)} pela condição e pelo dano. Peça de desmanche e mão de obra própria baixam bastante.</small></label><input type="range" id="k_reforma" min="0" max="${Math.round(Math.max(c.reforma_max||10000,5000)*2)}" step="100" value="${o.reforma}"></div>
-   <div class="res"><div>Arremate com taxas<b id="k_arr"></b><span>O que você paga ao leiloeiro</span></div><div>Custo total<b id="k_tot"></b><span>Com documentação, frete e reforma</span></div><div>Margem<b id="k_mg"></b><span id="k_pct"></span></div><div>Revenda estimada<b id="k_rev"></b></div><div>Lance máximo pra empatar<b id="k_pe"></b></div></div>
+   <div class="res"><div>Arremate com taxas<b id="k_arr"></b><span>O que você paga ao leiloeiro</span></div><div>Custo total<b id="k_tot"></b><span>Com documentação, frete e reforma</span></div><div>Margem<b id="k_mg"></b><span id="k_pct"></span></div><div>Revenda estimada<b id="k_rev"></b></div><div>Lance máximo para empatar<b id="k_pe"></b></div></div>
    <p class="nota" style="margin-top:8px">Estimativa, não orçamento.${fm?' <button class="lnk" id="fipe-volta">Voltar à FIPE original</button>':''}</p>`;
   const g=k=>+$('k_'+k).value||0;
   const upd=()=>{const x={lance:g('lance'),com:g('comissao')/100,patio:g('patio'),doc:g('doc'),frete:g('frete'),ref:g('reforma'),base:g('base'),fator:g('fator')/100};
@@ -589,84 +751,256 @@ function calc(){
   $('k_base').addEventListener('change',()=>{const v=+$('k_base').value||0,orig=l.fipe||l.valor_ref||0;if(v&&v!==orig)FIPE_MINHA[chave(l)]=v;else delete FIPE_MINHA[chave(l)];pref('fipe',JSON.stringify(FIPE_MINHA))});
   if($('fipe-volta'))$('fipe-volta').onclick=()=>{delete FIPE_MINHA[chave(l)];pref('fipe',JSON.stringify(FIPE_MINHA));calc()};
 }
-function toggle(l){const k=chave(l);MEUS.has(k)?MEUS.delete(k):MEUS.add(k);pref('meus',JSON.stringify([...MEUS]))}
+function toggle(l){const k=chave(l);MEUS.has(k)?MEUS.delete(k):MEUS.add(k);pref('meus',JSON.stringify([...MEUS]));leF();contaOpcoes()}
+function pintaLote(l){const el=document.querySelector(`.lote[data-l="${CSS.escape(chave(l))}"]`);if(el)el.outerHTML=linha(l)}
 
-/* agenda */
+/* ===== agenda: calendário + blocos ===== */
+let AGD='';
 function renderAgenda(){
-  const g={};D.filter(l=>l.status!=='encerrado'&&l.data_leilao&&l.data_leilao.slice(0,10)>=hoje()).forEach(l=>{const k=l.site+'|'+l.data_leilao.slice(0,10);(g[k]=g[k]||[]).push(l)});
-  const ks=Object.keys(g).sort((a,b)=>a.split('|')[1].localeCompare(b.split('|')[1])||g[b].length-g[a].length);
-  $('dias').innerHTML=ks.length?ks.map(k=>{const[s,d]=k.split('|'),ls=g[k],ini=ls.map(l=>l.data_leilao).sort()[0];
+  const g={},porDia={};D.forEach(l=>{if(l.status==='encerrado'||!l.data_leilao)return;const d=l.data_leilao.slice(0,10);if(d<hoje())return;const k=l.site+'|'+d;(g[k]=g[k]||[]).push(l);porDia[d]=(porDia[d]||0)+1});
+  const dias=Object.keys(porDia).sort();
+  let html='';
+  if(dias.length){
+    let [y,m]=hoje().split('-').map(Number);const [y1,m1]=dias[dias.length-1].split('-').map(Number);
+    for(let i=0;i<4&&(y<y1||(y===y1&&m<=m1));i++){
+      const n=new Date(y,m,0).getDate(),dh=+hoje().slice(8),pri=i?1:Math.max(1,dh-(new Date(y,m-1,dh).getDay()+6)%7),ini=(new Date(y,m-1,pri).getDay()+6)%7;
+      html+=`<div class="mes"><h3>${new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</h3><div class="gr">${['seg','ter','qua','qui','sex','sáb','dom'].map(d=>`<i>${d}</i>`).join('')}${'<span></span>'.repeat(ini)}${Array.from({length:n-pri+1},(_,z)=>{const k=z+pri-1;
+        const d=`${y}-${String(m).padStart(2,'0')}-${String(k+1).padStart(2,'0')}`,c=porDia[d],h=d===hoje()?' hoje':'';
+        return c?`<button class="${h}" data-agd="${d}" aria-pressed="${AGD===d}" aria-label="${k+1}, ${plural(c,'carro','carros')}">${k+1}<small>${int(c)}</small></button>`:`<span class="${h}">${k+1}</span>`}).join('')}</div></div>`;
+      m++;if(m>12){m=1;y++}
+    }
+  }
+  $('cal').innerHTML=html?html+'<p class="nota">O número embaixo do dia é a quantidade de carros.</p>':'<p class="nota">Nenhum leilão com data marcada.</p>';
+  if(AGD&&!porDia[AGD])AGD='';
+  $('ag-sob').innerHTML=AGD?`<span style="margin-bottom:10px" class="fchip dia">${new Date(AGD+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}<button data-agd="" aria-label="Ver todos os dias">×</button></span>`:'';
+  const ks=Object.keys(g).filter(k=>!AGD||k.endsWith(AGD)).sort((a,b)=>a.split('|')[1].localeCompare(b.split('|')[1])||g[b].length-g[a].length);
+  $('dias').innerHTML=ks.length?ks.map(k=>{const[s,d]=k.split('|'),ls=g[k],ini=ls.map(l=>l.data_leilao).filter(x=>!x.endsWith('00:00')).sort()[0];
     const top=[...ls].sort((a,b)=>(((b.calc||{}).margem_provavel)??-1e9)-(((a.calc||{}).margem_provavel)??-1e9)).slice(0,4);
-    const dt=new Date(d+'T12:00:00-03:00');
-    return `<div class="dia"><div class="d"><b>${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}</b><span>${SITES[s]}</span></div>
-      <div class="nota">${dt.toLocaleDateString('pt-BR',{weekday:'long'})}${ini.endsWith('00:00')?'':`, a partir das ${ini.slice(11,16)}`}. ${ls.length} lote${ls.length>1?'s':''} no seu filtro.</div>
-      <ul>${top.map(l=>`<li><span>${esc(l.titulo)} ${l.ano_mod||''}</span><span>${(l.calc||{}).margem_provavel!=null?mil(l.calc.margem_provavel)+' de margem':brl(valor(l))}</span></li>`).join('')}</ul>
-      <div class="acoes"><button class="b" data-verdia="${k}">Ver os ${ls.length} lotes</button>${META.bot?`<a class="b" href="${tg(`d_${COD[s]}_${d.replace(/-/g,'')}`)}" target="_blank" rel="noopener">Seguir o dia</a>`:''}</div></div>`}).join('')
-    :'<div class="vazio">Nenhum leilão com data dentro do seu filtro.</div>';
+    return `<div class="dia"><div class="d"><b>${dmy(d).slice(0,5)}</b><span>${SITES[s]}</span></div>
+      <div class="nota">${new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'})}${ini?`, a partir das ${ini.slice(11,16)}`:''}. ${plural(ls.length,'carro','carros')}.</div>
+      <ul>${top.map(l=>`<li><button data-l="${esc(chave(l))}"><span>${esc(l.titulo)} ${l.ano_mod||''}</span><span>${(l.calc||{}).margem_provavel!=null?mil(l.calc.margem_provavel)+' de margem':brl(valor(l))}</span></button></li>`).join('')}</ul>
+      <div class="acoes"><button class="b" data-verdia="${k}">Ver ${plural(ls.length,'carro','carros')}</button>${META.bot?`<a class="b" href="${tg(`d_${COD[s]}_${d.replace(/-/g,'')}`)}" target="_blank" rel="noopener">Seguir o dia</a>`:''}</div></div>`}).join('')
+    :'<div class="vazio">Nenhum leilão com data marcada.</div>';
 }
-/* mercado */
-let MK=null;const MKopen=new Set();
-function renderMercado(){
-  if(!MK){fetch('mercado.json?'+Date.now()).then(r=>r.json()).then(j=>{MK=j;renderMercado()}).catch(()=>{$('mres').innerHTML='<tr><td colspan=7>Ainda sem dados de mercado.</td></tr>'});return}
-  const q=norm($('mq').value),g=$('mg').value;
-  const rs=MK.resumo.filter(r=>(!q||norm(r.marca+' '+r.modelo).includes(q))&&(!g||r.condicao===g)).slice(0,300);
-  $('mres').innerHTML=rs.length?rs.map(r=>{const k=[r.marca,r.modelo,r.ano,r.condicao].join('|'),ab=MKopen.has(k);
-    return `<tr class="grp" data-g="${esc(k)}" tabindex="0" aria-expanded="${ab}"><td>${ab?'▾':'▸'} ${esc(r.marca)} ${esc(r.modelo)}</td><td>${r.ano||'—'}</td><td>${COND[r.condicao]||esc(r.condicao)}</td><td class="r">${r.n}</td><td class="r num"><b>${brl(r.mediana)}</b></td><td class="r num">${brl(r.min)} a ${brl(r.max)}</td><td class="r">${r.pct_fipe?r.pct_fipe+'%':'—'}</td></tr>`+
-      (ab?`<tr class="abre"><td colspan="7"><ul>${(r.lotes||[]).map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.titulo)}${x.versao?`, ${esc(x.versao)}`:''}</a><span>${[x.km?Math.round(x.km).toLocaleString('pt-BR')+' km':'',x.data.split('-').reverse().join('/'),x.situacao].filter(Boolean).map(esc).join(' · ')} · <b>${brl(x.valor)}</b></span></li>`).join('')}</ul></td></tr>`:'')}).join('')
-    :'<tr><td colspan=7>A base de fechamentos confiáveis está começando agora. Cada pregão acompanhado acrescenta os valores finais.</td></tr>';
-  const rec=MK.recentes.filter(v=>(!q||norm(v.titulo).includes(q))&&(!g||v.condicao===g)).slice(0,150);
-  $('mrec').innerHTML=rec.length?rec.map(v=>`<tr><td>${v.data.split('-').reverse().join('/')}</td><td><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.titulo)}</a>${v.confianca==='baixa'?'<span class="selo" style="color:var(--mut)" title="Último lance visto antes de o lote sair da listagem. Pode estar abaixo do fechamento.">estimado</span>':''}</td><td>${v.ano||'—'}</td><td>${COND[v.condicao]||esc(v.condicao)}</td><td class="r num">${brl(v.valor)}</td><td class="site">${esc(v.situacao||v.fonte)}</td></tr>`).join(''):'<tr><td colspan=6>Nenhum fechamento ainda.</td></tr>';
-}
-$('mres').addEventListener('click',e=>{const tr=e.target.closest('tr.grp');if(!tr||e.target.closest('a'))return;const k=tr.dataset.g;MKopen.has(k)?MKopen.delete(k):MKopen.add(k);renderMercado()});
 
-/* navegação e eventos */
-function tab(t){document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
-  ['lotes','agenda','mercado','como'].forEach(x=>$('s-'+x).hidden=x!==t);
-  if(t==='agenda')renderAgenda();if(t==='mercado')renderMercado();pref('tab',t);scrollTo(0,0)}
-document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-document.querySelector('.marca').onclick=e=>{e.preventDefault();tab('lotes')};
+/* ===== mercado ===== */
+const MC=['mq','mc','ml','ms','ma0','ma1','mo'];
+let MOD='',MVISTA='modelos',MLIM=48,TLIM=50;
+const quantil=(v,p)=>{if(!v.length)return null;const i=(v.length-1)*p,a=Math.floor(i);return v[a]+(v[Math.min(a+1,v.length-1)]-v[a])*(i-a)};
+const med=v=>quantil([...v].sort((a,b)=>a-b),.5);
+function resumo(xs){
+  const p=xs.map(x=>x.p).sort((a,b)=>a-b),r=xs.filter(x=>x.f).map(x=>100*x.p/x.f).sort((a,b)=>a-b);
+  return{n:xs.length,p,r,md:quantil(p,.5),p25:quantil(p,.25),p75:quantil(p,.75),pct:r.length>1||xs.length===1?quantil(r,.5):null,r25:quantil(r,.25),r75:quantil(r,.75)};
+}
+const ehVenda=x=>/^Vendido/.test(x.s||''),ehCondic=x=>/^Condicional|aguardando aprova/.test(x.s||'');
+const mPassa=x=>{const c=$('mc').value,sv=$('ms').value,l=$('ml').value,a0=+$('ma0').value||0,a1=+$('ma1').value||0;return(!c||x.c===c)&&(!sv||(sv==='v'?ehVenda(x):ehCondic(x)))&&(!l||x.l===l)&&(!a0||(x.a||0)>=a0)&&(!a1||(x.a||9999)<=a1)};
+const mModelo=g=>{const q=norm($('mq').value).split(/\s+/).filter(Boolean),t=norm(g.replace('|',' '));return q.every(w=>t.includes(w))&&(!$('mm').checked||temMod(g)||bateMod(g,g.replace('|',' ')))};
+const por=(xs,f)=>{const o={};xs.forEach(x=>{const k=f(x);(o[k]=o[k]||[]).push(x)});return o};
+const dicaAttr=(t,s)=>`data-dica="${esc(t)}" data-dica2="${esc(s)}"`;
+
+/* faixa central e mediana, em % da FIPE: mesma escala para comparar linhas */
+function graficoFaixas(linhas,W){
+  linhas=linhas.filter(r=>r.s.r.length>=3);
+  if(!linhas.length)return '<p class="nota">Ainda não há pelo menos 3 fechamentos com FIPE em cada grupo.</p>';
+  const L=Math.min(150,W*.36),R=16,T=22,A=42,H=T+A*linhas.length+4,mx=Math.max(60,Math.ceil((Math.max(...linhas.map(r=>r.s.r75))+6)/20)*20),x=v=>L+(W-L-R)*v/mx;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mediana e faixa central em percentual da FIPE">`;
+  for(let v=0;v<=mx;v+=20)s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${T-6}" y2="${H}" stroke="var(--linha)"/><text x="${x(v)}" y="11" text-anchor="middle" class="tab">${v}%</text>`;
+  linhas.forEach((r,i)=>{const y=T+A*i+A/2,m=Math.round(r.s.pct);
+    s+=`<g ${dicaAttr(`${m}% da FIPE`,`${r.nome}: metade fecha entre ${Math.round(r.s.r25)}% e ${Math.round(r.s.r75)}%. ${plural(r.s.r.length,'carro','carros')}.`)}><rect x="0" y="${y-A/2}" width="${W}" height="${A}" fill="transparent"/>
+      <text x="0" y="${y-1}" class="forte">${esc(r.nome)}</text><text x="0" y="${y+14}">${plural(r.s.r.length,'carro','carros')}</text>
+      <rect x="${x(r.s.r25)}" y="${y-5}" width="${Math.max(3,x(r.s.r75)-x(r.s.r25))}" height="10" rx="5" fill="${r.cor}" opacity=".3"/><circle cx="${x(r.s.pct)}" cy="${y}" r="6.5" fill="${r.cor}" stroke="var(--sup)" stroke-width="2"/>
+      <text x="${Math.min(x(r.s.r75)+9,W-26)}" y="${y+4.5}" class="forte tab">${m}%</text></g>`});
+  return s+'</svg>';
+}
+const linhasCond=xs=>{const o=por(xs,x=>x.c||'a_classificar');return Object.keys(COND).filter(c=>o[c]).map(c=>({nome:COND[c],cor:CORC[c]||'var(--c4)',s:resumo(o[c])}))};
+const linhasSite=xs=>{const o=por(xs,x=>x.l);return Object.keys(o).map(k=>({nome:SITES[k],cor:'var(--acao)',s:resumo(o[k])})).sort((a,b)=>(a.s.pct??999)-(b.s.pct??999))};
+function passoBom(mx,n){const b=mx/n,p=10**Math.floor(Math.log10(b));return[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=b)}
+
+let PONTOS=[];
+function graficoAnos(xs,W){
+  xs=xs.filter(x=>x.a);if(!xs.length)return '<p class="nota">Nenhum fechamento com ano informado.</p>';
+  const H=340,L=62,R=74,T=14,B=30,an=xs.map(x=>x.a),a0=Math.min(...an),a1=Math.max(...an),n=a1-a0+1,bw=(W-L-R)/n,cx=a=>L+(a-a0+.5)*bw;
+  const pa=por(xs,x=>x.a),lm=[],lf=[];
+  Object.keys(pa).map(Number).sort((a,b)=>a-b).forEach(a=>{lm.push([a,med(pa[a].map(x=>x.p)),pa[a].length]);const f=pa[a].filter(x=>x.f).map(x=>x.f);if(f.length)lf.push([a,med(f)])});
+  const mx=Math.max(...xs.map(x=>x.p),...lf.map(x=>x[1]))*1.04,ps=passoBom(mx,5),top=Math.ceil(mx/ps)*ps,y=v=>T+(H-T-B)*(1-v/top);
+  let s=`<svg viewBox="0 0 ${W} ${H}" id="g-anos" role="img" aria-label="Valor de fechamento por ano do carro, com a FIPE de referência">`;
+  for(let v=0;v<=top+1;v+=ps)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--linha)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" class="tab">${v?(v/1000).toLocaleString('pt-BR')+' mil':'0'}</text>`;
+  const cada=Math.ceil(46/bw);for(let a=a0;a<=a1;a++)if((a1-a)%cada===0)s+=`<text x="${cx(a)}" y="${H-8}" text-anchor="middle" class="tab">${a}</text>`;
+  const cam=l=>l.map((p,i)=>`${i?'L':'M'}${cx(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join('');
+  PONTOS=[];const visto={};
+  xs.forEach(x=>{const i=visto[x.a]=(visto[x.a]||0)+1,des=((i*.618)%1-.5)*Math.min(bw*.62,34);PONTOS.push({x:cx(x.a)+des,y:y(x.p),d:x})});
+  if(lf.length>1)s+=`<path d="${cam(lf)}" fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  if(lm.length>1)s+=`<path d="${cam(lm)}" fill="none" stroke="var(--tx)" stroke-width="2" stroke-linejoin="round"/>`;
+  else s+=`<line x1="${cx(lm[0][0])-24}" x2="${cx(lm[0][0])+24}" y1="${y(lm[0][1])}" y2="${y(lm[0][1])}" stroke="var(--tx)" stroke-width="2"/>`;
+  s+=PONTOS.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${CORC[p.d.c]||'var(--c4)'}" fill-opacity=".72" stroke="var(--sup)" stroke-width="1"/>`).join('');
+  const fm=y(lm[lm.length-1][1]),ff=lf.length?y(lf[lf.length-1][1]):-99;
+  s+=`<text x="${cx(lm[lm.length-1][0])+bw*.36+6}" y="${Math.abs(fm-ff)<14?fm+14:fm+4}" class="forte">Leilão</text>`;if(lf.length)s+=`<text x="${cx(lf[lf.length-1][0])+bw*.36+6}" y="${ff+4}">FIPE</text>`;
+  return s+'<circle id="g-mira" r="8" fill="none" stroke="var(--tx)" stroke-width="2" visibility="hidden"/></svg>';
+}
+function graficoTempo(xs,W){
+  const sem=d=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()-(t.getDay()+6)%7);return t.toLocaleDateString('sv-SE')};
+  const o=por(xs.filter(x=>x.f&&x.d),x=>sem(x.d)),ks=Object.keys(o).filter(k=>o[k].length>=3).sort();
+  if(ks.length<4)return '';
+  const H=220,L=46,R=52,T=14,B=28,v=ks.map(k=>med(o[k].map(x=>100*x.p/x.f))),mx=Math.ceil((Math.max(...v)+5)/20)*20,x=i=>L+(W-L-R)*i/(ks.length-1),y=p=>T+(H-T-B)*(1-p/mx);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mediana semanal em percentual da FIPE">`;
+  for(let p=0;p<=mx;p+=20)s+=`<line x1="${L}" x2="${W-R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--linha)"/><text x="${L-8}" y="${y(p)+4}" text-anchor="end" class="tab">${p}%</text>`;
+  const cada=Math.ceil(ks.length/Math.max(2,Math.floor((W-L-R)/64)));
+  ks.forEach((k,i)=>{if((ks.length-1-i)%cada===0)s+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" class="tab">${dmy(k).slice(0,5)}</text>`});
+  s+=`<path d="${v.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(p).toFixed(1)}`).join('')}" fill="none" stroke="var(--acao)" stroke-width="2" stroke-linejoin="round"/>`;
+  const l=(W-L-R)/(ks.length-1);
+  ks.forEach((k,i)=>s+=`<g ${dicaAttr(`${Math.round(v[i])}% da FIPE`,`Semana de ${dmy(k)}. ${plural(o[k].length,'carro','carros')}.`)}><rect x="${x(i)-l/2}" y="${T}" width="${l}" height="${H-T-B}" fill="transparent"/><circle cx="${x(i)}" cy="${y(v[i])}" r="4" fill="var(--acao)" stroke="var(--sup)" stroke-width="2"/></g>`);
+  return s+`<text x="${W-R+10}" y="${y(v[v.length-1])+4}" class="forte tab">${Math.round(v[v.length-1])}%</text></svg>`;
+}
+const larg=(cols)=>{const w=$('mk').clientWidth,c=cols===1||innerWidth<960?1:2;return Math.max(280,Math.floor((w-(c-1)*12)/c)-38)};
+
+function cartaoModelo(g,s,ab){
+  const m=temMod(g),p=v=>Math.max(0,Math.min(100,v)).toFixed(1);
+  return `<a class="mod" href="#mercado?m=${encodeURIComponent(g)}"><span class="mm">${esc(marcaDe(g))}</span><h3>${esc(modeloDe(g))}</h3>
+    <button class="sv" data-mod="${esc(g)}" aria-pressed="${m}" aria-label="${m?'Tirar dos meus modelos':'Pôr nos meus modelos'}">${m?'★':'☆'}</button>
+    <div class="pc">${s.pct!=null?`${Math.round(s.pct)}% <small>da FIPE</small>`:mil(s.md)}</div>
+    <div class="md">${s.pct!=null?`Mediana de <b>${brl(s.md)}</b>`:'Sem FIPE para comparar'}</div>
+    ${s.r.length>1?`<div class="fx" aria-hidden="true">${s.r.slice(0,80).map(v=>`<i style="left:${p(v)}%"></i>`).join('')}<u style="left:${p(s.r25)}%;width:${(p(s.r75)-p(s.r25)).toFixed(1)}%"></u><b style="left:${p(s.pct)}%"></b></div>`:'<div class="fx" aria-hidden="true"></div>'}
+    <div class="pe"><span>${plural(s.n,'fechamento','fechamentos')}${s.n<3?', poucos dados':''}</span>${ab?`<b>${plural(ab,'aberto','abertos')}</b>`:''}</div></a>`;
+}
+const linhaFech=(x,curto)=>`<tr><td class="tab" style="white-space:nowrap">${dmy(x.d)}</td><td><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>${x.v?`<small>${esc(x.v)}</small>`:''}</td><td>${x.a||'—'}</td><td class="r">${x.k?int(Math.round(x.k)):'—'}</td><td>${condTag(x.c)}</td><td>${SITES[x.l]}</td><td class="r"><b>${brl(x.p)}</b>${x.q?'':'<small>último lance visto</small>'}</td><td class="r">${x.f?Math.round(100*x.p/x.f)+'%':'—'}</td><td><small>${esc(x.s||'')}</small></td></tr>`;
+const tabFech=xs=>`<div class="tw"><table><thead><tr><th>Data</th><th>Carro</th><th>Ano</th><th class="r">Km</th><th>Condição</th><th>Leiloeiro</th><th class="r">Valor final</th><th class="r">Da FIPE</th><th>Situação</th></tr></thead><tbody>${xs.slice(0,TLIM).map(linhaFech).join('')}</tbody></table></div>${xs.length>TLIM?`<button class="b mais" data-maisf>Mostrar mais ${Math.min(100,xs.length-TLIM)} de ${int(xs.length-TLIM)}</button>`:''}`;
+
+function carregaMK(){return MK?Promise.resolve(MK):fetch('mercado.json?'+Date.now()).then(r=>r.json()).then(j=>{MK=j;const s=new Set(j.f.map(x=>x.l));Object.keys(SITES).filter(k=>s.has(k)).forEach(k=>$('ml').add(new Option(SITES[k],k)));const v=pref('ml');if(v)$('ml').value=v;return j})}
+function renderMercado(){
+  if(!MK){$('mk').innerHTML='<p class="nota">Carregando os fechamentos…</p>';carregaMK().then(renderMercado).catch(()=>{$('mk').innerHTML='<div class="vazio">Os fechamentos não carregaram. Recarregue a página.</div>'});return}
+  MC.forEach(k=>pref(k,$(k).value));pref('mm',$('mm').checked?1:'');
+  $('mlimpa').hidden=!($('mc').value||$('ml').value||$('ms').value||$('ma0').value||$('ma1').value||(!MOD&&($('mq').value||$('mm').checked)));
+  ['mq','mo'].forEach(k=>$(k).hidden=!!MOD);$('mm').parentElement.hidden=!!MOD;
+  MOD?paginaModelo():visaoGeral();
+}
+function visaoGeral(){
+  const todos=MK.f.filter(x=>mPassa(x)&&mModelo(x.g)),xs=todos.filter(x=>x.q),dias=new Set(MK.f.filter(x=>x.q).map(x=>x.d)),ini=[...dias].sort()[0];
+  $('mk-topo').innerHTML=`<h1>Por quanto os carros fecham</h1><p class="lead">${int(xs.length)} valores finais lidos no site do leiloeiro depois do pregão${ini?`, desde ${dmy(ini)}`:''}. ${xs.length&&!$('ms').value?`Em ${Math.round(100*xs.filter(ehCondic).length/xs.length)}% deles o lance ainda dependia da aprovação do dono do carro.`:''} Toque num modelo para ver os gráficos e os carros que formam a conta.</p>`;
+  if(!todos.length){$('mk').innerHTML=`<div class="vazio">Nenhum fechamento com esses filtros. <button class="lnk" data-mlimpa>Limpar filtros</button></div>`;return}
+  const W=larg(2),g=por(xs,x=>x.g),ab={};D.forEach(l=>{if(l.status!=='encerrado')ab[l.grupo]=(ab[l.grupo]||0)+1});
+  const ord=$('mo').value,ms=Object.keys(g).map(k=>({k,s:resumo(g[k]),ab:ab[k]||0}));
+  const f={n:m=>-m.s.n,pct:m=>m.s.n<3||m.s.pct==null?1e9:m.s.pct,preco:m=>m.s.md,ab:m=>-m.ab,az:m=>0}[ord];
+  ms.sort((a,b)=>f(a)-f(b)||(ord==='az'?a.k.localeCompare(b.k):b.s.n-a.s.n||a.k.localeCompare(b.k)));
+  $('mk').innerHTML=`<div class="paineis"><div class="quadro"><h3>Quanto a condição pesa no preço</h3><p class="nota">Ponto: mediana. Barra: onde fecha a metade central dos carros.</p>${graficoFaixas(linhasCond(xs),W)}</div>
+    <div class="quadro"><h3>Quanto fecha em cada leiloeiro</h3><p class="nota">${$('mc').value?'Só carros '+COND[$('mc').value].toLowerCase()+', para comparar igual com igual.':'Cada um vende carros em estados diferentes. Escolha uma condição para comparar igual com igual.'}</p>${graficoFaixas(linhasSite(xs),W)}</div></div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px"><h2 style="margin:0">${MVISTA==='modelos'?plural(ms.length,'modelo','modelos'):'Últimos fechamentos'}</h2><div class="seg" role="group" aria-label="Forma de ver"><button data-vista="modelos" aria-pressed="${MVISTA==='modelos'}">Por modelo</button><button data-vista="lista" aria-pressed="${MVISTA!=='modelos'}">Carro a carro</button></div></div>
+    ${MVISTA==='modelos'?`<div class="modelos">${ms.slice(0,MLIM).map(m=>cartaoModelo(m.k,m.s,m.ab)).join('')}</div>${ms.length>MLIM?`<button class="b mais" data-maism>Mostrar mais ${Math.min(48,ms.length-MLIM)} de ${int(ms.length-MLIM)}</button>`:''}`:`<div style="margin-top:12px">${tabFech(todos)}</div>`}`;
+}
+function paginaModelo(){
+  const g=MOD,tudo=MK.f.filter(x=>x.g===g),todos=tudo.filter(mPassa),xs=todos.filter(x=>x.q),s=resumo(xs),W1=larg(1),W2=larg(2);
+  const ab=D.filter(l=>l.grupo===g&&l.status!=='encerrado').sort((a,b)=>(((b.calc||{}).margem_provavel)??-1e9)-(((a.calc||{}).margem_provavel)??-1e9)),m=temMod(g);
+  $('mk-topo').innerHTML=`<a href="#mercado">‹ Todos os modelos</a><div class="m-cab"><h1>${esc(marcaDe(g))} ${esc(modeloDe(g))}</h1><button class="sv" data-mod="${esc(g)}" aria-pressed="${m}">${m?'★ Nos meus modelos':'☆ Pôr nos meus modelos'}</button></div>`;
+  const abertos=ab.length?`<h2>${plural(ab.length,'aberto','abertos')} agora</h2><div class="ab">${ab.slice(0,8).map(l=>`<button data-l="${esc(chave(l))}">${(l.fotos||[])[0]?`<img src="${esc(l.fotos[0])}" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="this.style.visibility='hidden'">`:'<span class="sf"></span>'}<span><b>${esc(l.titulo)} ${l.ano_mod||''}</b><small>${SITES[l.site]}, ${COND[l.condicao]||''}</small><small>${valor(l)?`${labLance(l)}: ${brl(valor(l))}`:'Sem lance'}</small></span></button>`).join('')}</div>${ab.length>8?`<button class="b" style="margin-top:10px" data-vermod="${esc(g)}">Ver os ${int(ab.length)} em Lotes</button>`:''}`:'';
+  if(!xs.length){$('mk').innerHTML=`<div class="vazio">${tudo.length?'Nenhum fechamento confiável com esses filtros. <button class="lnk" data-mlimpa>Limpar filtros</button>':'Ainda não vimos este modelo fechar. O primeiro valor entra depois do próximo pregão.'}</div>${abertos}${todos.length?'<h2>Últimos lances vistos</h2>'+tabFech(todos):''}`;return}
+  const cs=Object.keys(COND).filter(c=>xs.some(x=>(x.c||'a_classificar')===c)),pa=por(xs.filter(x=>x.a),x=>x.a),anos=Object.keys(pa).sort((a,b)=>b-a);
+  const outros=cs.filter(c=>!CORC[c]),tempo=graficoTempo(xs,W2);
+  $('mk').innerHTML=`<div class="num4"><div>Mediana de fechamento<b>${brl(s.md)}</b>${plural(s.n,'carro','carros')}${s.n<3?', poucos dados':''}, ${int(xs.filter(ehVenda).length)} com venda confirmada</div><div>Frente à FIPE<b>${s.pct!=null?Math.round(s.pct)+'%':'—'}</b>${s.pct!=null?`FIPE mediana de ${brl(med(xs.filter(x=>x.f).map(x=>x.f)))}`:'Sem FIPE para comparar'}</div><div>Metade fecha entre<b>${mil(s.p25)} e ${mil(s.p75).replace('R$ ','')}</b>De ${brl(s.p[0])} a ${brl(s.p[s.p.length-1])} no total</div><div>Abertos agora<b>${int(ab.length)}</b>${ab.length?'Lista logo abaixo dos gráficos':'Nenhum no momento'}</div></div>
+    <div class="paineis"><div class="quadro inteiro"><h3>Preço de fechamento por ano do carro</h3><p class="nota">Cada ponto é um carro que fechou. A distância entre as duas linhas é o desconto do leilão.</p>
+      <div class="leg">${cs.filter(c=>CORC[c]).map(c=>`<span><i style="background:${CORC[c]}"></i>${COND[c]}</span>`).join('')}${outros.length?`<span><i style="background:var(--c4)"></i>${outros.map(c=>COND[c]).join(', ')}</span>`:''}<span><i class="ln"></i>Mediana do leilão</span><span><i class="ln tr"></i>FIPE mediana</span></div>${graficoAnos(xs,W1)}</div>
+      <div class="quadro"><h3>Quanto a condição pesa</h3><p class="nota">Em % da FIPE. Ponto: mediana. Barra: metade central.</p>${graficoFaixas(linhasCond(xs),W2)}</div>
+      <div class="quadro"><h3>Onde fecha mais barato</h3><p class="nota">${$('mc').value?'Só '+COND[$('mc').value].toLowerCase()+'.':'Sem separar por condição. Filtre uma para comparar igual com igual.'}</p>${graficoFaixas(linhasSite(xs),W2)}</div>
+      <div class="quadro inteiro"><h3>Variação ao longo das semanas</h3>${tempo?`<p class="nota">Mediana de cada semana, em % da FIPE.</p>${graficoTempo(xs,W1)}`:'<p class="nota" style="margin:4px 0 0">Este gráfico aparece quando houver pelo menos 4 semanas com 3 fechamentos cada. A coleta começou em 18/12/2026.</p>'}</div></div>
+    ${abertos}
+    ${anos.length?`<h2>Por ano e condição</h2><div class="tw"><table><thead><tr><th>Ano</th>${cs.map(c=>`<th class="r">${COND[c]}</th>`).join('')}</tr></thead><tbody>${anos.map(a=>`<tr><td><b>${a}</b></td>${cs.map(c=>{const y=pa[a].filter(x=>(x.c||'a_classificar')===c);if(!y.length)return '<td class="r" style="color:var(--mut)">—</td>';const r=resumo(y);return `<td class="r"><b>${brl(r.md)}</b><small>${r.pct!=null?Math.round(r.pct)+'% da FIPE, ':''}${plural(r.n,'carro','carros')}</small></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:''}
+    <h2>Carros que fecharam</h2>${tabFech(todos)}`;
+}
+function limpaMercado(){['mc','ml','ms','ma0','ma1'].forEach(k=>$(k).value='');if(!MOD){$('mq').value='';$('mm').checked=false}renderMercado()}
+let tq=0;const calmo=f=>()=>{clearTimeout(tq);tq=setTimeout(f,140)};
+[...MC,'mm'].forEach(k=>$(k).addEventListener('input',calmo(()=>{MLIM=48;TLIM=50;renderMercado()})));
+addEventListener('resize',calmo(()=>{if(TAB==='mercado'&&MK)renderMercado()}));
+
+/* dica dos gráficos */
+function dica(t,s,e){const d=$('dica');d.textContent='';const b=document.createElement('b');b.textContent=t;d.append(b,s);d.hidden=false;const w=d.offsetWidth,h=d.offsetHeight;d.style.left=Math.max(8,Math.min(innerWidth-w-8,e.clientX+14))+'px';d.style.top=(e.clientY+h+22>innerHeight?e.clientY-h-12:e.clientY+16)+'px'}
+$('mk').addEventListener('pointermove',e=>{
+  const g=e.target.closest('[data-dica]');if(g)return dica(g.dataset.dica,g.dataset.dica2,e);
+  const sv=e.target.closest('#g-anos');
+  if(sv){const r=sv.getBoundingClientRect(),k=sv.viewBox.baseVal.width/r.width,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;let m=null,dm=30**2;PONTOS.forEach(p=>{const d=(p.x-x)**2+(p.y-y)**2;if(d<dm){dm=d;m=p}});const c=$('g-mira');
+    if(m){const v=m.d;c.setAttribute('cx',m.x);c.setAttribute('cy',m.y);c.setAttribute('visibility','visible');return dica(brl(v.p)+(v.f?`, ${Math.round(100*v.p/v.f)}% da FIPE`:''),`${v.t} ${v.a}. ${COND[v.c]||''}${v.k?`, ${int(Math.round(v.k))} km`:''}. ${SITES[v.l]}, ${dmy(v.d)}.`,e)}c.setAttribute('visibility','hidden')}
+  $('dica').hidden=true;
+});
+$('mk').addEventListener('pointerleave',()=>$('dica').hidden=true);
+
+/* ===== navegação: cada tela tem endereço, então o voltar do navegador funciona ===== */
+let TAB='lotes',CHAVE='',GRP='',pronto=false;const ROL={};
+const leEnd=()=>{const[t,p]=location.hash.slice(1).split('?'),q=new URLSearchParams(p||'');return{t:['lotes','agenda','mercado','como'].includes(t)?t:'lotes',dia:q.get('dia')||'',m:q.get('m')||'',d:q.get('d')||'',l:q.get('l')||''}};
+const fazEnd=o=>{const q=Object.entries(o).filter(([k,v])=>k!=='t'&&v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');return '#'+o.t+(q?'?'+q:'')};
+const rolador=()=>matchMedia('(min-width:961px)').matches?(TAB==='lotes'?$('rola'):$('s-'+TAB)):document.scrollingElement;
+function ir(o,troca){history[troca?'replaceState':'pushState']({app:1},'',fazEnd(o));aplica()}
+function aplica(){
+  const o=leEnd(),ch=fazEnd({...o,l:''});
+  if(ch!==CHAVE){
+    if(CHAVE)ROL[CHAVE]={y:rolador().scrollTop,lim};
+    CHAVE=ch;TAB=o.t;const v=ROL[ch];
+    document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===TAB));
+    ['lotes','agenda','mercado','como'].forEach(x=>$('s-'+x).hidden=x!==TAB);
+    if(TAB==='lotes'){const muda=!pronto||DIA!==o.dia||GRP!==o.m;DIA=o.dia;GRP=o.m;if(muda){PAUSA=!!(DIA||GRP);lim=v?v.lim:40;render()}pronto=true}
+    if(TAB==='agenda'){AGD=o.d;renderAgenda()}
+    if(TAB==='mercado'){if(MOD!==o.m){MOD=o.m;TLIM=50}renderMercado()}
+    rolador().scrollTop=v?v.y:0;
+  }
+  abreOnde(false);$('filtros').classList.remove('on');$('dica').hidden=true;
+  const l=o.l&&PORK.get(o.l);
+  if(l){if(atual!==l||!$('gaveta').classList.contains('on'))abrir(l)}else if($('gaveta').classList.contains('on'))escondeGaveta();
+  $('veu').classList.toggle('on',!!l);
+}
+function fechar(){if(leEnd().l){if(history.state&&history.state.app)history.back();else ir({...leEnd(),l:''},true)}else{$('filtros').classList.remove('on');$('veu').classList.remove('on')}}
+addEventListener('popstate',()=>{if(D.length)aplica()});
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{if(b.dataset.t===TAB&&!leEnd().m&&!leEnd().dia&&!leEnd().d)rolador().scrollTop=0;else ir({t:b.dataset.t})});
+$('topo-fav').onclick=()=>{const on=!(TAB==='lotes'&&F.meus&&!DIA);$('meus').checked=on;if(TAB!=='lotes'||DIA||GRP)ir({t:'lotes'});mudou()};
+
 document.addEventListener('click',e=>{
-  const s=e.target.closest('[data-star]');if(s){e.stopPropagation();const i=+s.dataset.star,l=shown[i];toggle(l);s.closest('.lote').outerHTML=linha(l,i);return}
-  const lt=e.target.closest('.lote');if(lt){abrir(+lt.dataset.i);return}
-  const nv=e.target.closest('[data-f]');if(nv){const f=atual.fotos;fotoK=(fotoK+ +nv.dataset.f+f.length)%f.length;foto();return}
-  const mi=e.target.closest('[data-k]');if(mi){fotoK=+mi.dataset.k;foto();return}
+  const T=s=>e.target.closest(s);let x;
+  if(!T('#p-onde')&&!T('#onde')&&!$('p-onde').hidden)abreOnde(false);
+  if(x=T('[data-star]')){e.stopPropagation();const l=PORK.get(x.dataset.star);toggle(l);pintaLote(l);return}
+  if(x=T('[data-mod]')){e.preventDefault();trocaMod(x.dataset.mod);renderMercado();return}
+  if(x=T('[data-l]')){ir({...leEnd(),l:x.dataset.l});return}
+  if(x=T('[data-f]')){const f=atual.fotos;fotoK=(fotoK+ +x.dataset.f+f.length)%f.length;foto();return}
+  if(x=T('[data-k]')){fotoK=+x.dataset.k;foto();return}
   if(e.target.id==='g-img'){const im=$('lb').querySelector('img');im.referrerPolicy='no-referrer';const u=atual.fotos[fotoK];im.src=u.replace(/\?imageType=vga$/,'');im.onerror=()=>{im.onerror=null;im.src=u};$('lb').classList.add('on');return}
-  if(e.target.closest('#lb')){$('lb').classList.remove('on');return}
-  const vd=e.target.closest('[data-verdia]');if(vd){$('dia').value=vd.dataset.verdia;$('st').value='';lim=40;tab('lotes');render();return}
-  if(e.target.id==='limpadia'){e.preventDefault();$('dia').value='';$('st').value='ativos';render();return}
-  if(e.target.id==='mais'){lim+=40;render();return}
-  if(e.target.id==='limpar'||e.target.id==='limpar2'){e.preventDefault();['q','max','mmin','anoMin','anoMax','dia','site','cond'].forEach(k=>$(k).value='');$('st').value='ativos';['meusm','meus','foto'].forEach(k=>$(k).checked=false);PT.clear();pref('patios','[]');montaPatios();render();return}
-  if(e.target.id==='veu'){fechar();return}
-  if(e.target.id==='abre-filtros'){$('filtros').classList.add('on');$('veu').classList.add('on');return}
-  if(e.target.id==='fecha-intro'){$('intro').hidden=true;pref('intro','0');return}
+  if(T('#lb')){$('lb').classList.remove('on');return}
+  if(x=T('[data-verdia]'))return ir({t:'lotes',dia:x.dataset.verdia});
+  if(x=T('[data-vermod]'))return ir({t:'lotes',m:x.dataset.vermod});
+  if(x=T('[data-agd]'))return ir({t:'agenda',d:x.dataset.agd===AGD?'':x.dataset.agd});
+  if(x=T('[data-tira]'))return tira(x.dataset.tira);
+  if(T('[data-usafiltros]')){PAUSA=false;render();return}
+  if(T('[data-limpar]'))return limpar();
+  if(T('[data-modelos]'))return carregaMK().catch(()=>{}).then(abreModelos);
+  if(T('#mlimpa')||T('[data-mlimpa]'))return limpaMercado();
+  if(x=T('[data-vista]')){MVISTA=x.dataset.vista;renderMercado();return}
+  if(T('[data-maism]')){MLIM+=48;renderMercado();return}
+  if(T('[data-maisf]')){TLIM+=100;renderMercado();return}
+  if(T('#mais')){lim+=40;render(true);return}
+  if(T('#veu')||T('#ver-res'))return fechar();
+  if(T('#abre-filtros')){$('filtros').classList.add('on');$('veu').classList.add('on');return}
+  if(T('#fecha-intro')){$('intro').hidden=true;pref('intro','0')}
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if($('lb').classList.contains('on'))$('lb').classList.remove('on');else if($('m-modelos').classList.contains('on'))$('m-modelos').classList.remove('on');else fechar()}
-  if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('lote'))abrir(+e.target.dataset.i);
-  if(e.key==='Enter'&&e.target.matches&&e.target.matches('tr.grp'))e.target.click();
-  if($('gaveta').classList.contains('on')&&atual&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!/INPUT|SELECT/.test(e.target.tagName)){const f=atual.fotos||[];if(f.length>1){fotoK=(fotoK+(e.key==='ArrowRight'?1:-1)+f.length)%f.length;foto()}}
+  const ent=/INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
+  if(e.key==='Escape'){if($('lb').classList.contains('on'))$('lb').classList.remove('on');else if($('m-modelos').classList.contains('on'))fechaModelos();else if(!$('p-onde').hidden)abreOnde(false);else fechar()}
+  if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('lote'))ir({...leEnd(),l:e.target.dataset.l});
+  if($('gaveta').classList.contains('on')&&atual&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!ent){const f=atual.fotos||[];if(f.length>1){fotoK=(fotoK+(e.key==='ArrowRight'?1:-1)+f.length)%f.length;foto()}}
 });
-['mq','mg'].forEach(k=>$(k).addEventListener('input',renderMercado));
 
 let VERSAO='';
-const verNovo=()=>fetch('versao.json?'+Date.now()).then(r=>r.json()).then(v=>{const k=v.atualizado+v.painel;if(!VERSAO)VERSAO=k;else if(k!==VERSAO&&!$('novo')){const b=document.createElement('button');b.id='novo';b.textContent='Há dados novos. Recarregar';b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99;background:var(--placa);color:#fff;border:0;border-radius:4px;padding:12px 20px;font:600 16px var(--disp);cursor:pointer';b.onclick=()=>location.reload();document.body.appendChild(b)}}).catch(()=>{});
+const verNovo=()=>fetch('versao.json?'+Date.now()).then(r=>r.json()).then(v=>{const k=v.atualizado+v.painel;if(!VERSAO)VERSAO=k;else if(k!==VERSAO&&!$('novo')){const b=document.createElement('button');b.id='novo';b.textContent='Há dados novos. Recarregar';b.onclick=()=>location.reload();document.body.appendChild(b)}}).catch(()=>{});
 verNovo();setInterval(verNovo,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verNovo()});
 fetch('lotes.json?'+Date.now()).then(r=>r.json()).then(j=>{
-  META=j;D=j.lotes||[];
-  if(MODELOS===null)MODELOS=(j.favoritos||[]).slice();
+  META=j;D=j.lotes||[];D.forEach(l=>PORK.set(chave(l),l));
+  if(MODELOS===null)MODELOS=(j.favoritos||[]).slice();refazMod();
   const[d,h]=j.atualizado.split(' ');
-  $('upd').textContent=`Atualizado em ${d.split('-').reverse().slice(0,2).join('/')} às ${h}`;
-  const at=D.filter(l=>l.status!=='encerrado'),sites=[...new Set(at.map(l=>l.site))];
+  $('upd').textContent=`Atualizado em ${dmy(d).slice(0,5)} às ${h}`;
+  const at=D.filter(l=>l.status!=='encerrado'),sites=new Set(D.map(l=>l.site));
   const bons=at.filter(l=>((l.calc||{}).margem_provavel||0)>=5000).length;
-  $('intro-p').textContent=`${at.length.toLocaleString('pt-BR')} carros abertos em ${sites.length} leiloeiros agora, ${bons.toLocaleString('pt-BR')} com margem provável acima de R$ 5 mil.`;
+  $('intro-p').textContent=`${int(at.length)} carros abertos em ${new Set(at.map(l=>l.site)).size} leiloeiros agora, ${int(bons)} com margem provável acima de R$ 5 mil. Taxas, reforma e FIPE já na conta.`;
   if(pref('intro')==='0')$('intro').hidden=true;
-  Object.keys(SITES).filter(s=>sites.includes(s)).forEach(s=>$('site').add(new Option(`${SITES[s]} (${at.filter(l=>l.site===s).length})`,s)));
+  Object.keys(SITES).filter(s=>sites.has(s)).forEach(s=>$('site').add(new Option(SITES[s],s)));
   $('fontes').innerHTML=Object.keys(SITES).map(s=>`<li>${SITES[s]}</li>`).join('');
-  ['q','st','site','cond','max','mmin','anoMin','anoMax','ord'].forEach(k=>{const v=pref(k);if(v!==null&&v!==undefined)$(k).value=v});
-  ['meusm','meus','foto'].forEach(k=>$(k).checked=!!pref(k));
-  ['q','st','site','cond','max','mmin','anoMin','anoMax','ord','meusm','meus','foto'].forEach(k=>$(k).addEventListener('input',()=>{lim=40;render()}));
-  montaPatios();render();const t=pref('tab');if(t&&t!=='lotes')tab(t);
-}).catch(()=>{$('upd').textContent='Não carregou';$('lista').innerHTML='<div class="vazio">Os dados não carregaram. Recarregue a página.</div>'});
+  [...CAMPOS,...MC].forEach(k=>{const v=pref(k);if(v!==null&&v!==undefined&&k!=='ml')$(k).value=v});
+  CAMPOS.forEach(k=>{if($(k).tagName==='SELECT'&&$(k).selectedIndex<0)$(k).value=PADRAO[k]||''});
+  LIGAS.forEach(k=>$(k).checked=!!pref(k));$('mm').checked=!!pref('mm');
+  CAMPOS.forEach(k=>$(k).addEventListener('input',k==='q'||$(k).type==='number'?calmo(mudou):mudou));LIGAS.forEach(k=>$(k).addEventListener('input',mudou));
+  leF();aplica();
+}).catch(e=>{console.error(e);$('upd').textContent='Não carregou';$('lista').innerHTML='<div class="vazio">Os dados não carregaram. Recarregue a página.</div>'});
 </script>
 </body>
 </html>
