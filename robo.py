@@ -1198,6 +1198,13 @@ def palacio_auditorio(ctx, alvo, precisa, minutos=12):
     page = ctx.new_page()
     # as fotos grandes não são baixadas: só os endereços interessam
     page.route(re.compile(r"/imagens_lote/"), lambda r: r.abort())
+
+    def fecha():      # em alguns leilões a janela do lote abre por cima dos cartões
+        f = page.locator(".botao-fechar-lote-selecionado:visible")
+        if f.count():
+            f.first.click(timeout=5000)
+            page.wait_for_timeout(500)
+
     for lei, n in alvo:
         try:
             r = page.goto(f"https://www.palaciodosleiloes.com.br/site/auditorio_virtual/index.php?lote={lei}_{n}", wait_until="domcontentloaded", timeout=60000)
@@ -1219,6 +1226,7 @@ def palacio_auditorio(ctx, alvo, precisa, minutos=12):
                     continue
                 try:
                     if page.evaluate(JS_PAL_FICHA)["id"] != c["id"]:
+                        fecha()
                         page.click(f"article.cartao-lote-galeria[data-codigo-lote='{c['id']}'] .descricao-lote-galeria", timeout=6000)
                         page.wait_for_function("i => document.querySelector('.estatisticas-lote-selecionado')?.dataset.codigoLote === i", arg=c["id"], timeout=10000)
                     fichas[c["id"]] = page.evaluate(JS_PAL_FICHA)
@@ -1231,6 +1239,7 @@ def palacio_auditorio(ctx, alvo, precisa, minutos=12):
             if x["pagina"] >= x["paginas"]:
                 break
             try:
+                fecha()
                 page.click("nav.paginacao-auditorio:not(.paginacao-historico-compacta) button[aria-label='Próxima página']", timeout=8000)
                 page.wait_for_function("p => +(document.querySelector('nav.paginacao-auditorio')?.dataset.paginaAtual || 1) > p", arg=x["pagina"], timeout=12000)
             except Exception as e:
@@ -1304,7 +1313,7 @@ def coletar_palacio(ctx, db):
     ordem = sorted(por_leilao, key=lambda k: por_leilao[k][1])       # primeiro os leilões mais próximos
     interessa = {c["lote_id"] for c in brutos if not PESADOS.search(c["modelo"]) and not MOTOS_MODELOS.search(c["modelo"])}
     precisa = lambda i: i in interessa and (db.get(f"palacio|{i}", {}).get("_ext") or {}).get("v") != 2
-    cartoes, fichas = palacio_auditorio(ctx, [(k, por_leilao[k][0]) for k in ordem], precisa, CFG.get("palacio_minutos_fichas", 12))
+    cartoes, fichas = palacio_auditorio(ctx, [(k, por_leilao[k][0]) for k in ordem], precisa, CFG.get("palacio_minutos_fichas", 15))
     for c in brutos:
         velho = db.get(f"palacio|{c['lote_id']}", {}).get("_ext") or {}
         e = {**velho, **(palacio_ficha(fichas[c["lote_id"]]) if c["lote_id"] in fichas else {})}
