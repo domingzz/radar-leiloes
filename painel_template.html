@@ -395,7 +395,7 @@ details.det p{color:var(--mut);font-size:14px}
 
 .mf{position:sticky;top:-22px;z-index:4;background:var(--bg);display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 0;margin:0 0 6px}
 .mf input[type=search]{flex:1 1 150px;max-width:420px}
-.mf select{width:auto;max-width:158px}.mf input[type=number]{width:78px}
+.mf select{width:auto;max-width:164px}#mo{max-width:176px}.mf input[type=number]{width:88px}
 @media (max-width:960px){.mf{position:static}.mf>*{flex:1 1 150px}.mf input[type=number]{flex:1 1 110px}.mf input[type=search]{flex:1 1 100%;max-width:none}.mf .lnk{flex:none}}
 .seg{display:inline-flex;border:1px solid var(--linha2);border-radius:var(--r);overflow:hidden;background:var(--sup)}
 .seg button{border:0;background:none;height:36px;padding:0 14px;font-weight:600;color:var(--mut)}
@@ -577,9 +577,9 @@ td small{color:var(--mut);display:block}
 <section id="s-mercado" class="pag" hidden><div id="mk-topo"></div>
   <div class="mf" id="mf">
     <input type="search" id="mq" placeholder="Buscar marca ou modelo" aria-label="Buscar marca ou modelo">
-    <select id="mc" aria-label="Condição"><option value="">Todas as condições</option><option value="sem_sinistro">Sem sinistro</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro</option><option value="apreendido">Apreendido</option><option value="a_classificar">Sem classificação</option></select>
-    <select id="ml" aria-label="Leiloeiro"><option value="">Todos os leiloeiros</option></select>
-    <select id="ms" aria-label="Situação da venda"><option value="">Todas as situações</option><option value="v">Venda confirmada</option><option value="c">Dependia de aprovação</option></select>
+    <select id="mc" aria-label="Condição"><option value="">Condição</option><option value="sem_sinistro">Sem sinistro</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro</option><option value="apreendido">Apreendido</option><option value="a_classificar">Sem classificação</option></select>
+    <select id="ml" aria-label="Leiloeiro"><option value="">Leiloeiro</option></select>
+    <select id="ms" aria-label="Situação da venda"><option value="">Situação</option><option value="v">Venda confirmada</option><option value="c">Esperava o dono</option></select>
     <input type="number" id="ma0" placeholder="Ano de" aria-label="Ano-modelo de"><input type="number" id="ma1" placeholder="até" aria-label="Ano-modelo até">
     <label class="liga cx"><input type="checkbox" id="mm"> Meus modelos</label>
     <select id="mo" aria-label="Ordenar modelos"><option value="az">Ordem alfabética</option><option value="n">Mais fechamentos</option><option value="pct">Mais barato frente à FIPE</option><option value="preco">Menor preço</option><option value="ab">Mais abertos agora</option></select>
