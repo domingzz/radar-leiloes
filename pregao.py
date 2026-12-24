@@ -96,10 +96,13 @@ def anota(d, lei, x):
         com = l["com_lance"] or bool(re.search(r"lance atual|ltimo lance", l["rotulo"], re.I))
         valor = max(l["atributo"], reais(l["tela"])) if com else 0
         v.update(pag=x.get("pagina", 1), valor=max(valor, v.get("valor") or 0), visto=agora().isoformat(timespec="seconds"))
-        v.pop("final", None)
         if l["prazo"] and l["fim"]:
+            if l["fim"] != v.get("fim"):      # lance no fim estica o prazo: volta a ser lote em disputa
+                v.pop("final", None)
             v["fim"] = l["fim"]
             f = (dt.datetime.fromisoformat(l["fim"]) - agora()).total_seconds()
+            if f < -20:      # fechado, mas ainda na galeria: o lance que ela mostra é o último
+                v["final"], v["folga_s"] = True, 0
             if f > -60:      # alguns ficam na tela com o horário vencido: não contam como próximo
                 faltam.append(f)
     for i, v in d["lotes"].items():

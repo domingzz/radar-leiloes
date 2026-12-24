@@ -17,7 +17,7 @@ from playwright.sync_api import sync_playwright
 from custos import estimar
 from fipe import Fipe
 from vendidos import Vendidos
-from nomes import chave_modelo
+from nomes import chave_modelo, tipo_modelo
 from telegram_bot import Bot
 
 ROOT = Path(__file__).parent
@@ -176,7 +176,7 @@ def limpa_martelos(db, vend):
         if lido < dt.timedelta(hours=2, minutes=30):
             for k in ("martelo", "_martelo_tentativas", "_martelo_prox"):
                 r.pop(k, None)
-            r["lance_tipo"], r["status"], r["status_txt"] = "Pré-lance", "aguardando", "Em pregão, aguardando resultado"
+            r["lance_tipo"], r["status"], r["status_txt"] = "Pré-lance", "aguardando", "Em leilão, aguardando resultado"
             ruins.add((r["site"], str(r["id"]), d[:10]))
     if ruins:
         n = len(vend.lista)
@@ -1103,7 +1103,10 @@ def palacio_resultados(db):
         fim = v["fim"][:19].replace("T", " ")
         r["data_leilao"] = fim[:16]
         r["_ext"] = {**(r.get("_ext") or {}), "hora": fim[11:16]}
-        if not v.get("final"):
+        pos = v.get("visto") and (dt.datetime.fromisoformat(v["visto"]) - dt.datetime.fromisoformat(v["fim"])).total_seconds() > 20
+        if pos:      # visto na galeria depois de fechar: o valor é o último lance
+            v["folga_s"] = 0
+        if not v.get("final") and not pos:
             if v.get("valor") and v["valor"] > (r.get("lance") or 0):
                 r["lance"], r["lance_tipo"] = v["valor"], "Lance atual"
             continue
@@ -1687,9 +1690,10 @@ def enriquecer(db, vend):
 
 def monta_paginas():
     """Põe o nome da marca (config.yaml) nas páginas."""
+    logos = {f.stem: f.name for f in sorted((ROOT / "docs" / "marcas").glob("*.*")) if f.suffix in (".svg", ".png", ".webp")}
     for origem, destino in (("painel_template.html", "index.html"), ("marca_template.html", "marca.html")):
         if (ROOT / origem).exists():
-            (ROOT / "docs" / destino).write_text((ROOT / origem).read_text(encoding="utf-8").replace("{{MARCA}}", CFG.get("marca") or "Leilões"), encoding="utf-8")
+            (ROOT / "docs" / destino).write_text((ROOT / origem).read_text(encoding="utf-8").replace("{{MARCA}}", CFG.get("marca") or "Leilões").replace('"{{LOGOS}}"', json.dumps(logos, ensure_ascii=False)), encoding="utf-8")
 
 
 def gerar_saidas(db, vend, bot_user=""):
@@ -1702,6 +1706,7 @@ def gerar_saidas(db, vend, bot_user=""):
             continue
         l = {k: v for k, v in r.items() if not k.startswith("_") and k not in fora and v not in (None, "", [])}
         l["grupo"] = chave_modelo(r.get("titulo"), r.get("versao"), r.get("marca"))
+        l["tipo"] = tipo_modelo(l["grupo"])
         if r.get("status") == "encerrado":
             l.pop("mercado", None)
             l["fotos"] = (r.get("fotos") or [])[:6]
