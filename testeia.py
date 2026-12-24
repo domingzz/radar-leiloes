@@ -6,7 +6,6 @@ import base64
 import concurrent.futures as cf
 import io
 import json
-import os
 import pathlib
 import random
 import sys

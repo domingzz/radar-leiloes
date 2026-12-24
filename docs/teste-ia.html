@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Olho no Lote: teste da IA nas fotos</title>
+<style>
+@font-face{font-family:Sora;src:url(fontes/sora.woff2) format("woff2");font-weight:100 800}@font-face{font-family:Geist;src:url(fontes/geist.woff2) format("woff2");font-weight:100 900}
+:root{color-scheme:dark;--bg:#121211;--sup:#1C1C1A;--tx:#F4F2EC;--mut:#A8A59B;--li:#33332F;--li2:#4C4C46;--ac:#FFD23F;--bom:#43D19B;--ruim:#FF8379}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 Geist,system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:26px 20px 60px}h1,h2,.n{font-family:Sora,sans-serif;font-weight:650;letter-spacing:-.03em;margin:0}h1{font-size:25px}h2{font-size:21px}
+p{margin:6px 0;color:var(--mut)}button{font:600 16px Geist,sans-serif;color:var(--tx);background:var(--sup);border:1px solid var(--li2);border-radius:12px;padding:13px 18px;cursor:pointer}button:hover{border-color:var(--ac)}:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.barra{height:5px;border-radius:3px;background:var(--li);margin:18px 0}.barra i{display:block;height:100%;border-radius:3px;background:var(--ac)}
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.fotos a{display:block;aspect-ratio:4/3;background:var(--sup);border-radius:10px;overflow:hidden}.fotos img{width:100%;height:100%;object-fit:cover}
+.op{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.op small{display:block;font-weight:400;color:var(--mut);font-size:13px}.op [aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#1A1500}.op [aria-pressed=true] small{color:#1A1500}
+.r{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;border-top:1px solid var(--li);margin-top:18px;padding-top:14px}.r b{display:block;font-size:18px}.ok{color:var(--bom)}.er{color:var(--ruim)}.r p{font-size:14px}
+.placar{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;border-block:1px solid var(--li);padding:14px 0;margin:18px 0;color:var(--mut);font-size:14px}.placar .n{display:block;font-size:24px;color:var(--tx)}
+.pe{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.pri{background:var(--ac);border-color:var(--ac);color:#1A1500}[hidden]{display:none!important}
+@media (max-width:640px){.fotos{grid-template-columns:1fr 1fr}.op{grid-template-columns:1fr 1fr}.r{grid-template-columns:1fr;gap:12px}.placar{grid-template-columns:1fr 1fr}}
+</style></head><body><main>
+<h1>Quem enxerga melhor a batida?</h1><p id="sub">Olhe as fotos e diga o que você vê. Só depois aparece o que a IA e o leiloeiro disseram.</p>
+<div class="barra"><i id="prog" style="width:0"></i></div><div id="cx"><p>Carregando…</p></div></main>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const G={nenhuma:['Sem batida','só uso e riscos'],leve:['Leve','para-choque, farol, para-lama'],media:['Média','várias peças numa região'],grave:['Grave','estrutura ou cabine atingida']},O=Object.keys(G);
+const COND={sem_sinistro:'Sem sinistro',pequena_monta:'Pequena monta',media_monta:'Média monta',a_classificar:'Não informa'},SITE={copart:'Copart',sodre_santoro:'Sodré Santoro',vip:'VIP Leilões'},NOME={haiku:'IA barata (Haiku)',sonnet:'IA cara (Sonnet)'};
+let C=[],V={},i=0,GASTO={};const K='olho_teste_ia';try{V=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+const ch=c=>c.site+'|'+c.id,guarda=()=>{try{localStorage.setItem(K,JSON.stringify(V))}catch(e){}};
+const d=(a,b)=>Math.abs(O.indexOf(a)-O.indexOf(b));
+function conta(){const js=C.filter(c=>V[ch(c)]),o={n:js.length};for(const m of ['haiku','sonnet']){const x=js.filter(c=>c.r[m]);o[m]={n:x.length,bat:x.filter(c=>(V[ch(c)]!=='nenhuma')===(c.r[m].gravidade!=='nenhuma')).length,ig:x.filter(c=>d(V[ch(c)],c.r[m].gravidade)===0).length,perto:x.filter(c=>d(V[ch(c)],c.r[m].gravidade)<=1).length}}return o}
+const pc=(a,b)=>b?Math.round(100*a/b)+'%':'—';
+function pinta(){
+  const o=conta();$('prog').style.width=(100*o.n/C.length)+'%';
+  if(i>=C.length)return fim();
+  const c=C[i],v=V[ch(c)],tem=Object.keys(c.r).length;
+  $('cx').innerHTML=`<h2>${esc(c.titulo)} ${c.ano}</h2><p>Carro ${i+1} de ${C.length}. Toque numa foto para ampliar.</p>
+  <div class="fotos">${c.fotos.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" referrerpolicy="no-referrer" alt=""></a>`).join('')}</div>
+  <div class="op" role="group" aria-label="Como está a batida">${O.map(g=>`<button data-g="${g}" aria-pressed="${v===g}">${G[g][0]}<small>${G[g][1]}</small></button>`).join('')}</div>
+  ${v?`<div class="r"><div><p>Leiloeiro (${SITE[c.site]})</p><b>${COND[c.oficial]}</b><p>${esc([c.dano&&'Dano: '+c.dano.toLowerCase(),c.func].filter(Boolean).join('. '))}</p></div>${['haiku','sonnet'].map(m=>{const r=c.r[m];if(!r)return `<div><p>${NOME[m]}</p><b>Ainda não rodou</b></div>`;const k=d(v,r.gravidade);return `<div><p>${NOME[m]}</p><b class="${k?k>1?'er':'':'ok'}">${G[r.gravidade][0]}${k?'':', igual a você'}</b><p>${esc(r.resumo)}${r.airbag_aberto==='sim'?' Airbag aberto.':''}${r.confianca==='baixa'?' Ela mesma disse que tem dúvida.':''}</p></div>`}).join('')}</div>`:''}
+  <div class="pe">${i?'<button data-v="-1">Voltar</button>':''}${v?'<button class="pri" data-v="1">Próximo carro</button>':'<button data-v="1">Pular</button>'}${o.n>=10?'<button data-fim>Ver o placar</button>':''}</div>`;
+}
+function fim(){const o=conta();$('cx').innerHTML=`<h2>Placar com ${o.n} carros que você julgou</h2>${['haiku','sonnet'].map(m=>`<p style="margin-top:18px;color:var(--tx)"><b>${NOME[m]}</b></p><div class="placar"><div><span class="n">${pc(o[m].bat,o[m].n)}</span>acertou se estava batido</div><div><span class="n">${pc(o[m].ig,o[m].n)}</span>mesma gravidade que você</div><div><span class="n">${pc(o[m].perto,o[m].n)}</span>errou no máximo um nível</div><div><span class="n">US$ ${(GASTO[m]||0).toFixed(2)}</span>custo dos ${C.filter(c=>c.r[m]).length} carros</div></div>`).join('')}
+  <div class="pe"><button class="pri" id="cp">Copiar resultado para mandar ao Claude</button><button data-volta>Voltar aos carros</button></div><textarea id="tx" hidden readonly style="width:100%;height:120px;margin-top:12px"></textarea>`;
+  $('cp').onclick=()=>{const t='Teste IA: '+C.filter(c=>V[ch(c)]).map(c=>`${c.site[0]}${c.id}:${V[ch(c)][0]}`).join(' ');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('cp').textContent='Copiado').catch(()=>{$('tx').hidden=false;$('tx').value=t;$('tx').select()})}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g){V[ch(C[i])]=b.dataset.g;guarda();pinta()}else if(b.dataset.v){i=Math.max(0,i+ +b.dataset.v);pinta();scrollTo(0,0)}else if('fim' in b.dataset){fim();scrollTo(0,0)}else if('volta' in b.dataset){i=Math.max(0,C.findIndex(c=>!V[ch(c)]));pinta()}});
+fetch('teste-ia.json?'+Date.now()).then(r=>r.json()).then(j=>{GASTO=j.gasto_usd||{};C=j.carros;
+  /* ordem embaralhada, sempre a mesma, para a condição não vir em blocos */
+  const h=c=>[...ch(c)].reduce((a,x)=>(a*31+x.charCodeAt(0))>>>0,17);C.sort((a,b)=>h(a)-h(b));
+  if(!C.some(c=>Object.keys(c.r).length)){$('cx').innerHTML='<p>A IA ainda não rodou. Esta página abre quando o teste terminar.</p>';return}
+  i=Math.max(0,C.findIndex(c=>!V[ch(c)]));pinta()}).catch(()=>$('cx').innerHTML='<p>Não carregou. Recarregue a página.</p>');
+</script></body></html>
