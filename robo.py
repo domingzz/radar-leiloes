@@ -17,6 +17,7 @@ from playwright.sync_api import sync_playwright
 from custos import estimar
 from fipe import Fipe
 from vendidos import Vendidos
+import fechados
 from nomes import chave_modelo, tipo_modelo
 from telegram_bot import Bot
 
@@ -1561,6 +1562,12 @@ def main():
                     else:                                                       # o site ainda lista, mas já saiu o resultado
                         for k in ("status", "status_txt", "lance", "lance_tipo"):
                             l[k] = reg.get(k)
+                        for k in ("condicao", "condicao_txt", "dano", "data_leilao", "valor_ref", "local", "uf"):      # de volta ao pátio, a Copart zera a ficha
+                            if reg.get(k):
+                                l[k] = reg[k]
+                        if len(reg.get("fotos") or []) > len(l.get("fotos") or []):
+                            l["fotos"] = reg["fotos"]
+                        dentro = not reg.get("fora_filtro")
                 if reg.get("versao") and not l.get("versao"):
                     l["versao"] = reg["versao"]
                 reg.update(l)
@@ -1609,6 +1616,7 @@ def main():
     DB_PATH.write_text(json.dumps(db, ensure_ascii=False, indent=0), encoding="utf-8")
     vend.completa_fipe(db)
     vend.salvar()
+    print(f"[fechados] {fechados.guardar(db, vend.lista)} fichas novas guardadas com fotos")
     bot.salvar()
     gerar_saidas(db, vend, bot.username)
     print(f"Sites OK: {sorted(ok_sites)} · {len(vistos)} lotes ativos no filtro · {len(novos)} novos · {len(db)} na base")

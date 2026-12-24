@@ -889,6 +889,8 @@ $('mod-ok').onclick=fechaModelos;
 $('m-modelos').onclick=e=>{if(e.target.id==='m-modelos')fechaModelos()};
 /* gaveta do lote */
 function abrir(l){
+  if(l._so&&!l._b){l._b=1;      /* saiu do painel: busca fotos e ficha no arquivo dos fechados */
+    fetch(`fechados/${l.data_leilao.slice(0,10)}-${l.site}.json`).then(r=>r.json()).then(j=>{const r=j[l.url];l._b=2;if(r)Object.assign(l,r,{_so:0})}).catch(()=>{l._b=2}).then(()=>{if(atual===l&&$('gaveta').classList.contains('on'))abrir(l)})}
   atual=l;fotoK=0;const c=l.calc||{},m=l.mercado,w=quando(l.data_leilao),off=l.status==='encerrado',fm=FIPE_MINHA[chave(l)];
   const ficha=[['Ano',anoTxt(l)],['Km',l.km?Math.round(l.km).toLocaleString('pt-BR')+' km':''],['Pátio',l.local||l.uf],['Carro está em',longe(l)],['Endereço do lote',l.site==='palacio'&&!longe(l)?l.local_veiculo:''],['Condição',COND[l.condicao]||l.condicao_txt],['No site consta',l.condicao_txt&&norm(l.condicao_txt)!==norm(COND[l.condicao]||'')?l.condicao_txt:''],
     ['Dano',l.dano],['Origem',l.tipo_perda],['Procedência',l.origem],['Itens danificados',l.avarias],['Checklist do leiloeiro',l.itens],['Funcionamento',l.func],['Chave',l.chave===true?'Sim':l.chave===false?'Não':''],['Câmbio',l.cambio],['Cor',l.cor],['Combustível',l.combustivel],['Vaga no leilão',l.vaga],['Já foi a leilão',l.anterior?`${l.anterior.data.split('-').reverse().slice(0,2).join('/')}: ${l.anterior.situacao||''}${l.anterior.valor?', '+brl(l.anterior.valor):''}`:''],['Comitente',l.comitente],['Lances dados',(String(l.lance_tipo||'').match(/\((\d+)\)/)||[])[1]],
@@ -901,7 +903,7 @@ function abrir(l){
   $('gaveta').innerHTML=`
    <div class="g-cab">
      <div class="g-l1"><div><h2>${esc(l.titulo)} ${anoTxt(l)}</h2>${l.versao?`<div class="ver" style="margin-top:4px">${esc(l.versao)}</div>`:''}</div><button class="x" id="g-x" aria-label="Fechar">×</button></div>
-     <div class="tags" style="margin:0"><span>${SITES[l.site]}</span>${condTag(l.condicao)}<span class="st ${l.status}">${off?esc(fimTxt(l)):`${sit(l)}, ${esc(w.txt)} ${w.rel}`}</span>${alertas(l)}<span class="st">Lote ${esc(l.id)}</span></div>
+     <div class="tags" style="margin:0"><span>${SITES[l.site]}</span>${condTag(l.condicao)}<span class="st ${l.status}">${off?esc(fimTxt(l)):`${sit(l)}, ${esc(w.txt)} ${w.rel}`}</span>${alertas(l)}${l._so?'':`<span class="st">Lote ${esc(l.lote||l.id)}</span>`}</div>
      <div class="g-l2">
        <div><div class="nota">${labLance(l)}</div><div class="big">${brl(valor(l))}</div></div>
        ${off&&l.lance_tipo==='Martelo'&&c.com_taxas?`<div><div class="nota">Com taxas do leilão${c.taxas_origem==='site'?'':' (estimadas)'}</div><div class="big" style="color:var(--mut)">${brl(c.com_taxas)}</div></div>`:''}
@@ -930,7 +932,7 @@ function abrir(l){
        <section data-p="parec"><h3>Fechamentos parecidos</h3>${parec}${l.grupo?`<p style="margin:12px 0 0"><a class="b" href="#historico?m=${encodeURIComponent(l.grupo)}">Ver o histórico do ${esc(modeloDe(l.grupo))}</a></p>`:''}</section>
      </div>
      <div class="g-dir">
-       <section data-p="conta">${c.custo_total?`<div class="regua" id="regua"></div><h3 style="margin-top:22px">Quanto pagar</h3><div class="conta" id="conta"></div>`:l._so?`<p class="nota">Este carro fechou por <b>${brl(l.lance)}</b>, ${Math.round(100*l.lance/l.fipe)}% da FIPE. A página dele já saiu do painel, mas o link do leiloeiro continua no botão acima.</p>`:'<p class="nota">Sem lance nem FIPE para montar a conta deste lote.</p>'}
+       <section data-p="conta">${c.custo_total?`<div class="regua" id="regua"></div><h3 style="margin-top:22px">Quanto pagar</h3><div class="conta" id="conta"></div>`:l._so?`<p class="nota">Este carro fechou por <b>${brl(l.lance)}</b>, ${Math.round(100*l.lance/l.fipe)}% da FIPE. ${l._b===2?'As fotos e a ficha não ficaram guardadas. Veja na página do leiloeiro, no botão acima.':'Carregando a ficha…'}</p>`:'<p class="nota">Sem lance nem FIPE para montar a conta deste lote.</p>'}
        ${META.bot&&!off?`<div style="margin-top:14px"><h3>Preço-alvo</h3><p class="nota" style="margin-bottom:8px">Aviso no Telegram quando o lance passar desse valor, e lembrete antes do leilão se ainda estiver abaixo.</p>
          <div style="display:flex;gap:8px"><input type="number" id="alvo" step="500" value="${Math.round((c.lance_provavel||(valor(l)||0)*1.3)/500)*500}" aria-label="Preço-alvo em reais" style="max-width:180px"><a class="b" id="alvo-go" target="_blank" rel="noopener">Criar alerta</a></div></div>`
          :(!META.bot&&!off?`<p class="nota" style="margin-top:12px">Seguir lote e preço-alvo no Telegram ficam disponíveis quando o bot do Olho no Lote for ligado.</p>`:'')}</section>
@@ -947,7 +949,7 @@ function mostraAba(a){$('gaveta').querySelectorAll('[data-aba]').forEach(b=>b.se
 function escondeGaveta(){$('gaveta').classList.remove('on');$('gaveta').setAttribute('aria-hidden','true');if(!$('filtros').classList.contains('on'))$('veu').classList.remove('on')}
 function foto(){
   const f=atual.fotos||[];
-  $('g-foto').innerHTML=f.length?`<img src="${esc(f[fotoK])}" referrerpolicy="no-referrer" alt="Foto ${fotoK+1} de ${f.length}" id="g-img" onerror="this.outerHTML='<div class=sem>Foto indisponível</div>'">${f.length>1?`<button class="nv p" data-f="-1" aria-label="Foto anterior">‹</button><button class="nv n" data-f="1" aria-label="Próxima foto">›</button>`:''}<span class="qt">${fotoK+1} de ${f.length}</span>`:'<div class="sem">Sem foto</div>';
+  $('g-foto').innerHTML=f.length?`<img src="${esc(f[fotoK])}" referrerpolicy="no-referrer" alt="Foto ${fotoK+1} de ${f.length}" id="g-img" onerror="this.outerHTML='<div class=sem>Foto indisponível</div>'">${f.length>1?`<button class="nv p" data-f="-1" aria-label="Foto anterior">‹</button><button class="nv n" data-f="1" aria-label="Próxima foto">›</button>`:''}<span class="qt">${fotoK+1} de ${f.length}</span>`:`<div class="sem">${atual._so&&atual._b!==2?'Carregando fotos…':'Sem foto'}</div>`;
   $('g-min').innerHTML=f.length>1?f.map((u,k)=>`<img src="${esc(u)}" referrerpolicy="no-referrer" loading="lazy" alt="Foto ${k+1}" data-k="${k}" aria-current="${k===fotoK}">`).join(''):'';
   $('g-min').hidden=f.length<2;
 }
@@ -1222,7 +1224,7 @@ function cartaoModelo(g,s,ab){
     ${s.r.length>1?`<div class="fx" aria-hidden="true">${s.r.slice(0,80).map(v=>`<i style="left:${p(v)}%"></i>`).join('')}<u style="left:${p(s.r25)}%;width:${(p(s.r75)-p(s.r25)).toFixed(1)}%"></u><b style="left:${p(s.pct)}%"></b></div>`:'<div class="fx" aria-hidden="true"></div>'}
     <div class="pe"><span>${plural(s.n,'fechamento','fechamentos')}${s.n<3?', poucos dados':''}</span>${ab?`<b>${plural(ab,'aberto','abertos')}</b>`:''}</div></a>`;
 }
-const linhaFech=(x,curto)=>`<tr><td class="tab" style="white-space:nowrap">${dmy(x.d)}</td><td><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>${x.v?`<small>${esc(x.v)}</small>`:''}</td><td>${x.a||'—'}</td><td class="r">${x.k?int(Math.round(x.k)):'—'}</td><td>${condTag(x.c)}</td><td>${SITES[x.l]}</td><td class="r"><b>${brl(x.p)}</b>${x.q?'':'<small>último lance visto</small>'}</td><td class="r">${x.f?Math.round(100*x.p/x.f)+'%':'—'}</td><td><small>${esc(x.s||'')}</small></td></tr>`;
+const linhaFech=(x,curto)=>`<tr><td class="tab" style="white-space:nowrap">${dmy(x.d)}</td><td><button class="lnk" data-fech="${esc(x.u)}">${esc(x.t)}</button>${x.v?`<small>${esc(x.v)}</small>`:''}</td><td>${x.a||'—'}</td><td class="r">${x.k?int(Math.round(x.k)):'—'}</td><td>${condTag(x.c)}</td><td>${SITES[x.l]}</td><td class="r"><b>${brl(x.p)}</b>${x.q?'':'<small>último lance visto</small>'}</td><td class="r">${x.f?Math.round(100*x.p/x.f)+'%':'—'}</td><td><small>${esc(x.s||'')}</small></td></tr>`;
 const tabFech=xs=>`<div class="tw"><table><thead><tr><th>Data</th><th>Carro</th><th>Ano</th><th class="r">Km</th><th>Condição</th><th>Leiloeiro</th><th class="r">Valor final</th><th class="r">Da FIPE</th><th>Situação</th></tr></thead><tbody>${xs.slice(0,TLIM).map(linhaFech).join('')}</tbody></table></div>${xs.length>TLIM?`<button class="b mais" data-maisf>Mostrar mais ${Math.min(100,xs.length-TLIM)} de ${int(xs.length-TLIM)}</button>`:''}`;
 
 function carregaMK(){return MK?Promise.resolve(MK):fetch('mercado.json?'+Date.now()).then(r=>r.json()).then(j=>{MK=j;const s=new Set(j.f.map(x=>x.l));Object.keys(SITES).filter(k=>s.has(k)).forEach(k=>$('ml').add(new Option(SITES[k],k)));const v=pref('ml');if(v)$('ml').value=v;return j})}
@@ -1315,6 +1317,7 @@ document.addEventListener('click',e=>{
   if(x=T('#pm-lista .mca')){marcaM('marca',x.dataset.mv);return}
   if(x=T('[data-ano]')){$('anoMin').value=$('anoMax').value='';marcaM('ano',+x.dataset.ano);return}
   if(POP&&!T('.painel-onde'))abrePop('');
+  if(x=T('[data-fech]')){const v=MK.f.find(f=>f.u===x.dataset.fech);if(v)ir({...leEnd(),l:chave(loteDe(v))});return}
   if(x=T('[data-soma]')){soFiltro({marca:[x.dataset.soma]});return}
   if(x=T('[data-vt]')){VT=x.dataset.vt;pref('vt',VT);vitrine();return}
   if(x=T('[data-t2]'))return ir({t:x.dataset.t2});
