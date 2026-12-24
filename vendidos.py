@@ -53,6 +53,10 @@ class Vendidos:
         chave = f"{l['site']}|{l['id']}"
         if not valor:
             return False
+        velho = next((v for v in self.lista if v.get("voltou") and f"{v['site']}|{v['id']}" == chave), None) if chave in self.chaves else None
+        if velho and data > velho["data"]:      # segundo leilão do mesmo carro: os dois resultados ficam guardados
+            velho["id"] = f"{velho['id']}#{velho['data']}"
+            self.chaves.discard(chave)
         if chave in self.chaves:
             # um valor de confiança alta substitui um de confiança baixa
             for v in self.lista:
@@ -84,7 +88,7 @@ class Vendidos:
         for v in self.lista:
             if v.get("confianca") != "alta" or f"{v['site']}|{v['id']}" == eu:
                 continue
-            if v.get("grupo") != grupo or not plausivel(v) or not v.get("ano") or abs(v["ano"] - ano) > 1:
+            if v.get("grupo") != grupo or v.get("voltou") or not plausivel(v) or not v.get("ano") or abs(v["ano"] - ano) > 1:
                 continue
             if v.get("condicao") != cond:
                 continue
@@ -108,6 +112,19 @@ class Vendidos:
         PATH.parent.mkdir(exist_ok=True)
         PATH.write_text(json.dumps(self.lista, ensure_ascii=False), encoding="utf-8")
 
+    def marca_voltou(self, db):
+        """Carro que fechou e apareceu de novo com leilão mais à frente: aquele lance não virou venda.
+        Sai das medianas e o lote novo ganha o aviso."""
+        n = 0
+        for v in self.lista:
+            r = db.get(f"{v['site']}|{v['id']}")
+            if not r or r.get("status") == "encerrado" or (r.get("data_leilao") or "")[:10] <= (v.get("data") or "9"):
+                continue
+            n += not v.get("voltou")
+            v["voltou"] = r["data_leilao"][:10]
+            r["anterior"] = {"valor": v["valor"], "situacao": v.get("situacao") or "", "data": v["data"]}
+        return n
+
     def completa_fipe(self, db):
         """O valor final muitas vezes chega antes da consulta da FIPE: preenche depois, com a do próprio lote."""
         for v in self.lista:
@@ -125,6 +142,6 @@ class Vendidos:
                 continue
             x = {"g": v["grupo"], "t": v.get("titulo"), "v": v.get("versao"), "a": v.get("ano"), "k": v.get("km"), "c": v.get("condicao"), "p": round(v["valor"]),
                  "f": round(v["fipe"]) if v.get("fipe") else None, "s": v.get("situacao"), "d": v.get("data"), "u": v.get("url"), "l": v["site"],
-                 "q": 1 if v.get("confianca") == "alta" and plausivel(v) else 0}
+                 "q": 1 if v.get("confianca") == "alta" and plausivel(v) and not v.get("voltou") else 0, "w": v.get("voltou")}
             out.append({k: y for k, y in x.items() if y not in (None, "")})
         return out

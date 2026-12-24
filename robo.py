@@ -1609,6 +1609,7 @@ def main():
         if r.get("status") == "encerrado" and (r.get("ultima_vez") or "") < limite:
             del db[k]
 
+    print(f"[mercado] {vend.marca_voltou(db)} carros que tinham fechado voltaram a leilão: saem das medianas")
     enriquecer(db, vend)
     bot.avisar(db, [k for k in novos if k in db], CFG)
 

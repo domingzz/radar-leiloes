@@ -23,7 +23,7 @@ def guardar(db, lista):
     grupos = {}
     for v in lista:
         r = db.get(f"{v['site']}|{v['id']}")
-        if r and v.get("data") and v.get("url"):
+        if r and not (v.get("voltou") and r.get("status") != "encerrado") and v.get("data") and v.get("url"):
             grupos.setdefault((v["data"], v["site"]), []).append((v, r))
     PASTA.mkdir(parents=True, exist_ok=True)
     novas = 0
