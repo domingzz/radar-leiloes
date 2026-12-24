@@ -71,7 +71,7 @@ class Vendidos:
             "grupo": chave_modelo(l.get("titulo"), l.get("versao"), l.get("marca")), "ano": l.get("ano_mod") or l.get("ano_fab"),
             "km": l.get("km"), "condicao": l.get("condicao"), "dano": l.get("dano"), "uf": l.get("uf"), "valor": valor,
             "fipe": l.get("valor_ref") or l.get("fipe"), "fonte": fonte, "confianca": confianca, "situacao": situacao,
-            "data": data, "url": l.get("url"),
+            "data": data, "url": l.get("url"), "nf": 1 if "Não funciona" in (l.get("alertas") or []) else 0,
         })
         return True
 
@@ -90,7 +90,7 @@ class Vendidos:
                 continue
             if v.get("grupo") != grupo or v.get("voltou") or not plausivel(v) or not v.get("ano") or abs(v["ano"] - ano) > 1:
                 continue
-            if v.get("condicao") != cond:
+            if v.get("condicao") != cond or bool(v.get("nf")) != ("Não funciona" in (l.get("alertas") or [])):      # carro que não anda vale bem menos
                 continue
             if mot and v.get("motor") and v["motor"] != mot:
                 continue

@@ -1405,7 +1405,8 @@ ALERTAS = [
     ("Pode faltar peça", r"falta(?:r|ndo) pecas|ausencia de pecas"),
     ("Circulação vedada", r"circul\w*\.? (?:vedada|proibida)"),
     ("Sem motor ou câmbio", r"(?<!motor: )(?:sem|falta(?:ndo)?|ausencia de) (?:o )?(?:motor|cambio)\b|(?:motor|cambio): ausente"),
-    ("Airbag danificado", r"air ?bags?[^/.]{0,40}(?:danific|acionad|deflagrad|estourad)|(?:sem|faltando) air ?bag"),
+    ("Airbag danificado", r"air ?bags?[^/.]{0,40}(?:danific|acionad|deflag|estourad|avariad)|(?:sem|faltando) air ?bag"),
+    ("Câmbio com defeito", r"cambio(?::| com)?[^/.,]{0,12}(?:danificad|avariad|quebrad|defeito)|nao engata"),
     ("Sem chave", r"\bsem (?:a )?chave"),
     ("Recall pendente", r"recall pendente"),
     ("Multa ou débito em aberto", r"multas? em aberto|debitos? em aberto(?!:? ?r\$ ?0,00)"),
@@ -1445,7 +1446,14 @@ def aplica_ext(l):
                 break
     if e.get("condicao"):
         l["condicao"] = e["condicao"]
+    # VIP: "Patrimônio (Conservado)" de locadora que não funciona pode ser carro destruído. O texto não prova que não houve sinistro
+    if l["site"] == "vip" and l.get("condicao") == "sem_sinistro" and norm(e.get("origem")).startswith("patrimonio") and norm(e.get("func")).startswith("nao func"):
+        l["condicao"] = "a_classificar"
+    t += " / " + norm(l.get("func"))
     l["alertas"] = [nome for nome, rx in ALERTAS if re.search(rx, t)]
+    # a condição é a do documento; a batida vem no campo de dano. As duas coisas precisam aparecer
+    if l.get("condicao") in ("sem_sinistro", "a_classificar", "apreendido", "sinistro") and re.search(r"frontal|lateral|traseir|todos os lados|capot|colis|suspensao|teto|inferior", norm(l.get("dano"))):
+        l["alertas"].insert(0, "Carro batido")
     if l.get("chave") is False and "Sem chave" not in l["alertas"]:
         l["alertas"].append("Sem chave")
 

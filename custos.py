@@ -58,7 +58,8 @@ def estimar(l, cfg):
 
     # reforma: % do valor do carro conforme a condição, ajustado pelo tipo de dano, com piso
     # "sem sinistro" com dano estrutural anotado pelo leiloeiro não é reforma de 1 a 4%: usa a faixa de sinistro
-    cr = "sinistro" if "Dano estrutural" in (l.get("alertas") or []) and cond in ("sem_sinistro", "a_classificar", "pequena_monta") else cond
+    cr = "media_monta" if "Carro batido" in (l.get("alertas") or []) and cond in ("sem_sinistro", "a_classificar", "apreendido") else cond
+    cr = "sinistro" if "Dano estrutural" in (l.get("alertas") or []) and cond in ("sem_sinistro", "a_classificar", "pequena_monta") else cr
     faixa = c.get("reforma_pct_fipe", {}).get(cr, [5, 25])
     piso = c.get("reforma_minima", {}).get(cr, 1000)
     fator_dano = 1.0
@@ -73,8 +74,8 @@ def estimar(l, cfg):
     ref_lo = max(piso, ref * faixa[0] / 100 * fator_dano)
     ref_hi = max(piso * 1.5, ref * faixa[1] / 100 * fator_dano)
     al = l.get("alertas") or []
-    for nome, chave in (("Não funciona", "motor_pct_fipe"), ("Sem motor ou câmbio", "motor_pct_fipe"), ("Pode faltar peça", "pecas_pct_fipe")):
-        if nome in al and not (nome == "Sem motor ou câmbio" and "Não funciona" in al):
+    for nome, chave in (("Não funciona", "motor_pct_fipe"), ("Sem motor ou câmbio", "motor_pct_fipe"), ("Câmbio com defeito", "motor_pct_fipe"), ("Pode faltar peça", "pecas_pct_fipe")):
+        if nome in al and not (nome in ("Sem motor ou câmbio", "Câmbio com defeito") and "Não funciona" in al):
             a, b = c.get(chave, [8, 20] if chave == "motor_pct_fipe" else [2, 6])
             ref_lo, ref_hi = ref_lo + ref * a / 100, ref_hi + ref * b / 100
     reforma_mid = (ref_lo + ref_hi) / 2
