@@ -85,7 +85,7 @@ input::placeholder{color:var(--mut)}
 .f-cab h2{font-size:18px}
 .fg{display:flex;flex-direction:column;gap:4px}
 .fg>label,.fg>span{font-size:13px;font-weight:600;color:var(--mut)}
-.dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dupla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .onde{display:flex;align-items:center;justify-content:space-between;gap:8px;height:38px;padding:0 10px;border:1px solid var(--linha2);border-radius:var(--r);background:var(--sup);text-align:left;width:100%}
 .onde span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .onde[aria-expanded=true]{border-color:var(--acao);box-shadow:0 0 0 1px var(--acao)}
@@ -222,7 +222,7 @@ input::placeholder{color:var(--mut)}
 .olho.pisca .iris{transform:scaleY(.03)}
 .olho text{font-family:var(--fd);fill:var(--tx)}
 .olho .leg{justify-content:center;margin-top:6px;color:var(--mut)}
-.faixa{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--linha);margin-bottom:44px}
+.faixa{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--linha);margin:26px 0 44px}
 .faixa div{padding:18px 20px 18px 0;color:var(--mut);font-size:14px}
 .faixa div+div{border-left:1px solid var(--linha);padding-left:20px}
 .faixa b{display:block;font-family:var(--fd);font-weight:650;font-size:clamp(22px,2.300vw,34px);letter-spacing:-.04em;color:var(--tx);line-height:1.15}
@@ -256,6 +256,62 @@ a.sac:hover{border-color:var(--acao)}
   .hero{grid-template-columns:minmax(0,1fr);min-height:0;gap:8px;padding-top:22px}
   .faixa{grid-template-columns:1fr 1fr}.faixa div:nth-child(3){border-left:0;padding-left:0}.faixa div:nth-child(n+3){border-top:1px solid var(--linha)}
 }
+
+.dezena{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:auto}
+.dezena i{height:26px;border-radius:5px;background:var(--linha)}.dezena i.on{background:var(--acao)}
+.novi{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:18px 0 -4px;font-size:15px;color:var(--mut)}
+.novi button{border:1px solid var(--linha2);background:var(--sup);border-radius:99px;padding:6px 14px;font-size:15px}
+.novi button b{color:var(--acao);font-family:var(--fd)}
+.novi button:hover{border-color:var(--acao)}
+.olho svg{touch-action:pan-y;outline:none}.olho.tecla svg:focus{outline:2px solid var(--acao);outline-offset:6px;border-radius:40px}
+.o-carro{display:flex;justify-content:center;min-height:44px;margin-top:8px;align-items:center}
+.o-carro .b{max-width:100%;font-weight:500}.o-carro .b b{font-weight:650}
+.vt-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tipos{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tipos button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--linha2);background:none;border-radius:99px;padding:7px 15px;font-weight:500;font-size:14px}
+.tipos button:hover{border-color:var(--acao)}
+.tipos button[aria-pressed=true]{background:var(--acao);border-color:var(--acao);color:var(--acao-tx)}
+.tipos svg,.op-t svg{width:30px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.vtr{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(196px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:10px}
+.vm{position:relative;height:250px;border-radius:var(--rg);overflow:hidden;border:1px solid var(--linha);background:var(--linha);padding:0;text-align:left;scroll-snap-align:start;color:#fff}
+.vm:hover{border-color:var(--acao)}
+.vm img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vm span{position:absolute;inset:auto 0 0 0;padding:64px 16px 14px;background:linear-gradient(transparent,rgba(8,8,7,.92) 58%);display:flex;flex-direction:column;line-height:1.25}
+.vm small{font-size:13.5px;color:#D9D6CD;white-space:nowrap}.vm b{font-family:var(--fd);font-weight:650;font-size:20px;letter-spacing:-.03em}
+.marcas{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 8px;margin-top:16px}
+.mca{border:0;background:none;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;border-radius:var(--r);min-width:0;font-size:14px;font-weight:600}
+.mca i{width:62px;height:62px;border-radius:50%;background:var(--sup);border:1px solid var(--linha2);display:grid;place-items:center;font:650 20px var(--fd);letter-spacing:-.04em;margin-bottom:4px;overflow:hidden}
+.mca i img{width:72%;height:72%;object-fit:contain}.mca i.lg{background:#fff}
+.mca:hover i,.mca[aria-pressed=true] i{border-color:var(--acao);box-shadow:0 0 0 2px var(--acao)}
+.mca small{color:var(--mut);font-weight:400;font-size:13px}
+.mca.zero{opacity:.45}
+
+/* ---------- escolha múltipla ---------- */
+.painel-onde h3{font-size:16px;margin-right:auto;align-self:center}
+.painel-onde .cab{flex-wrap:wrap}.painel-onde .cab input{flex:1 1 100%}
+#p-onde .cab{flex-wrap:nowrap}#p-onde .cab input{flex:1}
+.op{display:flex;align-items:center;gap:12px;padding:9px 16px;cursor:pointer}
+.op:hover{background:var(--sup2)}.op input{width:18px;height:18px;accent-color:var(--acao);margin:0;flex:none}
+.op .n{margin-left:auto;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.op-t{display:contents}
+#pm-lista .marcas{margin:0;padding:10px 12px;grid-template-columns:repeat(3,1fr)}
+.anos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:4px 14px 14px}
+.anos button{border:1px solid var(--linha2);background:none;border-radius:99px;height:38px;padding:0;font-weight:600;font-size:14px}
+.anos button:hover{border-color:var(--acao)}.anos button[aria-pressed=true]{background:var(--acao);border-color:var(--acao);color:var(--acao-tx)}
+.p-sub{font-size:13px;font-weight:600;color:var(--mut);padding:12px 14px 6px}
+
+/* ---------- quanto custa em reais ---------- */
+.simula{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:6px 0 14px;font-size:16px}
+.simula .seg button{padding:0 13px;white-space:nowrap}
+@media (max-width:760px){.simula{gap:8px}.simula .seg{width:100%}.simula .seg button{flex:1;padding:0 2px;font-size:14px}.simula .seg button u{display:none}}
+.prs{display:flex;flex-direction:column;gap:18px;margin-top:14px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;align-items:end}
+.pr .no{font-weight:600}.pr .no em{font-style:normal;font-size:12.5px;font-weight:600;background:var(--acao);color:var(--acao-tx);border-radius:5px;padding:1px 7px;margin-left:8px;white-space:nowrap}
+.pr .va{font-family:var(--fd);font-weight:650;font-size:21px;letter-spacing:-.035em;line-height:1}
+.pr .ba{grid-column:1/-1;height:16px;border-radius:6px;background:var(--linha);overflow:hidden}
+.pr .ba i{display:block;height:100%;border-radius:6px;background:var(--k)}
+.pr small{grid-column:1/-1;color:var(--mut);font-size:13.5px}
+.escala{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:14px;border-top:1px solid var(--linha);padding-top:8px}
 
 /* ---------- gaveta ---------- */
 .veu{position:fixed;inset:0;background:rgba(10,10,9,.5);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -444,7 +500,7 @@ td small{color:var(--mut);display:block}
     <button role="tab" data-t="inicio" aria-selected="true">Início</button>
     <button role="tab" data-t="lotes" aria-selected="false">Lotes</button>
     <button role="tab" data-t="agenda" aria-selected="false">Agenda</button>
-    <button role="tab" data-t="mercado" aria-selected="false">Mercado</button>
+    <button role="tab" data-t="mercado" aria-selected="false">Histórico</button>
     <button role="tab" data-t="como" aria-selected="false">Como funciona</button>
   </nav>
   <div class="dir"><span class="upd" id="upd">Carregando…</span><button class="tema" id="tema" aria-label="Trocar entre tema claro e escuro"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.500" fill="none" stroke="currentColor" stroke-width="1.600"/><path d="M8 1.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button><button class="fav" id="topo-fav" aria-pressed="false">★ <span>Favoritos</span> <b id="n-fav">0</b></button></div>
@@ -453,18 +509,21 @@ td small{color:var(--mut);display:block}
 <section id="s-inicio" class="pag ini">
   <div class="hero">
     <div>
-      <h1>Veja por quanto fecha antes de dar o lance.</h1>
-      <p class="sub">Escolha um carro e o olho mostra por quanto ele realmente sai nos leilões.</p>
+      <h1>Enxergue o que o leilão não mostra.</h1>
+      <p class="sub">Cada risco do olho é um carro que já fechou. Toque em qualquer um para abrir, ou procure o seu.</p>
       <div class="busca"><input type="search" id="hq" placeholder="Qual carro você procura?" aria-label="Qual carro você procura?" autocomplete="off"><div class="sug" id="sug" hidden></div></div>
       <div class="rapidos" id="rapidos"></div>
       <div class="diz" id="diz" aria-live="polite"></div>
     </div>
     <div class="olho" id="olho"></div>
   </div>
+  <div class="novi" id="novi" hidden></div>
   <div class="faixa" id="faixa"></div>
-  <div class="bloco"><h2>O que os números mostram</h2><p class="nota">Calculado dos fechamentos que o Olho no Lote leu. Toque para ver de onde veio.</p><div class="sacs" id="sacs"></div></div>
-  <div class="bloco"><h2>Próximos pregões</h2><div class="prox" id="prox"></div></div>
   <div class="bloco"><h2 id="vit-t">Vale abrir primeiro</h2><p class="nota">Maior margem provável, só onde há fechamentos parecidos com venda confirmada. É estimativa: confira o lote antes.</p><div class="vit" id="vit"></div></div>
+  <div class="bloco"><h2>Próximos leilões</h2><div class="prox" id="prox"></div></div>
+  <div class="bloco"><div class="vt-cab"><h2>Modelos com mais carros agora</h2><button class="lnk" data-t2="lotes">Ver todos os lotes</button></div><div class="tipos" id="vt-tipos"></div><div class="vtr" id="vtr"></div></div>
+  <div class="bloco"><h2>Escolha pela marca</h2><div class="marcas" id="marcas"></div></div>
+  <div class="bloco"><h2>O que os números mostram</h2><p class="nota">Calculado dos fechamentos que o Olho no Lote leu. Toque para ver de onde veio.</p><div class="sacs" id="sacs"></div></div>
   <p class="nota"><a href="#como">Como o Olho no Lote funciona</a></p>
 </section>
 
@@ -472,11 +531,11 @@ td small{color:var(--mut);display:block}
   <div class="lay">
     <aside class="filtros" id="filtros" aria-label="Filtros">
       <div class="f-cab"><h2>Filtros</h2><button class="lnk" data-limpar hidden id="limpar">Limpar filtros</button></div>
-      <div class="fg"><label for="st">Situação</label><select id="st"><option value="ativos">Abertos e aguardando</option><option value="aberto">Com lances abertos</option><option value="aguardando">Aguardando data</option><option value="encerrado">Encerrados</option><option value="">Todas</option></select></div>
-      <div class="fg"><label for="cond">Condição</label><select id="cond"><option value="">Qualquer</option><option value="sem_sinistro">Sem sinistro</option><option value="pequena_monta">Pequena monta</option><option value="media_monta">Média monta</option><option value="sinistro">Sinistro, monta não informada</option><option value="apreendido">Apreendido</option><option value="a_classificar">Sem classificação</option></select></div>
-      <div class="fg"><label for="site">Leiloeiro</label><select id="site"><option value="">Todos</option></select></div>
-      <div class="fg"><span id="r-onde">Onde está o carro</span><button class="onde" id="onde" aria-labelledby="r-onde onde" aria-expanded="false"><span id="pt-resumo">Todo o Brasil</span><span aria-hidden="true">▾</span></button></div>
-      <div class="fg"><span>Ano-modelo</span><div class="dupla"><input type="number" id="anoMin" placeholder="De" min="1950" max="2030" aria-label="Ano-modelo de"><input type="number" id="anoMax" placeholder="Até" min="1950" max="2030" aria-label="Ano-modelo até"></div></div>
+      <div class="dupla"><div class="fg"><span id="r-marca">Marca</span><button class="onde" id="b-marca" data-pop="marca" aria-labelledby="r-marca b-marca" aria-expanded="false"><span></span><span aria-hidden="true">▾</span></button></div><div class="fg"><span id="r-tipo">Tipo de carro</span><button class="onde" id="b-tipo" data-pop="tipo" aria-labelledby="r-tipo b-tipo" aria-expanded="false"><span></span><span aria-hidden="true">▾</span></button></div></div>
+      <div class="fg"><span id="r-st">Situação</span><button class="onde" id="b-st" data-pop="st" aria-labelledby="r-st b-st" aria-expanded="false"><span></span><span aria-hidden="true">▾</span></button></div>
+      <div class="fg"><span id="r-cond">Condição</span><button class="onde" id="b-cond" data-pop="cond" aria-labelledby="r-cond b-cond" aria-expanded="false"><span></span><span aria-hidden="true">▾</span></button></div>
+      <div class="fg"><span id="r-site">Leiloeiro</span><button class="onde" id="b-site" data-pop="site" aria-labelledby="r-site b-site" aria-expanded="false"><span></span><span aria-hidden="true">▾</span></button></div>
+      <div class="dupla"><div class="fg"><span id="r-onde">Onde está</span><button class="onde" id="onde" data-pop="onde" aria-labelledby="r-onde onde" aria-expanded="false"><span id="pt-resumo">Todo o Brasil</span><span aria-hidden="true">▾</span></button></div><div class="fg"><span id="r-ano">Ano-modelo</span><button class="onde" id="b-ano" data-pop="ano" aria-labelledby="r-ano b-ano" aria-expanded="false"><span></span><span aria-hidden="true">▾</span></button></div></div>
       <div class="dupla"><div class="fg"><label for="max">Lance até</label><input type="number" id="max" step="1000" min="0" placeholder="R$"></div><div class="fg"><label for="mmin">Margem mínima</label><input type="number" id="mmin" step="1000" placeholder="R$"></div></div>
       <div class="ligas">
         <label class="liga"><input type="checkbox" id="meus"> Favoritos <small id="n-meus"></small></label>
@@ -502,6 +561,16 @@ td small{color:var(--mut);display:block}
 <div class="painel-onde" id="p-onde" role="dialog" aria-label="Onde está o carro" hidden>
   <div class="cab"><input type="search" id="pt-busca" placeholder="Buscar estado, cidade ou pátio" aria-label="Buscar estado, cidade ou pátio"><button class="b" id="pt-limpar">Limpar</button></div>
   <div class="rol" id="pt-lista"></div>
+</div>
+
+<div class="painel-onde" id="p-multi" role="dialog" aria-labelledby="pm-t" hidden>
+  <div class="cab"><h3 id="pm-t"></h3><button class="b" id="pm-limpar">Todos</button><input type="search" id="pm-busca" placeholder="Buscar marca" aria-label="Buscar marca"></div>
+  <div class="rol" id="pm-lista"></div>
+</div>
+<div class="painel-onde" id="p-ano" role="dialog" aria-label="Ano-modelo" hidden>
+  <div class="cab"><h3>Ano-modelo</h3><button class="b" id="pa-limpar">Todos</button></div>
+  <div class="rol"><div class="p-sub">Escolher um intervalo</div><div class="dupla" style="padding:0 14px"><input type="number" id="anoMin" placeholder="De" min="1950" max="2030" aria-label="Ano-modelo de"><input type="number" id="anoMax" placeholder="Até" min="1950" max="2030" aria-label="Ano-modelo até"></div>
+  <div class="p-sub">Ou anos específicos, quantos quiser</div><div class="anos" id="anos"></div></div>
 </div>
 
 <section id="s-agenda" class="pag" hidden>
@@ -530,11 +599,11 @@ td small{color:var(--mut);display:block}
   <ol class="passos">
     <li><b>Junta os lotes</b><p>Fotos, ano, km, condição, pátio, data e lance de cada carro, todos no mesmo formato.</p></li>
     <li><b>Faz a conta</b><p>Comissão, taxas, documentação, frete e uma faixa de reforma. Busca a FIPE da versão e estima o lance final.</p></li>
-    <li><b>Mostra por quanto fechou</b><p>Depois do pregão, guarda o valor final. É isso que alimenta o Mercado e melhora a próxima estimativa.</p></li>
+    <li><b>Mostra por quanto fechou</b><p>Depois do leilão, guarda o valor final. É isso que alimenta o Histórico e melhora a próxima estimativa.</p></li>
   </ol>
   <h2>O que você encontra</h2>
   <div class="recursos">
-    <div><b>Mercado</b><p>Por quanto cada modelo fechou, por ano, condição e leiloeiro, com o link de cada carro.</p></div>
+    <div><b>Histórico</b><p>Por quanto cada modelo fechou, por ano, condição e leiloeiro, com o link de cada carro.</p></div>
     <div><b>Calculadora de custo</b><p>Todos os custos já preenchidos e editáveis. A reforma vem numa faixa pela condição e pelo dano, e você ajusta ao seu caso.</p></div>
     <div><b>Lance provável</b><p>Mediana de pelo menos 3 fechamentos do mesmo modelo, motor e condição, ano próximo e km parecida. Sem isso, um percentual da FIPE típico daquela condição.</p></div>
     <div><b>FIPE da versão</b><p>Vale a FIPE informada pelo leiloeiro. Quando ele não informa, buscamos na tabela pela versão e pelo motor. Cada lote diz de onde veio o valor, e você pode corrigir.</p></div>
@@ -547,7 +616,7 @@ td small{color:var(--mut);display:block}
   <p class="lead">Proposta em validação. Nada é cobrado hoje.</p>
   <div class="planos">
     <div class="plano"><h3>Olhar</h3><div class="preco">Grátis</div><ul><li>Todos os lotes e filtros</li><li>Agenda</li><li>Calculadora com valores padrão</li></ul></div>
-    <div class="plano dest"><h3>Comprar</h3><div class="preco">R$ 49 <small>por mês</small></div><ul><li>Mercado completo por modelo</li><li>Lance provável e margem em todos os lotes</li><li>Alertas no Telegram sem limite</li><li>Planilha dos lotes para Excel</li></ul></div>
+    <div class="plano dest"><h3>Comprar</h3><div class="preco">R$ 49 <small>por mês</small></div><ul><li>Histórico completo por modelo</li><li>Lance provável e margem em todos os lotes</li><li>Alertas no Telegram sem limite</li><li>Planilha dos lotes para Excel</li></ul></div>
     <div class="plano"><h3>Revenda</h3><div class="preco">R$ 149 <small>por mês</small></div><ul><li>Tudo do Comprar</li><li>Até 5 pessoas da loja</li><li>Relatório semanal de mercado por modelo</li><li>Créditos para consulta de placa e débitos</li></ul></div>
   </div>
   <p class="nota" style="margin-top:20px">Os valores são estimativas, não orçamento. Confira edital, condições de venda e débitos de cada lote no site do leiloeiro antes de dar lance.</p>
@@ -558,7 +627,7 @@ td small{color:var(--mut);display:block}
 <aside class="gaveta" id="gaveta" aria-label="Detalhe do lote" aria-hidden="true"></aside>
 <div class="modal" id="m-modelos" role="dialog" aria-modal="true" aria-label="Meus modelos"><div class="cx">
   <div class="mo-cab"><h2>Quais carros você procura?</h2>
-    <p class="nota">Eles ganham destaque nos lotes e um filtro próprio em Lotes e Mercado. Fica salvo neste navegador.</p>
+    <p class="nota">Eles ganham destaque nos lotes e um filtro próprio em Lotes e Histórico. Fica salvo neste navegador.</p>
     <input type="search" id="mod-in" placeholder="Buscar marca ou modelo" aria-label="Buscar marca ou modelo"></div>
   <div class="mo-rol" id="mod-rol"></div>
   <div class="mo-pe"><span class="nota" id="mod-n"></span><button class="b pri" id="mod-ok">Pronto</button></div>
@@ -602,7 +671,7 @@ const temMod=g=>reMod.s.has(kc(modeloDe(g)));
 function trocaMod(g){const k=norm(modeloDe(g));MODELOS=temMod(g)?MODELOS.filter(m=>kc(m)!==kc(k)):[...(MODELOS||[]),k];salvaMod()}
 
 const jaPassou=l=>l.data_leilao&&!l.data_leilao.endsWith('00:00')&&new Date(l.data_leilao.replace(' ','T')+':00-03:00')<new Date();
-const sit=l=>l.status==='aguardando'&&l.data_leilao?(jaPassou(l)?'Em pregão, sem resultado':'Aguardando leilão'):ST[l.status]||l.status;
+const sit=l=>l.status==='aguardando'&&l.data_leilao?(jaPassou(l)?'Em leilão, sem resultado':'Aguardando leilão'):ST[l.status]||l.status;
 const fimTxt=l=>/^Saiu da listagem/.test(l.status_txt||'')?'Encerrado, valor final ainda não lido':l.status_txt||'Encerrado';
 function quando(s){
   if(!s)return{txt:'Sem data marcada',rel:''};
@@ -657,48 +726,56 @@ function linha(l){
 }
 
 /* ===== filtros dos lotes: ficam guardados até a pessoa limpar ===== */
-const CAMPOS=['q','st','site','cond','max','mmin','anoMin','anoMax','ord'],LIGAS=['meusm','meus','foto'],PADRAO={st:'ativos',ord:'margem'};
-let DIA='',PAUSA=false,F={};
+const CAMPOS=['q','max','mmin','anoMin','anoMax','ord'],LIGAS=['meusm','meus','foto'],PADRAO={ord:'margem'};
+/* filtros de escolha múltipla: vazio quer dizer todos */
+const MULTI={marca:'Marca',tipo:'Tipo de carro',st:'Situação',cond:'Condição',site:'Leiloeiro',ano:'Ano-modelo'},PADM={st:['aberto','aguardando']};
+const NST={aberto:'Com lances abertos',aguardando:'Aguardando data',encerrado:'Encerrados'},TIPOS=['SUV','Hatch','Sedã','Picape','Utilitário','Perua e minivan','Outros'];
+const deL={marca:l=>l.grupo?marcaDe(l.grupo):'Outras',tipo:l=>l.tipo||'Outros',st:l=>l.status==='encerrado'||l.status==='aguardando'?l.status:'aberto',cond:l=>l.condicao,site:l=>l.site,ano:l=>+(l.ano_mod||l.ano_fab||0)};
+const nomeM={marca:v=>v,tipo:v=>v,st:v=>NST[v],cond:v=>COND[v]||v,site:v=>SITES[v]||v,ano:v=>String(v)};
+const MS={},CONT={};Object.keys(MULTI).forEach(k=>MS[k]=new Set(prefJ('ms_'+k,PADM[k]||[])));
+const mPadrao=k=>{const p=PADM[k]||[];return MS[k].size===p.length&&p.every(x=>MS[k].has(x))};
+const guardaM=k=>pref('ms_'+k,JSON.stringify([...MS[k]]));
+const junta=(a,n)=>a.slice(0,n).join(', ')+(a.length>n?` e mais ${a.length-n}`:'');
+let DIA='',NOVO='',PAUSA=false,F={};
 function leF(){
   const n=k=>$(k).value===''?null:+$(k).value;
-  F={q:norm($('q').value).split(/\s+/).filter(Boolean),st:$('st').value,site:$('site').value,cond:$('cond').value,mx:n('max'),mmin:n('mmin'),a0:n('anoMin'),a1:n('anoMax'),meusm:$('meusm').checked,meus:$('meus').checked,foto:$('foto').checked};
+  F={q:norm($('q').value).split(/\s+/).filter(Boolean),mx:n('max'),mmin:n('mmin'),a0:n('anoMin'),a1:n('anoMax'),meusm:$('meusm').checked,meus:$('meus').checked,foto:$('foto').checked};
 }
-const ehSt=(l,st)=>st==='ativos'?l.status!=='encerrado':st==='aberto'?l.status==='aberto'||l.status==='ao_vivo':!st||l.status===st;
 const noPt=l=>!PT.size||PT.has('uf:'+(l.uf||'?'))||PT.has('p:'+patio(l));
 const txtDe=l=>l._q??(l._q=norm([l.titulo,l.versao,l.grupo,l.local,l.uf,l.descricao,l.comitente,SITES[l.site]].join(' ')));
 /* menos = filtro que fica de fora, para contar as opções dele mesmo */
 function passa(l,menos){
   if(DIA&&(l.site+'|'+(l.data_leilao||'').slice(0,10))!==DIA)return false;
   if(GRP&&l.grupo!==GRP)return false;
+  if(NOVO&&(l.primeira_vez||'')<=NOVO)return false;
   if(PAUSA)return l.status!=='encerrado'||(!!DIA&&DIA.slice(-10)<=hoje());
-  if(menos!=='st'&&!ehSt(l,F.st))return false;
-  if(menos!=='site'&&F.site&&l.site!==F.site)return false;
-  if(menos!=='cond'&&F.cond&&l.condicao!==F.cond)return false;
+  for(const k in MULTI)if(menos!==k&&MS[k].size&&!MS[k].has(deL[k](l)))return false;
   if(menos!=='pt'&&!noPt(l))return false;
   const v=valor(l);if(F.mx&&v&&v>F.mx)return false;
   if(F.mmin!==null){const m=mp(l);if(m==null||m<F.mmin)return false}
-  if(F.a0&&(l.ano_mod||0)<F.a0)return false;if(F.a1&&(l.ano_mod||9999)>F.a1)return false;
+  if(menos!=='ano'){if(F.a0&&(l.ano_mod||0)<F.a0)return false;if(F.a1&&(l.ano_mod||9999)>F.a1)return false}
   if(menos!=='meusm'&&F.meusm&&!ehMeu(l))return false;if(menos!=='meus'&&F.meus&&!MEUS.has(chave(l)))return false;
   if(menos!=='foto'&&F.foto&&!(l.fotos||[]).length)return false;
   if(F.q.length){const t=txtDe(l);if(!F.q.every(w=>t.includes(w)))return false}
   return true;
 }
 function contaOpcoes(){
-  const c={st:{},cond:{},site:{}},n={meus:0,meusm:0,foto:0};
+  const n={meus:0,meusm:0,foto:0},ks=Object.keys(MULTI);ks.forEach(k=>CONT[k]={});
   for(const l of D){
-    if(passa(l,'st'))for(const o of $('st').options)if(ehSt(l,o.value))c.st[o.value]=(c.st[o.value]||0)+1;
-    if(passa(l,'cond')){c.cond['']=(c.cond['']||0)+1;c.cond[l.condicao]=(c.cond[l.condicao]||0)+1}
-    if(passa(l,'site')){c.site['']=(c.site['']||0)+1;c.site[l.site]=(c.site[l.site]||0)+1}
+    for(const k of ks)if(passa(l,k)){const v=deL[k](l);CONT[k][v]=(CONT[k][v]||0)+1}
     if(MEUS.has(chave(l))&&passa(l,'meus'))n.meus++;if(ehMeu(l)&&passa(l,'meusm'))n.meusm++;if((l.fotos||[]).length&&passa(l,'foto'))n.foto++;
   }
-  for(const k in c)for(const o of $(k).options){o.dataset.t=o.dataset.t||o.textContent;o.textContent=`${o.dataset.t} (${int(c[k][o.value]||0)})`}
+  ks.forEach(k=>{const xs=[...MS[k]],i=k==='ano'&&!xs.length&&(F.a0||F.a1);$('b-'+k).firstElementChild.textContent=i?(F.a0&&F.a1?`${F.a0} a ${F.a1}`:F.a0?`De ${F.a0}`:`Até ${F.a1}`):!xs.length?(k==='marca'||k==='st'||k==='cond'?'Todas':'Todos'):k==='st'&&mPadrao('st')?'Abertos e aguardando':(k==='ano'?xs.sort((a,b)=>b-a):xs).map(nomeM[k]).join(', ')});
+  if(POP==='ano')pintaAnos();else if(MULTI[POP])pintaMulti();
   for(const k in n)$('n-'+k).textContent=int(n[k]);
   $('n-fav').textContent=int(MEUS.size);$('topo-fav').setAttribute('aria-pressed',F.meus&&!DIA);
 }
-const nomeCampo={q:v=>`“${v}”`,site:v=>SITES[v],cond:v=>COND[v],max:v=>`Lance até ${brl(+v)}`,mmin:v=>`Margem de ${brl(+v)} ou mais`,anoMin:v=>`De ${v}`,anoMax:v=>`Até ${v}`,meusm:()=>'Meus modelos',meus:()=>'Favoritos',foto:()=>'Com foto',st:v=>({aberto:'Com lances abertos',aguardando:'Aguardando data',encerrado:'Encerrados','':'Todas as situações'}[v])};
+const nomeCampo={q:v=>`“${v}”`,max:v=>`Lance até ${brl(+v)}`,mmin:v=>`Margem de ${brl(+v)} ou mais`,anoMin:v=>`De ${v}`,anoMax:v=>`Até ${v}`,meusm:()=>'Meus modelos',meus:()=>'Favoritos',foto:()=>'Com foto'};
 function chipsAtivos(){
   const xs=[];
   CAMPOS.forEach(k=>{const v=$(k).value;if(k!=='ord'&&v!==(PADRAO[k]||''))xs.push([k,nomeCampo[k](v)])});
+  if(NOVO)xs.push(['novo',`Novos desde ${dmy(NOVO.slice(0,10)).slice(0,5)}, ${NOVO.slice(11)}`]);
+  Object.keys(MULTI).forEach(k=>{if(!mPadrao(k))xs.push([k,MS[k].size?junta([...MS[k]].map(nomeM[k]),2):'Todas as situações'])});
   LIGAS.forEach(k=>{if($(k).checked)xs.push([k,nomeCampo[k]()])});
   if(PT.size)xs.push(['pt',[...PT].map(x=>x.slice(x.indexOf(':')+1)).slice(0,2).join(', ')+(PT.size>2?` e mais ${PT.size-2}`:'')]);
   return xs;
@@ -724,17 +801,17 @@ function render(manterRol){
   CAMPOS.forEach(k=>pref(k,$(k).value));LIGAS.forEach(k=>pref(k,$(k).checked?1:''));
 }
 function mudou(){PAUSA=false;lim=40;render()}
-function limpar(){CAMPOS.forEach(k=>{if(k!=='ord')$(k).value=PADRAO[k]||''});LIGAS.forEach(k=>$(k).checked=false);PT.clear();pref('patios','[]');mudou()}
+function limpar(){NOVO='';CAMPOS.forEach(k=>{if(k!=='ord')$(k).value=PADRAO[k]||''});LIGAS.forEach(k=>$(k).checked=false);Object.keys(MULTI).forEach(k=>{MS[k]=new Set(PADM[k]||[]);guardaM(k)});PT.clear();pref('patios','[]');mudou()}
 function tira(k){
   if(k==='dia'){ir({t:'lotes'});return}
-  if(k==='pt'){PT.clear();pref('patios','[]')}else if(LIGAS.includes(k))$(k).checked=false;else $(k).value=PADRAO[k]||'';
+  if(k==='novo')NOVO='';else if(k==='pt'){PT.clear();pref('patios','[]')}else if(MULTI[k]){MS[k]=new Set(PADM[k]||[]);guardaM(k)}else if(LIGAS.includes(k))$(k).checked=false;else $(k).value=PADRAO[k]||'';
   mudou();
 }
 
 /* onde está o carro: a contagem segue todos os outros filtros */
 function montaPatios(){
   const g={};
-  D.forEach(l=>{if(l.status==='encerrado'&&F.st!=='encerrado'&&F.st!=='')return;const ok=passa(l,'pt')?1:0,uf=l.uf||'?';const u=g[uf]=g[uf]||{n:0,p:{}};u.n+=ok;const p=patio(l);if(p)u.p[p]=(u.p[p]||0)+ok});
+  D.forEach(l=>{if(l.status==='encerrado'&&MS.st.size&&!MS.st.has('encerrado'))return;const ok=passa(l,'pt')?1:0,uf=l.uf||'?';const u=g[uf]=g[uf]||{n:0,p:{}};u.n+=ok;const p=patio(l);if(p)u.p[p]=(u.p[p]||0)+ok});
   const q=norm($('pt-busca').value),abertos=new Set([...$('pt-lista').querySelectorAll('details[open]')].map(d=>d.dataset.uf));
   $('pt-lista').innerHTML=Object.keys(g).sort((a,b)=>g[b].n-g[a].n||a.localeCompare(b)).map(uf=>{
     const ps=Object.entries(g[uf].p).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).filter(([p])=>!q||norm(p+' '+uf).includes(q));
@@ -750,8 +827,46 @@ $('pt-lista').addEventListener('change',e=>{const c=e.target.closest('[data-pt]'
   pref('patios',JSON.stringify([...PT]));mudou()});
 $('pt-busca').addEventListener('input',montaPatios);
 $('pt-limpar').onclick=()=>{PT.clear();$('pt-busca').value='';pref('patios','[]');mudou()};
-function abreOnde(on){const p=$('p-onde');p.hidden=!on;$('onde').setAttribute('aria-expanded',on);if(on){const r=$('onde').getBoundingClientRect();p.style.left=r.right+14+'px';p.style.top=Math.max(12,Math.min(r.top-60,innerHeight-Math.min(560,innerHeight*.8)-12))+'px';$('pt-busca').focus()}}
-$('onde').onclick=e=>{e.stopPropagation();abreOnde($('p-onde').hidden)};
+/* janelinhas dos filtros */
+let POP='';
+function abrePop(k){
+  POP=k||'';const id=!k?'':k==='onde'?'p-onde':k==='ano'?'p-ano':'p-multi';
+  ['p-onde','p-ano','p-multi'].forEach(p=>$(p).hidden=p!==id);
+  document.querySelectorAll('.filtros .onde').forEach(b=>b.setAttribute('aria-expanded',b.dataset.pop===k));
+  if(!k)return;
+  if(k==='ano')pintaAnos();else if(k!=='onde'){$('pm-busca').value='';$('pm-t').textContent=MULTI[k];$('pm-lista').scrollTop=0;pintaMulti()}
+  const p=$(id),r=document.querySelector(`.onde[data-pop="${k}"]`).getBoundingClientRect(),f=$('filtros').getBoundingClientRect();
+  p.style.left=f.right+10+'px';p.style.top=Math.max(12,Math.min(r.top-60,innerHeight-p.offsetHeight-12))+'px';
+  const a=k==='onde'?$('pt-busca'):k==='marca'?$('pm-busca'):p.querySelector('.rol input,.rol button');if(a&&matchMedia('(hover:hover)').matches)a.focus({preventScroll:true});
+}
+const abreOnde=on=>abrePop(on?'onde':'');
+/* silhuetas simples, para reconhecer o tipo de longe */
+const SIL={SUV:'M3 12V7l3-1 3-4h12l4 4 3 1v5M9 6h15M15 2v4',Hatch:'M3 12V8l5-2 4-3h9l5 5v4M8 6h16M16 3v3','Sedã':'M2 12V8l6-2 4-3h7l4 3 5 1v5M8 6h15M15 3v3',Picape:'M2 12V7l5-1 3-4h6v5h12v5M7 6h9','Utilitário':'M3 12V8l4-2 3-4h18v10M7 7h7V2','Perua e minivan':'M2 12V8l6-2 4-3h13l3 5v4M8 6h18M15 3v3M21 3v3'};
+const sil=t=>SIL[t]?`<svg viewBox="0 0 30 15" aria-hidden="true"><path d="${SIL[t]}"/><path d="M11.500 12h7"/><circle cx="8" cy="12" r="2.300"/><circle cx="22" cy="12" r="2.300"/></svg>`:'';
+/* a logo aparece quando existe um arquivo com o nome da marca em docs/marcas */
+const LOGOS={},slug=m=>norm(m).replace(/[^a-z0-9]+/g,'-');
+const moeda=m=>LOGOS[slug(m)]?`<i class="lg"><img src="marcas/${LOGOS[slug(m)]}" alt=""></i>`:`<i aria-hidden="true">${esc(m.split(/[ -]/).length>1?m.split(/[ -]/).map(w=>w[0]).join('').toUpperCase().slice(0,2):m.length<4?m:m.slice(0,2))}</i>`;
+const opsM=k=>k==='st'?Object.keys(NST):k==='cond'?Object.keys(COND).filter(c=>D.some(l=>l.condicao===c)):k==='site'?Object.keys(SITES).filter(x=>D.some(l=>l.site===x)):k==='tipo'?TIPOS:[...new Set(D.filter(l=>l.status!=='encerrado'||MS.marca.has(deL.marca(l))).map(deL.marca))];
+function pintaMulti(){
+  const k=POP,c=CONT[k]||{},q=norm($('pm-busca').value.trim()),foco=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.mv:'';
+  $('pm-busca').hidden=k!=='marca';$('pm-limpar').hidden=!MS[k].size;$('pm-limpar').textContent=k==='marca'||k==='st'||k==='cond'?'Todas':'Todos';
+  const ops=opsM(k);
+  if(k==='marca'){ops.sort((a,b)=>(a==='Outras')-(b==='Outras')||(c[b]||0)-(c[a]||0)||a.localeCompare(b));
+    $('pm-lista').innerHTML=`<div class="marcas">${ops.filter(m=>!q||norm(m).includes(q)).map(m=>`<button class="mca ${c[m]?'':'zero'}" data-mv="${esc(m)}" aria-pressed="${MS.marca.has(m)}">${moeda(m)}${esc(m)}<small>${int(c[m]||0)}</small></button>`).join('')||'<p class="nota">Nenhuma marca com esse nome.</p>'}</div>`}
+  else $('pm-lista').innerHTML=ops.map(v=>`<label class="op ${c[v]?'':'zero'}"><input type="checkbox" data-mv="${esc(v)}" ${MS[k].has(v)?'checked':''}>${k==='tipo'?`<span class="op-t">${sil(v)}</span>`:''}${k==='cond'?condTag(v):esc(nomeM[k](v))}<span class="n">${int(c[v]||0)}</span></label>`).join('');
+  if(foco){const e=[...$('pm-lista').querySelectorAll('[data-mv]')].find(x=>x.dataset.mv===foco);if(e)e.focus({preventScroll:true})}
+}
+function pintaAnos(){
+  const c=CONT.ano||{},ys=Object.keys(c).map(Number).filter(y=>y>1900);MS.ano.forEach(y=>{if(!ys.includes(y))ys.push(y)});
+  $('pa-limpar').hidden=!(MS.ano.size||F.a0||F.a1);
+  $('anos').innerHTML=ys.sort((a,b)=>b-a).map(y=>`<button data-ano="${y}" aria-pressed="${MS.ano.has(y)}" title="${plural(c[y]||0,'lote','lotes')}">${y}</button>`).join('');
+}
+function marcaM(k,v){MS[k].has(v)?MS[k].delete(v):MS[k].add(v);guardaM(k);mudou()}
+$('pm-lista').addEventListener('change',e=>{if(e.target.dataset.mv)marcaM(POP,e.target.dataset.mv)});
+$('pm-busca').addEventListener('input',pintaMulti);
+$('pm-limpar').onclick=()=>{MS[POP]=new Set();guardaM(POP);mudou()};
+$('pa-limpar').onclick=()=>{MS.ano.clear();guardaM('ano');$('anoMin').value=$('anoMax').value='';mudou()};
+['anoMin','anoMax'].forEach(k=>$(k).addEventListener('input',()=>{if($(k).value&&MS.ano.size){MS.ano.clear();guardaM('ano')}}));
 
 /* escolha dos modelos */
 function abreModelos(){$('mod-in').value='';telhas();$('m-modelos').classList.add('on');$('mod-in').focus()}
@@ -776,7 +891,7 @@ $('m-modelos').onclick=e=>{if(e.target.id==='m-modelos')fechaModelos()};
 function abrir(l){
   atual=l;fotoK=0;const c=l.calc||{},m=l.mercado,w=quando(l.data_leilao),off=l.status==='encerrado',fm=FIPE_MINHA[chave(l)];
   const ficha=[['Ano',anoTxt(l)],['Km',l.km?Math.round(l.km).toLocaleString('pt-BR')+' km':''],['Pátio',l.local||l.uf],['Carro está em',longe(l)],['Endereço do lote',l.site==='palacio'&&!longe(l)?l.local_veiculo:''],['Condição',COND[l.condicao]||l.condicao_txt],['No site consta',l.condicao_txt&&norm(l.condicao_txt)!==norm(COND[l.condicao]||'')?l.condicao_txt:''],
-    ['Dano',l.dano],['Origem',l.tipo_perda],['Procedência',l.origem],['Itens danificados',l.avarias],['Checklist do leiloeiro',l.itens],['Funcionamento',l.func],['Chave',l.chave===true?'Sim':l.chave===false?'Não':''],['Câmbio',l.cambio],['Cor',l.cor],['Combustível',l.combustivel],['Vaga no pregão',l.vaga],['Já foi a leilão',l.anterior?`${l.anterior.data.split('-').reverse().slice(0,2).join('/')}: ${l.anterior.situacao||''}${l.anterior.valor?', '+brl(l.anterior.valor):''}`:''],['Comitente',l.comitente],['Lances dados',(String(l.lance_tipo||'').match(/\((\d+)\)/)||[])[1]],
+    ['Dano',l.dano],['Origem',l.tipo_perda],['Procedência',l.origem],['Itens danificados',l.avarias],['Checklist do leiloeiro',l.itens],['Funcionamento',l.func],['Chave',l.chave===true?'Sim':l.chave===false?'Não':''],['Câmbio',l.cambio],['Cor',l.cor],['Combustível',l.combustivel],['Vaga no leilão',l.vaga],['Já foi a leilão',l.anterior?`${l.anterior.data.split('-').reverse().slice(0,2).join('/')}: ${l.anterior.situacao||''}${l.anterior.valor?', '+brl(l.anterior.valor):''}`:''],['Comitente',l.comitente],['Lances dados',(String(l.lance_tipo||'').match(/\((\d+)\)/)||[])[1]],
     ['FIPE',fm?`${brl(fm)} (ajustada por você)`:l.fipe?`${brl(l.fipe)} (${l.fipe_tipo==='leiloeiro'?'informada pelo leiloeiro':l.fipe_tipo==='exata'?'versão exata':'aproximada'})`:''],
     ['FIPE do leiloeiro',fm&&l.valor_ref?brl(l.valor_ref):'']].filter(x=>x[1]);
   const largos=new Set(['Checklist do leiloeiro','Itens danificados','Endereço do lote','No site consta']);
@@ -811,11 +926,11 @@ function abrir(l){
          ${l.descricao?`<p>${esc(l.descricao)}</p>`:''}${l.taxas?`<p><b>Taxas e condições:</b> ${esc(l.taxas)}</p>`:''}
          ${l.fipe_desc?`<p><b>FIPE usada:</b> ${esc(l.fipe_desc)}</p>`:''}${c.lance_provavel_fonte?`<p><b>Lance provável:</b> ${esc(c.lance_provavel_fonte)}</p>`:''}
          ${(l.historico_lance||[]).length>1?`<p><b>Lances vistos:</b> ${l.historico_lance.map(h=>`${h[0].slice(8,10)}/${h[0].slice(5,7)} ${h[0].slice(11,16)}, ${brl(h[1])}`).join('; ')}</p>`:''}
-         <p>No Olho no Lote desde ${esc((l.primeira_vez||'').split(' ')[0].split('-').reverse().join('/'))}.</p></details></section>
-       <section data-p="parec"><h3>Fechamentos parecidos</h3>${parec}${l.grupo?`<p style="margin:12px 0 0"><a class="b" href="#mercado?m=${encodeURIComponent(l.grupo)}">Ver o mercado do ${esc(modeloDe(l.grupo))}</a></p>`:''}</section>
+         ${l.primeira_vez?`<p>No Olho no Lote desde ${esc(l.primeira_vez.split(' ')[0].split('-').reverse().join('/'))}.</p>`:''}</details></section>
+       <section data-p="parec"><h3>Fechamentos parecidos</h3>${parec}${l.grupo?`<p style="margin:12px 0 0"><a class="b" href="#historico?m=${encodeURIComponent(l.grupo)}">Ver o histórico do ${esc(modeloDe(l.grupo))}</a></p>`:''}</section>
      </div>
      <div class="g-dir">
-       <section data-p="conta">${c.custo_total?`<div class="regua" id="regua"></div><h3 style="margin-top:22px">Quanto pagar</h3><div class="conta" id="conta"></div>`:'<p class="nota">Sem lance nem FIPE para montar a conta deste lote.</p>'}
+       <section data-p="conta">${c.custo_total?`<div class="regua" id="regua"></div><h3 style="margin-top:22px">Quanto pagar</h3><div class="conta" id="conta"></div>`:l._so?`<p class="nota">Este carro fechou por <b>${brl(l.lance)}</b>, ${Math.round(100*l.lance/l.fipe)}% da FIPE. A página dele já saiu do painel, mas o link do leiloeiro continua no botão acima.</p>`:'<p class="nota">Sem lance nem FIPE para montar a conta deste lote.</p>'}
        ${META.bot&&!off?`<div style="margin-top:14px"><h3>Preço-alvo</h3><p class="nota" style="margin-bottom:8px">Aviso no Telegram quando o lance passar desse valor, e lembrete antes do leilão se ainda estiver abaixo.</p>
          <div style="display:flex;gap:8px"><input type="number" id="alvo" step="500" value="${Math.round((c.lance_provavel||(valor(l)||0)*1.3)/500)*500}" aria-label="Preço-alvo em reais" style="max-width:180px"><a class="b" id="alvo-go" target="_blank" rel="noopener">Criar alerta</a></div></div>`
          :(!META.bot&&!off?`<p class="nota" style="margin-top:12px">Seguir lote e preço-alvo no Telegram ficam disponíveis quando o bot do Olho no Lote for ligado.</p>`:'')}</section>
@@ -882,16 +997,16 @@ function desenhaOlho(xs){
   RISCOS=c.map((x,i)=>({a:-Math.PI/2+2*Math.PI*(i+.5)/n,r:RI+8+(RE-RI-8)*Math.min(1.08,x.p/x.f),d:x}));
   const P=(a,r)=>`${(OX+r*Math.cos(a)).toFixed(1)} ${(OY+r*Math.sin(a)).toFixed(1)}`,pc=s.pct!=null?Math.round(s.pct):null;
   const cs=['sem_sinistro','pequena_monta','media_monta'].filter(k=>c.some(x=>x.c===k)),ou=c.some(x=>!CORC[x.c]);
-  $('olho').innerHTML=`<svg viewBox="0 0 760 600" role="img" aria-label="${pc!=null?`Mediana de fechamento em ${pc}% da FIPE, com ${n} carros`:'Sem fechamentos com FIPE'}">
+  $('olho').innerHTML=`<svg viewBox="0 0 760 600" tabindex="0" role="application" aria-label="${pc!=null?`Mediana de fechamento em ${pc}% da FIPE, com ${n} carros. Use as setas para escolher um carro e Enter para abrir`:'Sem fechamentos com FIPE'}">
     <path d="M8 300Q380 -272 752 300Q380 872 8 300Z" fill="var(--sup)" stroke="var(--linha2)" stroke-width="2"/>
-    <g class="iris"><circle cx="${OX}" cy="${OY}" r="${RE}" fill="none" stroke="var(--acao)" stroke-width="2.5"/>
+    <g class="iris" style="cursor:pointer"><circle cx="${OX}" cy="${OY}" r="${RE}" fill="none" stroke="var(--acao)" stroke-width="2.5"/>
       <g stroke-linecap="round" stroke-width="${la.toFixed(2)}">${RISCOS.map(k=>`<path d="M${P(k.a,RI+8)}L${P(k.a,k.r)}" stroke="${CORC[k.d.c]||'var(--c4)'}"/>`).join('')}</g>
       <path id="o-mira" stroke="var(--tx)" stroke-width="${(la+3).toFixed(1)}" stroke-linecap="round" visibility="hidden"/>
       <circle cx="${OX}" cy="${OY}" r="${RI-6}" fill="var(--topo-bg)" stroke="var(--linha2)"/><circle cx="${OX+50}" cy="${OY-58}" r="9" fill="var(--topo-t)" opacity=".9"/>
       <text x="${OX}" y="${OY+17}" text-anchor="middle" style="fill:#fff;font-size:${pc!=null?58:22}px;font-weight:650;letter-spacing:-.05em">${pc!=null?pc+'%':'sem dados'}</text>
       <text x="${OX}" y="${OY+44}" text-anchor="middle" style="fill:var(--topo-m);font-size:17px;font-family:var(--f)">da FIPE</text></g></svg>
     <div class="leg">${cs.map(k=>`<span><i style="background:${CORC[k]}"></i>${COND[k]}</span>`).join('')}${ou?'<span><i style="background:var(--c4)"></i>Outros</span>':''}<span><i style="background:none;border:2px solid var(--acao)"></i>Anel: 100% da FIPE</span></div>
-    <p class="nota" style="text-align:center">Cada risco é um carro que fechou${xs.filter(x=>x.f).length>n?` (os ${n} mais recentes)`:''}. Quanto mais curto, maior o desconto.</p>`;
+    <div class="o-carro" id="o-carro" aria-live="polite"><p class="nota">Quanto mais curto o risco, maior o desconto${xs.filter(x=>x.f).length>n?`. Aqui estão os ${n} mais recentes`:''}.</p></div>`;OK=-1;
 }
 function olha(g,semPiscar){
   OG=g;const xs=MK.f.filter(x=>x.q&&(!g||x.g===g)),s=resumo(xs),ab=D.filter(l=>l.status!=='encerrado'&&(!g||l.grupo===g)),nome=esc(g?modeloDe(g):'');
@@ -900,29 +1015,53 @@ function olha(g,semPiscar){
   $('diz').innerHTML=!g?`<p>Metade dos carros fecha entre <b>${Math.round(s.r25)}% e ${Math.round(s.r75)}% da FIPE</b>. O número no centro do olho é a mediana de ${int(s.r.length)} fechamentos.</p>`
     :(s.n>=5?`<p>Metade dos <b>${nome}</b> fecha entre <b>${mil(s.p25)} e ${mil(s.p75)}</b>. ${s.pct!=null?`A mediana é ${Math.round(s.pct)}% da FIPE, em ${plural(s.n,'carro','carros')}.`:''}</p>`
       :s.n?`<p>Só ${plural(s.n,'fechamento','fechamentos')} de <b>${nome}</b> até agora${s.md?`, com mediana de ${brl(s.md)}`:''}. Ainda é pouco para confiar.</p>`:`<p>Ainda não vimos <b>${nome}</b> fechar.</p>`)
-      +`<div class="acoes">${ab.length?`<button class="b pri" data-vermod="${esc(g)}">Ver ${plural(ab.length,'aberto','abertos')}</button>`:''}${s.n?`<a class="b" href="#mercado?m=${encodeURIComponent(g)}">Abrir o mercado dele</a>`:''}</div>`;
+      +`<div class="acoes">${ab.length?`<button class="b pri" data-vermod="${esc(g)}">Ver ${plural(ab.length,'aberto','abertos')}</button>`:''}${s.n?`<a class="b" href="#historico?m=${encodeURIComponent(g)}">Ver o histórico dele</a>`:''}</div>`;
   $('rapidos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.olha===g));
 }
-const barras=ls=>`<div class="duo">${ls.map(([t,v,k])=>`<div><span>${esc(t)}</span><i><u style="width:${Math.min(100,v).toFixed(0)}%;--k:${k||'var(--acao)'}"></u></i><span>${Math.round(v)}%</span></div>`).join('')}</div>`;
+const dezena=n=>`<div class="dezena" aria-hidden="true">${Array.from({length:10},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
 function sacadas(){
-  const q=MK.f.filter(x=>x.q),pf=xs=>med(xs.filter(x=>x.f).map(x=>100*x.p/x.f)),out=[],cf=q.filter(x=>x.f),pc=por(cf,x=>x.c),ss=pc.sem_sinistro||[],mm=pc.media_monta||[];
-  if(ss.length>=20&&mm.length>=20){const a=pf(ss),b=pf(mm),d=Math.round(a)-Math.round(b);if(d>0)out.push([`${d} pontos a menos`,`É quanto a <b>média monta</b> derruba o preço frente a um carro sem sinistro.`,barras([['Sem sinistro',a,CORC.sem_sinistro],['Média monta',b,CORC.media_monta]]),'#mercado'])}
-  const gs=por(ss,x=>x.g),ms=Object.keys(gs).filter(k=>gs[k].length>=6).map(k=>({k,v:pf(gs[k]),n:gs[k].length})).sort((a,b)=>a.v-b.v);
-  if(ms.length>=4){const a=ms[0],z=ms[ms.length-1];
-    out.push([modeloDe(a.k),`É o que mais perde valor no leilão entre os sem sinistro: <b>${Math.round(a.v)}% da FIPE</b> em ${plural(a.n,'carro','carros')}.`,barras([[modeloDe(a.k),a.v],['Todos',pf(ss),'var(--c4)']]),'#mercado?m='+encodeURIComponent(a.k)]);
-    out.push([modeloDe(z.k),`É o que mais segura preço: fecha em <b>${Math.round(z.v)}% da FIPE</b>, contando ${plural(z.n,'carro','carros')} sem sinistro.`,barras([[modeloDe(z.k),z.v],['Todos',pf(ss),'var(--c4)']]),'#mercado?m='+encodeURIComponent(z.k)])}
+  const q=MK.f.filter(x=>x.q),cf=q.filter(x=>x.f),pf=xs=>med(xs.map(x=>100*x.p/x.f)),pc=por(cf,x=>x.c),ss=pc.sem_sinistro||[],mm=pc.media_monta||[],out=[];
+  if(cf.length>50){const n=Math.round(10*cf.filter(x=>x.p<x.f/2).length/cf.length);if(n>=5)out.push([`${n} em cada 10`,'carros fecham por <b>menos da metade da FIPE</b>. É o preço antes das taxas e da reforma.',dezena(n)])}
+  if(ss.length>=20&&mm.length>=20){const a=pf(ss)*500,b=pf(mm)*500;if(a-b>500)out.push([`${mil(Math.round((a-b)/500)*500)} a menos`,`é quanto a <b>média monta</b> derruba o preço de um carro de R$ 50 mil na FIPE.`,
+    `<div class="duo">${[['Sem sinistro',a,CORC.sem_sinistro],['Média monta',b,CORC.media_monta]].map(([t,v,k])=>`<div style="grid-template-columns:96px 1fr 84px"><span>${t}</span><i><u style="width:${(v/500).toFixed(0)}%;--k:${k}"></u></i><span>${mil(v)}</span></div>`).join('')}</div>`])}
   const vd=q.filter(ehVenda).length,cd=q.filter(ehCondic).length;
-  if(cd+vd>50){const p=100*cd/(cd+vd);out.push([`${Math.round(p)}% em espera`,'Dos lances finais com situação informada, tantos ainda <b>dependiam do dono do carro</b>. Dar o maior lance nem sempre leva.',barras([['Em aprovação',p,'var(--c2)'],['Venda certa',100-p,'var(--c1)']]),'#mercado'])}
-  const hs=Object.entries(por(ss,x=>x.l)).filter(([,v])=>v.length>=30).map(([k,v])=>[SITES[k],pf(v)]).sort((a,b)=>a[1]-b[1]);
-  if(hs.length>=2)out.push([hs[0][0],`Tem os sem sinistro mais baratos: mediana de <b>${Math.round(hs[0][1])}% da FIPE</b>, contra ${Math.round(hs[hs.length-1][1])}% na ${hs[hs.length-1][0]}.`,barras(hs.slice(0,4)),'#mercado']);
-  const b=D.filter(l=>l.status!=='encerrado'&&l.mercado&&l.mercado.suficiente&&!soCondic(l)&&l.lance&&l.lance<l.mercado.mediana*.6&&ehMeu(l)).length;
-  if(b)out.push([plural(b,'carro','carros'),'Dos <b>seus modelos</b>, com lance de agora abaixo de 60% do que parecidos costumam fechar. O lance ainda sobe até o fim.','','#lotes?meus=1']);
+  if(cd+vd>50){const n=Math.round(10*cd/(cd+vd));out.push([`${n} em cada 10`,'maiores lances ainda <b>dependem do dono do carro aceitar</b>, nos sites que informam o resultado. Ganhar a disputa nem sempre é levar.',dezena(n)])}
   return out;
 }
+/* onde estão os carros de um leilão */
+const lugar=l=>(patio(l)||l.uf||'').replace(/ I+\//,'/');
+function lugares(ls,n){const c={};ls.forEach(l=>{const p=lugar(l);if(p)c[p]=(c[p]||0)+1});const k=Object.keys(c).sort((a,b)=>c[b]-c[a]);return k.length?k.slice(0,n).join(', ')+(k.length>n?` e mais ${plural(k.length-n,'lugar','lugares')}`:''):''}
+/* o que mudou desde a última visita */
+let ANTES='';
+(()=>{const t=Date.now(),v=+pref('visita')||0;if(v&&t-v>18e5)pref('antes',v);const a=+pref('antes');if(a)ANTES=new Date(a).toLocaleString('sv-SE',{timeZone:'America/Sao_Paulo'}).slice(0,16);const m=()=>{if(!document.hidden)pref('visita',Date.now())};m();setInterval(m,6e4)})();
+function novidades(){
+  const el=$('novi');if(!ANTES){el.hidden=true;return}
+  const at=D.filter(l=>l.status!=='encerrado'),nv=at.filter(l=>(l.primeira_vez||'')>ANTES),me=nv.filter(ehMeu),fv=D.filter(l=>MEUS.has(chave(l))&&(l.historico_lance||[]).some(h=>h[0]>ANTES));
+  const xs=[nv.length&&['nv',plural(nv.length,'carro novo','carros novos')],me.length&&['me',plural(me.length,'novo dos seus modelos','novos dos seus modelos')],fv.length&&['fv',plural(fv.length,'favorito com lance novo','favoritos com lance novo')]].filter(Boolean);
+  el.hidden=!xs.length;if(xs.length)el.innerHTML=`<span>Desde a sua última visita, ${ANTES.slice(0,10)===hoje()?'hoje':dmy(ANTES.slice(0,10)).slice(0,5)} às ${ANTES.slice(11)}:</span>`+xs.map(([k,t])=>`<button data-novi="${k}"><b>${t.split(' ')[0]}</b> ${t.split(' ').slice(1).join(' ')}</button>`).join('');
+}
+/* leva para Lotes com só este filtro ligado */
+function soFiltro(o,liga,ord,novo){
+  NOVO=novo||'';  CAMPOS.forEach(k=>{if(k!=='ord')$(k).value=''});LIGAS.forEach(k=>$(k).checked=k===liga);Object.keys(MULTI).forEach(k=>{MS[k]=new Set(o[k]||PADM[k]||[]);guardaM(k)});PT.clear();pref('patios','[]');if(ord)$('ord').value=ord;
+  ir({t:'lotes'});mudou();
+}
+const noviVai=k=>k==='fv'?soFiltro({st:Object.keys(NST)},'meus'):soFiltro({},k==='me'?'meusm':'','novo',ANTES);
+/* modelos com foto de um lote real, e marcas */
+let VT=pref('vt')||'';
+function vitrine(){
+  const at=D.filter(l=>l.status!=='encerrado'&&l.grupo&&l.tipo),pt=por(at,l=>l.tipo),ts=TIPOS.filter(t=>pt[t]);if(!pt[VT])VT=ts[0]||'';
+  $('vt-tipos').innerHTML=ts.map(t=>`<button data-vt="${esc(t)}" aria-pressed="${t===VT}">${sil(t)}${esc(t)}</button>`).join('');
+  const g=por(pt[VT]||[],l=>l.grupo),mk=por(MK.f.filter(x=>x.q),x=>x.g),nota=l=>(l.condicao==='sem_sinistro'?0:l.condicao==='pequena_monta'?4:9)+(l.alertas||[]).length*5-(l.ano_mod||2000)/100;
+  $('vtr').innerHTML=Object.keys(g).sort((a,b)=>g[b].length-g[a].length).slice(0,12).map(k=>{const f=g[k].filter(l=>(l.fotos||[]).length).sort((a,b)=>nota(a)-nota(b))[0],m=mk[k]&&mk[k].length>=3?med(mk[k].map(x=>x.p)):null;
+    return `<button class="vm" data-vermod="${esc(k)}">${f?`<img src="${esc(f.fotos[0])}" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="this.remove()">`:''}<span><small>${esc(marcaDe(k))}</small><b>${esc(modeloDe(k))}</b><small>${plural(g[k].length,'aberto','abertos')}</small>${m?`<small>Fecha perto de ${mil(Math.round(m/500)*500)}</small>`:''}</span></button>`}).join('');
+  $('vtr').scrollLeft=0;
+}
+function marcasInicio(){const c={};D.forEach(l=>{if(l.status!=='encerrado'&&l.grupo){const m=marcaDe(l.grupo);c[m]=(c[m]||0)+1}});
+  $('marcas').innerHTML=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,18).map(m=>`<button class="mca" data-soma="${esc(m)}">${moeda(m)}${esc(m)}<small>${plural(c[m],'aberto','abertos')}</small></button>`).join('')}
 const falta=d=>{const m=Math.round((d-new Date())/6e4);return m<60?`${m} min`:m<1440?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`:plural(Math.round(m/1440),'dia','dias')};
 function proximos(){
-  const g={};D.forEach(l=>{if(l.status==='encerrado'||!l.data_leilao||l.data_leilao.endsWith('00:00'))return;const k=l.site+'|'+l.data_leilao.slice(0,10),t=new Date(l.data_leilao.replace(' ','T')+':00-03:00');if(t<new Date())return;const o=g[k]=g[k]||{k,t,n:0};o.n++;if(t<o.t)o.t=t});
-  return Object.values(g).sort((a,b)=>a.t-b.t);
+  const g={},ja={};D.forEach(l=>{if(!l.data_leilao||l.data_leilao.endsWith('00:00'))return;const k=l.site+'|'+l.data_leilao.slice(0,10),t=new Date(l.data_leilao.replace(' ','T')+':00-03:00');if(t<new Date()){if(new Date()-t<108e5)ja[k]=1;return}if(l.status==='encerrado')return;const o=g[k]=g[k]||{k,t,n:0,ls:[]};o.n++;o.ls.push(l);if(t<o.t)o.t=t});
+  return Object.values(g).map(o=>({...o,ja:ja[o.k]})).sort((a,b)=>a.t-b.t);
 }
 function renderInicio(){
   if(!MK){carregaMK().then(()=>{if(TAB==='inicio')renderInicio()}).catch(()=>{$('diz').innerHTML='<p>Os fechamentos não carregaram. Recarregue a página.</p>'});return}
@@ -930,9 +1069,10 @@ function renderInicio(){
   const top=Object.keys(cont).sort((a,b)=>cont[b].length-cont[a].length),meusG=top.filter(temMod);
   $('rapidos').innerHTML=[['','Todos'],...[...new Set([...meusG,...top])].slice(0,6).map(g=>[g,modeloDe(g)])].map(([g,t])=>`<button data-olha="${esc(g)}">${esc(t)}</button>`).join('');
   olha(OG,true);
-  $('faixa').innerHTML=`<div><b>${int(at.length)}</b>carros abertos agora</div><div><b>${int(q.length)}</b>valores finais lidos</div><div><b>${ud===hoje()?'Hoje':dmy(ud).slice(0,5)}: ${int(nd.length)}</b>fecharam, somando R$ ${(nd.reduce((a,x)=>a+x.p,0)/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} milhões</div><div><b>${pr[0]?falta(pr[0].t):'—'}</b>${pr[0]?`para o próximo pregão: ${SITES[pr[0].k.split('|')[0]]}`:'sem pregão marcado'}</div>`;
-  $('sacs').innerHTML=sacadas().map(([a,b,v,h])=>`<a class="sac" href="${h}"><b>${esc(a)}</b><p>${b}</p>${v}</a>`).join('');
-  $('prox').innerHTML=pr.slice(0,5).map(p=>{const[s,d]=p.k.split('|');return `<button data-verdia="${p.k}"><small>${SITES[s]}</small><b>em ${falta(p.t)}</b><small>${p.t.toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}</small><small>${plural(p.n,'carro','carros')}</small></button>`}).join('')||'<p class="nota">Nenhum pregão com horário marcado.</p>';
+  $('faixa').innerHTML=`<div><b>${int(at.length)}</b>carros abertos agora</div><div><b>${int(q.length)}</b>valores finais lidos</div><div><b>${ud===hoje()?'Hoje':dmy(ud).slice(0,5)}: ${int(nd.length)}</b>fecharam, somando R$ ${(nd.reduce((a,x)=>a+x.p,0)/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} milhões</div><div><b>${pr[0]?(pr[0].ja?'Agora':falta(pr[0].t)):'—'}</b>${pr[0]?`${pr[0].ja?'tem leilão acontecendo':'para o próximo leilão'}: ${SITES[pr[0].k.split('|')[0]]}`:'sem leilão marcado'}</div>`;
+  novidades();vitrine();marcasInicio();
+  $('sacs').innerHTML=sacadas().map(([a,b,v])=>`<a class="sac" href="#historico"><b>${esc(a)}</b><p>${b}</p>${v}</a>`).join('');
+  $('prox').innerHTML=pr.slice(0,5).map(p=>{const[s,d]=p.k.split('|');return `<button data-verdia="${p.k}"><small>${SITES[s]}</small><b>${p.ja?'acontecendo agora':'em '+falta(p.t)}</b><small>${p.ja?'próximo lote ':''}${p.t.toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}</small><small>${plural(p.n,'carro','carros')} em ${esc(lugares(p.ls,2))||'local a confirmar'}</small></button>`}).join('')||'<p class="nota">Nenhum leilão com horário marcado.</p>';
   const firme=l=>l.mercado&&l.mercado.suficiente&&(l.mercado.lista||[]).filter(x=>x.situacao==='Vendido').length>=2&&!(l.alertas||[]).length&&(l.calc||{}).margem_provavel>1500&&(l.fotos||[]).length&&!jaPassou(l);
   let vs=at.filter(firme).sort((a,b)=>b.calc.margem_provavel-a.calc.margem_provavel);const mv=vs.filter(ehMeu);if(mv.length>=4){vs=mv;$('vit-t').textContent='Dos seus modelos, vale abrir primeiro'}
   $('vit').innerHTML=vs.slice(0,4).map(l=>`<button class="vc" data-l="${esc(chave(l))}"><img src="${esc(l.fotos[0])}" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="this.style.visibility='hidden'"><div><strong>${esc(l.titulo)} ${l.ano_mod||''}</strong><small>${SITES[l.site]}, ${esc(quando(l.data_leilao).txt)}</small><small>${labLance(l)}: ${brl(valor(l))}</small>${regua(l)}<small>Deve fechar perto de ${mil(l.calc.lance_provavel)}</small>${etiqueta(l)}</div></button>`).join('')||'<p class="nota">Nenhum lote com base suficiente agora.</p>';
@@ -945,14 +1085,34 @@ function sugere(){
 }
 $('hq').addEventListener('input',sugere);$('hq').addEventListener('focus',sugere);
 $('hq').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('sug').querySelector('[data-olha]');if(b)b.click()}if(e.key==='Escape')$('sug').hidden=true});
-$('olho').addEventListener('pointermove',e=>{
-  const sv=e.target.closest('svg'),m=$('o-mira');if(!sv||!RISCOS.length)return;const b=sv.getBoundingClientRect(),k=760/b.width,x=(e.clientX-b.left)*k-OX,y=(e.clientY-b.top)*k-OY,r=Math.hypot(x,y);
-  if(r<RI||r>RE+14){m.setAttribute('visibility','hidden');$('dica').hidden=true;return}
-  let a=Math.atan2(y,x)+Math.PI/2;if(a<0)a+=2*Math.PI;const z=RISCOS[Math.min(RISCOS.length-1,Math.floor(a/(2*Math.PI)*RISCOS.length))],v=z.d;
-  m.setAttribute('d',`M${OX+(RI+8)*Math.cos(z.a)} ${OY+(RI+8)*Math.sin(z.a)}L${OX+z.r*Math.cos(z.a)} ${OY+z.r*Math.sin(z.a)}`);m.setAttribute('visibility','visible');
-  dica(`${brl(v.p)}, ${Math.round(100*v.p/v.f)}% da FIPE`,`${v.t} ${v.a||''}. ${COND[v.c]||''}. ${SITES[v.l]}, ${dmy(v.d)}.`,e)});
-$('olho').addEventListener('pointerleave',()=>{$('dica').hidden=true;if($('o-mira'))$('o-mira').setAttribute('visibility','hidden')});
-setInterval(()=>{if(TAB==='inicio'&&MK&&!document.hidden){const p=proximos()[0];if(p&&$('faixa').lastElementChild)$('faixa').lastElementChild.firstElementChild.textContent=falta(p.t)}},3e4);
+let OK=-1,PURL=null;
+/* o carro do risco: o lote do painel ou, se ele já saiu, uma ficha com o que sabemos do fechamento */
+function loteDe(v){
+  if(!PURL){PURL=new Map();D.forEach(l=>PURL.set(l.url,l))}
+  let l=PURL.get(v.u);if(l)return l;
+  l={site:v.l,id:'h'+[...v.u].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7).toString(36),url:v.u,titulo:v.t,versao:v.v,grupo:v.g,ano_mod:v.a,km:v.k,condicao:v.c,fipe:v.f,lance:v.p,lance_tipo:'Martelo',status:'encerrado',status_txt:`${v.s||'Encerrado'}, ${dmy(v.d)}`,data_leilao:v.d+' 00:00',fotos:[],_so:1};
+  PURL.set(v.u,l);PORK.set(chave(l),l);return l;
+}
+const txtRisco=v=>[`${brl(v.p)}, ${Math.round(100*v.p/v.f)}% da FIPE`,`${v.t} ${v.a||''}. ${COND[v.c]||''}. ${SITES[v.l]}, ${dmy(v.d)}.`];
+function mira(i){
+  OK=i;const m=$('o-mira');if(!m)return;if(i<0){m.setAttribute('visibility','hidden');return}
+  const z=RISCOS[i];m.setAttribute('d',`M${OX+(RI+8)*Math.cos(z.a)} ${OY+(RI+8)*Math.sin(z.a)}L${OX+z.r*Math.cos(z.a)} ${OY+z.r*Math.sin(z.a)}`);m.setAttribute('visibility','visible');
+}
+function riscoEm(e){
+  const sv=e.target.closest('svg');if(!sv||!RISCOS.length)return -1;const b=sv.getBoundingClientRect(),k=760/b.width,x=(e.clientX-b.left)*k-OX,y=(e.clientY-b.top)*k-OY,r=Math.hypot(x,y);
+  if(r<RI||r>RE+14)return -1;let a=Math.atan2(y,x)+Math.PI/2;if(a<0)a+=2*Math.PI;return Math.min(RISCOS.length-1,Math.floor(a/(2*Math.PI)*RISCOS.length));
+}
+const abreRisco=i=>ir({...leEnd(),l:chave(loteDe(RISCOS[i].d))});
+function cartaoRisco(i){const v=RISCOS[i].d;$('o-carro').innerHTML=`<button class="b" data-l="${esc(chave(loteDe(v)))}"><span><b>${esc(v.t)} ${v.a||''}</b>, ${brl(v.p)}</span> <span class="nota">Abrir</span></button>`}
+$('olho').addEventListener('pointermove',e=>{const i=riscoEm(e);mira(i);if(i<0){$('dica').hidden=true;return}if(e.pointerType==='mouse')dica(...txtRisco(RISCOS[i].d),e);else cartaoRisco(i)});
+$('olho').addEventListener('pointerleave',e=>{$('dica').hidden=true;if(e.pointerType==='mouse')mira(-1)});
+let TOQUE='mouse';$('olho').addEventListener('pointerdown',e=>{TOQUE=e.pointerType;$('olho').classList.remove('tecla')});
+/* mouse abre direto; no dedo o risco é fino, então o primeiro toque mostra qual é o carro */
+$('olho').addEventListener('click',e=>{const i=riscoEm(e);if(i<0)return;$('dica').hidden=true;if(TOQUE==='mouse')abreRisco(i);else{mira(i);cartaoRisco(i)}});
+$('olho').addEventListener('keydown',e=>{if(e.target.tagName!=='svg'||!RISCOS.length)return;$('olho').classList.add('tecla');const n=RISCOS.length;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const i=(Math.max(OK,-1)+(e.key==='ArrowRight'?1:-1)+n)%n;mira(i);cartaoRisco(i)}
+  if(e.key==='Enter'&&OK>=0)abreRisco(OK)});
+setInterval(()=>{if(TAB==='inicio'&&MK&&!document.hidden){const p=proximos()[0];if(p&&$('faixa').lastElementChild)$('faixa').lastElementChild.firstElementChild.textContent=p.ja?'Agora':falta(p.t)}},3e4);
 $('tema').onclick=()=>{const t=document.documentElement.dataset.tema==='claro'?'escuro':'claro';document.documentElement.dataset.tema=t;pref('tema',t)};
 
 /* ===== agenda: calendário + blocos ===== */
@@ -978,7 +1138,7 @@ function renderAgenda(){
   $('dias').innerHTML=ks.length?ks.map(k=>{const[s,d]=k.split('|'),ls=g[k],ini=ls.map(l=>l.data_leilao).filter(x=>!x.endsWith('00:00')).sort()[0];
     const top=[...ls].sort((a,b)=>(mp(b)??-1e9)-(mp(a)??-1e9)).slice(0,4);
     return `<div class="dia"><div class="d"><b>${dmy(d).slice(0,5)}</b><span>${SITES[s]}</span></div>
-      <div class="nota">${new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'})}${ini?`, a partir das ${ini.slice(11,16)}`:''}. ${plural(ls.length,'carro','carros')}.</div>
+      <div class="nota">${new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'})}${ini?`, a partir das ${ini.slice(11,16)}`:''}. ${plural(ls.length,'carro','carros')}${lugares(ls,2)?` em ${esc(lugares(ls,2))}`:''}.</div>
       <ul>${top.map(l=>`<li><button data-l="${esc(chave(l))}"><span>${esc(l.titulo)} ${l.ano_mod||''}</span><span>${mp(l)!=null?mil(mp(l))+' de margem':brl(valor(l))}</span></button></li>`).join('')}</ul>
       <div class="acoes"><button class="b" data-verdia="${k}">Ver ${plural(ls.length,'carro','carros')}</button>${META.bot?`<a class="b" href="${tg(`d_${COD[s]}_${d.replace(/-/g,'')}`)}" target="_blank" rel="noopener">Seguir o dia</a>`:''}</div></div>`}).join('')
     :'<div class="vazio">Nenhum leilão com data marcada.</div>';
@@ -999,20 +1159,19 @@ const mModelo=g=>{const q=norm($('mq').value).split(/\s+/).filter(Boolean),t=nor
 const por=(xs,f)=>{const o={};xs.forEach(x=>{const k=f(x);(o[k]=o[k]||[]).push(x)});return o};
 const dicaAttr=(t,s)=>`data-dica="${esc(t)}" data-dica2="${esc(s)}"`;
 
-/* faixa central e mediana, em % da FIPE: mesma escala para comparar linhas */
-function graficoFaixas(linhas,W){
-  linhas=linhas.filter(r=>r.s.r.length>=3);
+/* quanto se paga, em reais: a barra cheia é a FIPE, a parte colorida é o que sai do bolso */
+let FB=+pref('fb')||50000;
+function graficoPrecos(linhas,base){
+  linhas=linhas.filter(r=>r.s.r.length>=3).sort((a,b)=>a.s.pct-b.s.pct);
   if(!linhas.length)return '<p class="nota">Ainda não há pelo menos 3 fechamentos com FIPE em cada grupo.</p>';
-  const L=Math.min(150,W*.36),R=16,T=22,A=42,H=T+A*linhas.length+4,mx=Math.max(60,Math.ceil((Math.max(...linhas.map(r=>r.s.r75))+6)/20)*20),x=v=>L+(W-L-R)*v/mx;
-  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mediana e faixa central em percentual da FIPE">`;
-  for(let v=0;v<=mx;v+=20)s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${T-6}" y2="${H}" stroke="var(--linha)"/><text x="${x(v)}" y="11" text-anchor="middle" class="tab">${v}%</text>`;
-  linhas.forEach((r,i)=>{const y=T+A*i+A/2,m=Math.round(r.s.pct);
-    s+=`<g ${dicaAttr(`${m}% da FIPE`,`${r.nome}: metade fecha entre ${Math.round(r.s.r25)}% e ${Math.round(r.s.r75)}%. ${plural(r.s.r.length,'carro','carros')}.`)}><rect x="0" y="${y-A/2}" width="${W}" height="${A}" fill="transparent"/>
-      <text x="0" y="${y-1}" class="forte">${esc(r.nome)}</text><text x="0" y="${y+14}">${plural(r.s.r.length,'carro','carros')}</text>
-      <rect x="${x(r.s.r25)}" y="${y-5}" width="${Math.max(3,x(r.s.r75)-x(r.s.r25))}" height="10" rx="5" fill="${r.cor}" opacity=".3"/><circle cx="${x(r.s.pct)}" cy="${y}" r="6.5" fill="${r.cor}" stroke="var(--sup)" stroke-width="2"/>
-      <text x="${Math.min(x(r.s.r75)+9,W-26)}" y="${y+4.5}" class="forte tab">${m}%</text></g>`});
-  return s+'</svg>';
+  const v=p=>brl(Math.round(base*p/100/100)*100),forte=linhas.findIndex(r=>r.s.r.length>=10);
+  return `<div class="prs">${linhas.map((r,i)=>`<div class="pr" ${dicaAttr(`${Math.round(r.s.pct)}% da FIPE`,`${r.nome}: mediana de ${plural(r.s.r.length,'carro','carros')}. Metade fecha entre ${Math.round(r.s.r25)}% e ${Math.round(r.s.r75)}%.`)}>
+    <div class="no">${esc(r.nome)}${i===forte&&linhas.length>1?'<em>mais barato</em>':''}</div><div class="va">${v(r.s.pct)}</div>
+    <div class="ba"><i style="width:${Math.min(100,r.s.pct).toFixed(1)}%;--k:${r.cor}"></i></div>
+    <small>${r.s.pct<100?`${Math.round(100-r.s.pct)}% abaixo da FIPE. `:''}O normal vai de ${v(r.s.r25)} a ${v(r.s.r75)}${r.s.r.length<10?`. Só ${plural(r.s.r.length,'carro','carros')}, confie menos`:''}</small></div>`).join('')}</div>
+    <div class="escala"><span>R$ 0</span><span>Barra cheia: FIPE de ${brl(base)}</span></div>`;
 }
+const simula=()=>`<div class="simula"><span>Num carro que vale</span><div class="seg" role="group" aria-label="Valor do carro na FIPE">${[20,30,50,80,120].map(k=>`<button data-fb="${k*1000}" aria-pressed="${FB===k*1000}"><u style="text-decoration:none">R$ </u>${k} mil</button>`).join('')}</div><span>na FIPE, você pagaria no leilão:</span></div>`;
 const linhasCond=xs=>{const o=por(xs,x=>x.c||'a_classificar');return Object.keys(COND).filter(c=>o[c]).map(c=>({nome:COND[c],cor:CORC[c]||'var(--c4)',s:resumo(o[c])}))};
 const linhasSite=xs=>{const o=por(xs,x=>x.l);return Object.keys(o).map(k=>({nome:SITES[k],cor:'var(--acao)',s:resumo(o[k])})).sort((a,b)=>(a.s.pct??999)-(b.s.pct??999))};
 function passoBom(mx,n){const b=mx/n,p=10**Math.floor(Math.log10(b));return[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=b)}
@@ -1056,7 +1215,7 @@ const larg=(cols)=>{const w=$('mk').clientWidth,c=cols===1||innerWidth<960?1:2;r
 
 function cartaoModelo(g,s,ab){
   const m=temMod(g),p=v=>Math.max(0,Math.min(100,v)).toFixed(1);
-  return `<a class="mod" href="#mercado?m=${encodeURIComponent(g)}"><span class="mm">${esc(marcaDe(g))}</span><h3>${esc(modeloDe(g))}</h3>
+  return `<a class="mod" href="#historico?m=${encodeURIComponent(g)}"><span class="mm">${esc(marcaDe(g))}</span><h3>${esc(modeloDe(g))}</h3>
     <button class="sv" data-mod="${esc(g)}" aria-pressed="${m}" aria-label="${m?'Tirar dos meus modelos':'Pôr nos meus modelos'}">${m?'★':'☆'}</button>
     <div class="pc">${s.pct!=null?`${Math.round(s.pct)}% <small>da FIPE</small>`:mil(s.md)}</div>
     <div class="md">${s.pct!=null?`Mediana de <b>${brl(s.md)}</b>`:'Sem FIPE para comparar'}</div>
@@ -1076,30 +1235,30 @@ function renderMercado(){
 }
 function visaoGeral(){
   const todos=MK.f.filter(x=>mPassa(x)&&mModelo(x.g)),xs=todos.filter(x=>x.q),dias=new Set(MK.f.filter(x=>x.q).map(x=>x.d)),ini=[...dias].sort()[0];
-  $('mk-topo').innerHTML=`<h1>Por quanto os carros fecham</h1><p class="lead">${int(xs.length)} valores finais lidos no site do leiloeiro depois do pregão${ini?`, desde ${dmy(ini)}`:''}. ${xs.length&&!$('ms').value?`Em ${Math.round(100*xs.filter(ehCondic).length/xs.length)}% deles o lance ainda dependia da aprovação do dono do carro.`:''} Toque num modelo para ver os gráficos e os carros que formam a conta.</p>`;
+  $('mk-topo').innerHTML=`<h1>Por quanto os carros fecham</h1><p class="lead">${int(xs.length)} valores finais lidos no site do leiloeiro depois do leilão${ini?`, desde ${dmy(ini)}`:''}. ${xs.length&&!$('ms').value?`Em ${Math.round(100*xs.filter(ehCondic).length/xs.length)}% deles o lance ainda dependia da aprovação do dono do carro.`:''} Toque num modelo para ver os gráficos e os carros que formam a conta.</p>`;
   if(!todos.length){$('mk').innerHTML=`<div class="vazio">Nenhum fechamento com esses filtros. <button class="lnk" data-mlimpa>Limpar filtros</button></div>`;return}
-  const W=larg(2),g=por(xs,x=>x.g),ab={};D.forEach(l=>{if(l.status!=='encerrado')ab[l.grupo]=(ab[l.grupo]||0)+1});
+  const g=por(xs,x=>x.g),ab={};D.forEach(l=>{if(l.status!=='encerrado')ab[l.grupo]=(ab[l.grupo]||0)+1});
   const ord=$('mo').value,ms=Object.keys(g).map(k=>({k,s:resumo(g[k]),ab:ab[k]||0}));
   const f={n:m=>-m.s.n,pct:m=>m.s.n<3||m.s.pct==null?1e9:m.s.pct,preco:m=>m.s.md,ab:m=>-m.ab,az:m=>0}[ord];
   ms.sort((a,b)=>f(a)-f(b)||(ord==='az'?a.k.localeCompare(b.k):b.s.n-a.s.n||a.k.localeCompare(b.k)));
-  $('mk').innerHTML=`<div class="paineis"><div class="quadro"><h3>Quanto a condição pesa no preço</h3><p class="nota">Ponto: mediana. Barra: onde fecha a metade central dos carros.</p>${graficoFaixas(linhasCond(xs),W)}</div>
-    <div class="quadro"><h3>Quanto fecha em cada leiloeiro</h3><p class="nota">${$('mc').value?'Só carros '+COND[$('mc').value].toLowerCase()+', para comparar igual com igual.':'Cada um vende carros em estados diferentes. Escolha uma condição para comparar igual com igual.'}</p>${graficoFaixas(linhasSite(xs),W)}</div></div>
+  $('mk').innerHTML=`${simula()}<div class="paineis"><div class="quadro"><h3>Pela condição do carro</h3><p class="nota">Quanto mais barato sai, mais reforma costuma pedir.</p>${graficoPrecos(linhasCond(xs),FB)}</div>
+    <div class="quadro"><h3>Em cada leiloeiro</h3><p class="nota">${$('mc').value?'Só carros '+COND[$('mc').value].toLowerCase()+', para comparar igual com igual.':'Cada um vende carros em estados diferentes. Escolha uma condição para comparar igual com igual.'}</p>${graficoPrecos(linhasSite(xs),FB)}</div></div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px"><h2 style="margin:0">${MVISTA==='modelos'?plural(ms.length,'modelo','modelos'):'Últimos fechamentos'}</h2><div class="seg" role="group" aria-label="Forma de ver"><button data-vista="modelos" aria-pressed="${MVISTA==='modelos'}">Por modelo</button><button data-vista="lista" aria-pressed="${MVISTA!=='modelos'}">Carro a carro</button></div></div>
     ${MVISTA==='modelos'?`<div class="modelos">${ms.slice(0,MLIM).map(m=>cartaoModelo(m.k,m.s,m.ab)).join('')}</div>${ms.length>MLIM?`<button class="b mais" data-maism>Mostrar mais ${Math.min(48,ms.length-MLIM)} de ${int(ms.length-MLIM)}</button>`:''}`:`<div style="margin-top:12px">${tabFech(todos)}</div>`}`;
 }
 function paginaModelo(){
-  const g=MOD,tudo=MK.f.filter(x=>x.g===g),todos=tudo.filter(mPassa),xs=todos.filter(x=>x.q),s=resumo(xs),W1=larg(1),W2=larg(2);
+  const g=MOD,tudo=MK.f.filter(x=>x.g===g),todos=tudo.filter(mPassa),xs=todos.filter(x=>x.q),s=resumo(xs),W1=larg(1),W2=larg(2),fb=Math.round((med(xs.filter(x=>x.f).map(x=>x.f))||50000)/1000)*1000;
   const ab=D.filter(l=>l.grupo===g&&l.status!=='encerrado').sort((a,b)=>(mp(b)??-1e9)-(mp(a)??-1e9)),m=temMod(g);
-  $('mk-topo').innerHTML=`<a href="#mercado">‹ Todos os modelos</a><div class="m-cab"><h1>${esc(marcaDe(g))} ${esc(modeloDe(g))}</h1><button class="sv" data-mod="${esc(g)}" aria-pressed="${m}">${m?'★ Nos meus modelos':'☆ Pôr nos meus modelos'}</button></div>`;
+  $('mk-topo').innerHTML=`<a href="#historico">‹ Todos os modelos</a><div class="m-cab"><h1>${esc(marcaDe(g))} ${esc(modeloDe(g))}</h1><button class="sv" data-mod="${esc(g)}" aria-pressed="${m}">${m?'★ Nos meus modelos':'☆ Pôr nos meus modelos'}</button></div>`;
   const abertos=ab.length?`<h2>${plural(ab.length,'aberto','abertos')} agora</h2><div class="ab">${ab.slice(0,8).map(l=>`<button data-l="${esc(chave(l))}">${(l.fotos||[])[0]?`<img src="${esc(l.fotos[0])}" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="this.style.visibility='hidden'">`:'<span class="sf"></span>'}<span><b>${esc(l.titulo)} ${l.ano_mod||''}</b><small>${SITES[l.site]}, ${COND[l.condicao]||''}</small><small>${valor(l)?`${labLance(l)}: ${brl(valor(l))}`:'Sem lance'}</small></span></button>`).join('')}</div>${ab.length>8?`<button class="b" style="margin-top:10px" data-vermod="${esc(g)}">Ver os ${int(ab.length)} em Lotes</button>`:''}`:'';
-  if(!xs.length){$('mk').innerHTML=`<div class="vazio">${tudo.length?'Nenhum fechamento confiável com esses filtros. <button class="lnk" data-mlimpa>Limpar filtros</button>':'Ainda não vimos este modelo fechar. O primeiro valor entra depois do próximo pregão.'}</div>${abertos}${todos.length?'<h2>Últimos lances vistos</h2>'+tabFech(todos):''}`;return}
+  if(!xs.length){$('mk').innerHTML=`<div class="vazio">${tudo.length?'Nenhum fechamento confiável com esses filtros. <button class="lnk" data-mlimpa>Limpar filtros</button>':'Ainda não vimos este modelo fechar. O primeiro valor entra depois do próximo leilão.'}</div>${abertos}${todos.length?'<h2>Últimos lances vistos</h2>'+tabFech(todos):''}`;return}
   const cs=Object.keys(COND).filter(c=>xs.some(x=>(x.c||'a_classificar')===c)),pa=por(xs.filter(x=>x.a),x=>x.a),anos=Object.keys(pa).sort((a,b)=>b-a);
   const outros=cs.filter(c=>!CORC[c]),tempo=graficoTempo(xs,W2);
   $('mk').innerHTML=`<div class="num4"><div>Mediana de fechamento<b>${brl(s.md)}</b>${plural(s.n,'carro','carros')}${s.n<3?', poucos dados':''}, ${int(xs.filter(ehVenda).length)} com venda confirmada</div><div>Frente à FIPE<b>${s.pct!=null?Math.round(s.pct)+'%':'—'}</b>${s.pct!=null?`FIPE mediana de ${brl(med(xs.filter(x=>x.f).map(x=>x.f)))}`:'Sem FIPE para comparar'}</div><div>Metade fecha entre<b>${mil(s.p25)} e ${mil(s.p75).replace('R$ ','')}</b>De ${brl(s.p[0])} a ${brl(s.p[s.p.length-1])} no total</div><div>Abertos agora<b>${int(ab.length)}</b>${ab.length?'Lista logo abaixo dos gráficos':'Nenhum no momento'}</div></div>
     <div class="paineis"><div class="quadro inteiro"><h3>Preço de fechamento por ano do carro</h3><p class="nota">Cada ponto é um carro que fechou. A distância entre as duas linhas é o desconto do leilão.</p>
       <div class="leg">${cs.filter(c=>CORC[c]).map(c=>`<span><i style="background:${CORC[c]}"></i>${COND[c]}</span>`).join('')}${outros.length?`<span><i style="background:var(--c4)"></i>${outros.map(c=>COND[c]).join(', ')}</span>`:''}<span><i class="ln"></i>Mediana do leilão</span><span><i class="ln tr"></i>FIPE mediana</span></div>${graficoAnos(xs,W1)}</div>
-      <div class="quadro"><h3>Quanto a condição pesa</h3><p class="nota">Em % da FIPE. Ponto: mediana. Barra: metade central.</p>${graficoFaixas(linhasCond(xs),W2)}</div>
-      <div class="quadro"><h3>Onde fecha mais barato</h3><p class="nota">${$('mc').value?'Só '+COND[$('mc').value].toLowerCase()+'.':'Sem separar por condição. Filtre uma para comparar igual com igual.'}</p>${graficoFaixas(linhasSite(xs),W2)}</div>
+      <div class="quadro"><h3>Quanto você paga pela condição</h3><p class="nota">Para um ${esc(modeloDe(g))} com FIPE de ${brl(fb)}, a mais comum aqui.</p>${graficoPrecos(linhasCond(xs),fb)}</div>
+      <div class="quadro"><h3>Onde fecha mais barato</h3><p class="nota">${$('mc').value?'Só '+COND[$('mc').value].toLowerCase()+'.':'Sem separar por condição. Filtre uma lá em cima para comparar igual com igual.'}</p>${graficoPrecos(linhasSite(xs),fb)}</div>
       <div class="quadro inteiro"><h3>Variação ao longo das semanas</h3>${tempo?`<p class="nota">Mediana de cada semana, em % da FIPE.</p>${graficoTempo(xs,W1)}`:'<p class="nota" style="margin:4px 0 0">Este gráfico aparece quando houver pelo menos 4 semanas com 3 fechamentos cada. A coleta começou em 18/12/2026.</p>'}</div></div>
     ${abertos}
     ${anos.length?`<h2>Por ano e condição</h2><div class="tw"><table><thead><tr><th>Ano</th>${cs.map(c=>`<th class="r">${COND[c]}</th>`).join('')}</tr></thead><tbody>${anos.map(a=>`<tr><td><b>${a}</b></td>${cs.map(c=>{const y=pa[a].filter(x=>(x.c||'a_classificar')===c);if(!y.length)return '<td class="r" style="color:var(--mut)">—</td>';const r=resumo(y);return `<td class="r"><b>${brl(r.md)}</b><small>${r.pct!=null?Math.round(r.pct)+'% da FIPE, ':''}${plural(r.n,'carro','carros')}</small></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:''}
@@ -1123,8 +1282,8 @@ $('mk').addEventListener('pointerleave',()=>$('dica').hidden=true);
 
 /* ===== navegação: cada tela tem endereço, então o voltar do navegador funciona ===== */
 let TAB='inicio',CHAVE='',GRP='',pronto=false;const ROL={};
-const leEnd=()=>{const[t,p]=location.hash.slice(1).split('?'),q=new URLSearchParams(p||'');return{t:['inicio','lotes','agenda','mercado','como'].includes(t)?t:'inicio',dia:q.get('dia')||'',m:q.get('m')||'',meus:q.get('meus')||'',d:q.get('d')||'',l:q.get('l')||''}};
-const fazEnd=o=>{const q=Object.entries(o).filter(([k,v])=>k!=='t'&&v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');return '#'+o.t+(q?'?'+q:'')};
+const leEnd=()=>{const[t,p]=location.hash.slice(1).split('?'),q=new URLSearchParams(p||'');return{t:t==='historico'?'mercado':['inicio','lotes','agenda','mercado','como'].includes(t)?t:'inicio',dia:q.get('dia')||'',m:q.get('m')||'',meus:q.get('meus')||'',d:q.get('d')||'',l:q.get('l')||''}};
+const fazEnd=o=>{const q=Object.entries(o).filter(([k,v])=>k!=='t'&&v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');return '#'+(o.t==='mercado'?'historico':o.t)+(q?'?'+q:'')};
 const rolador=()=>matchMedia('(min-width:961px)').matches?(TAB==='lotes'?$('rola'):$('s-'+TAB)):document.scrollingElement;
 function ir(o,troca){history[troca?'replaceState':'pushState']({app:1},'',fazEnd(o));aplica()}
 function aplica(){
@@ -1152,7 +1311,15 @@ $('topo-fav').onclick=()=>{const on=!(TAB==='lotes'&&F.meus&&!DIA);$('meus').che
 
 document.addEventListener('click',e=>{
   const T=s=>e.target.closest(s);let x;
-  if(!T('#p-onde')&&!T('#onde')&&!$('p-onde').hidden)abreOnde(false);
+  if(x=T('.onde')){abrePop(POP===x.dataset.pop?'':x.dataset.pop);return}
+  if(x=T('#pm-lista .mca')){marcaM('marca',x.dataset.mv);return}
+  if(x=T('[data-ano]')){$('anoMin').value=$('anoMax').value='';marcaM('ano',+x.dataset.ano);return}
+  if(POP&&!T('.painel-onde'))abrePop('');
+  if(x=T('[data-soma]')){soFiltro({marca:[x.dataset.soma]});return}
+  if(x=T('[data-vt]')){VT=x.dataset.vt;pref('vt',VT);vitrine();return}
+  if(x=T('[data-t2]'))return ir({t:x.dataset.t2});
+  if(x=T('[data-novi]')){noviVai(x.dataset.novi);return}
+  if(x=T('[data-fb]')){FB=+x.dataset.fb;pref('fb',FB);renderMercado();return}
   if(!T('.busca'))$('sug').hidden=true;
   if(x=T('[data-olha]')){$('hq').value='';$('sug').hidden=true;olha(x.dataset.olha);return}
   if(x=T('[data-star]')){e.stopPropagation();const l=PORK.get(x.dataset.star);toggle(l);pintaLote(l);return}
@@ -1179,7 +1346,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   const ent=/INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
-  if(e.key==='Escape'){if($('lb').classList.contains('on'))$('lb').classList.remove('on');else if($('m-modelos').classList.contains('on'))fechaModelos();else if(!$('p-onde').hidden)abreOnde(false);else fechar()}
+  if(e.key==='Escape'){if($('lb').classList.contains('on'))$('lb').classList.remove('on');else if($('m-modelos').classList.contains('on'))fechaModelos();else if(POP)abrePop('');else fechar()}
   if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('lote'))ir({...leEnd(),l:e.target.dataset.l});
   if($('gaveta').classList.contains('on')&&atual&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!ent){const f=atual.fotos||[];if(f.length>1){fotoK=(fotoK+(e.key==='ArrowRight'?1:-1)+f.length)%f.length;foto()}}
 });
@@ -1192,8 +1359,7 @@ fetch('lotes.json?'+Date.now()).then(r=>r.json()).then(j=>{
   if(MODELOS===null)MODELOS=(j.favoritos||[]).slice();refazMod();
   const[d,h]=j.atualizado.split(' ');
   $('upd').textContent=`Atualizado ${d===hoje()?'hoje':'em '+dmy(d).slice(0,5)} às ${h}`;
-  const at=D.filter(l=>l.status!=='encerrado'),sites=new Set(D.map(l=>l.site));
-  Object.keys(SITES).filter(s=>sites.has(s)).forEach(s=>$('site').add(new Option(SITES[s],s)));
+  const at=D.filter(l=>l.status!=='encerrado');
   $('fontes').innerHTML=Object.keys(SITES).map(s=>`<li>${SITES[s]}</li>`).join('');
   [...CAMPOS,...MC].forEach(k=>{const v=pref(k);if(v!==null&&v!==undefined&&k!=='ml')$(k).value=v});
   CAMPOS.forEach(k=>{if($(k).tagName==='SELECT'&&$(k).selectedIndex<0)$(k).value=PADRAO[k]||''});

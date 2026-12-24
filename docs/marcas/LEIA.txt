@@ -1,0 +1,4 @@
+Coloque aqui o arquivo da logo de cada marca (.svg, .png ou .webp) com o nome da marca em minúsculas, sem acento e com hífen:
+volkswagen.svg, chevrolet.svg, fiat.svg, renault.svg, ford.svg, hyundai.svg, toyota.svg, nissan.svg, citroen.svg, honda.svg,
+peugeot.svg, jeep.svg, mitsubishi.svg, kia.svg, bmw.svg, land-rover.svg, chery.svg, audi.svg, byd.svg, mercedes-benz.svg
+O painel passa a usar o arquivo na próxima rodada do robô. Sem arquivo, aparece a sigla.
